@@ -50,15 +50,22 @@ RULES
 
 # The deny rules, as a settings fragment the merge folds into base. Reading a
 # settings file into a model's context publishes whatever it holds, and a
-# variant may hold a token at env.ANTHROPIC_AUTH_TOKEN. settings.base.json is
-# absent from the list on purpose: it is the tracked floor, AuditBase
-# precondition 3 requires it to name nothing exempt, and the skill cannot do
-# its job without reading it.
+# variant may hold a token at env.ANTHROPIC_AUTH_TOKEN, so the two settings
+# globs deny every file by that name. Each `!` rule carves one file back out of
+# the rule just above it, and a `!` rule carves only from rules listed before
+# it. The skill cannot do its job without reading settings.base.json, the
+# tracked floor that AuditBase precondition 3 requires to name nothing exempt,
+# so `!settings.base.json` carves it from the variant glob at any depth.
+# `!/settings.json` carves the settings.json at the session's working
+# directory root, ~/.claude, and leaves every other settings.json denied.
+# https://code.claude.com/docs/en/permissions.md
 deny_fragment() {
   cat <<'FRAGMENT'
 [
   "Read(**/settings.json)",
+  "Read(!/settings.json)",
   "Read(**/settings.*.json)",
+  "Read(!settings.base.json)",
   "Read(~/.claude/agents/**)",
   "Read(**/.claude/agents/**)",
   "Read(~/.claude/plugins/data/**)"
@@ -138,7 +145,7 @@ install_deny_rules() {
   ' -- "${base}")"
 
   if [[ "${added}" == "0" ]]; then
-    harness::report pass "deny-rules" "all five already present"
+    harness::report pass "deny-rules" "all seven already present"
     return 0
   fi
 
