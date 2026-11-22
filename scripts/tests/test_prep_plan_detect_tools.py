@@ -95,9 +95,11 @@ class Machine:
         self.home.mkdir()
         self.bin = tmp_path / "bin"
         self.bin.mkdir()
-        git = self.bin / "git"
-        git.write_text(f'#!/bin/sh\nexec "{REAL_GIT}" "$@"\n')
-        git.chmod(0o755)
+        # Linking the installed git keeps this PATH free of a freshly written executable,
+        # whose first start waits in macOS's malware-scan queue for seconds under load and
+        # outlasts `run`'s 5 s timeout in detect-tools.py.
+        # https://lapcatsoftware.com/articles/2024/2/3.html
+        (self.bin / "git").symlink_to(REAL_GIT)
         self.repo = tmp_path / "project"
         shutil.copytree(template_repository(branch), self.repo, symlinks=True)
 
