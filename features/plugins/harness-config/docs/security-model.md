@@ -111,8 +111,9 @@ them later.
   "permissions": {
     "deny": [
       "Read(**/settings.json)",
+      "Read(!/settings.json)",
       "Read(**/settings.*.json)",
-      "Read(**/settings.local.json)",
+      "Read(!settings.base.json)",
       "Read(~/.claude/agents/**)",
       "Read(**/.claude/agents/**)",
       "Read(~/.claude/plugins/data/**)"
@@ -121,9 +122,21 @@ them later.
 }
 ```
 
-`settings.base.json` is excluded from the deny list and stays readable,
-because it is the tracked policy floor, `audit-base` precondition 3 requires
-it to name nothing exempt, and the skill cannot do its job without it.
+Each `!` rule is a gitignore negation that carves its paths out of the rule
+listed directly before it in the same file. A `!` rule listed ahead of its
+target carves nothing out. A `!` pattern is read relative to the session's
+working directory, even with a `/` after the `!`.
+
+`settings.base.json` stays readable at any depth, because it is the tracked
+policy floor, `audit-base` precondition 3 requires it to name nothing exempt,
+and the skill cannot do its job without it.
+
+The `settings.json` at the working directory's root stays readable too, so a
+session started in the config root can read the live user settings. Profile
+variants and nested `settings.json` files stay denied.
+
+The deny rules also cover Bash. Claude Code applies them to redirection targets
+and to file commands it recognizes, such as `cat`, `head`, `tail`, and `sed`.
 
 Agent definitions appear here because a custom agent carries its own settings
 and so may carry a key.

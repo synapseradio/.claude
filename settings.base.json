@@ -41,7 +41,8 @@
 		"ENABLE_PROMPT_CACHING_1H": "1",
 		"FORCE_PROMPT_CACHING_5M": "0",
 		"HINDSIGHT_API_LLM_PROVIDER": "claude-code",
-		"MAX_MCP_OUTPUT_TOKENS": "10000"
+		"MAX_MCP_OUTPUT_TOKENS": "10000",
+		"RULESETS_PYTHON": "/Users/nick/.local/share/rulesets-python/bin/python"
 	},
 	"includeCoAuthoredBy": false,
 	"includeGitInstructions": true,
@@ -403,7 +404,14 @@
 			"Bash(chmod 777 *)",
 			"Bash(npm unpublish:*)",
 			"Bash(cargo yank:*)",
-			"Bash(cargo owner:*)"
+			"Bash(cargo owner:*)",
+			"Read(**/settings.json)",
+			"Read(!/settings.json)",
+			"Read(**/settings.*.json)",
+			"Read(!settings.base.json)",
+			"Read(~/.claude/agents/**)",
+			"Read(**/.claude/agents/**)",
+			"Read(~/.claude/plugins/data/**)"
 		],
 		"ask": [
 			"Bash(git push --force-with-lease)",
