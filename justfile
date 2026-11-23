@@ -23,6 +23,10 @@ fmt *args:
 verify *args:
     @uv run --frozen python scripts/verify/cli.py verify "$@"
 
+# Check a commit message file against the Conventional Commits rules the dotfiles checker holds
+commit-msg file:
+    @uv run --quiet --script "$HOME/.dotfiles/tools/commit-msg/commit_msg.py" check "$@"
+
 # Print the job manifest as JSON
 suites:
     @uv run --frozen python scripts/verify/cli.py list --json
