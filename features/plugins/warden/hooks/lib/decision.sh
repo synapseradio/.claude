@@ -99,16 +99,18 @@ decision::reached() {
 }
 
 #######################################
-# Read a Bash tool envelope on stdin, judge its command with the guard's
-# decide_bash, and print the decision. The body of a Bash guard's main.
+# Read a Bash tool envelope on stdin, judge its command and the session's
+# working directory with the guard's decide_bash, and print the decision. The body of a Bash guard's main.
 # Globals:
 #   GUARD_DECISION, GUARD_REASON
 # Outputs:
 #   The permission decision JSON on stdout, or nothing.
 #######################################
 decision::main_bash() {
-  local command
-  command="$(jq -r '.tool_input.command // ""')"
-  decide_bash "${command}"
+  local envelope command cwd
+  envelope="$(cat)"
+  command="$(jq -r '.tool_input.command // ""' <<<"${envelope}")"
+  cwd="$(jq -r '.cwd // ""' <<<"${envelope}")"
+  decide_bash "${command}" "${cwd}"
   decision::print
 }

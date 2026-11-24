@@ -118,7 +118,6 @@ setup() {
     'yarn dlx -p typescript tsc'
     'uvx --from ruff ruff check .'
     'uvx --from=ruff ruff check .'
-    'uvx --from git+https://github.com/httpie/cli httpie'
     'uv tool run --from ruff ruff check .'
     'pipx run --spec esptool esptool.py'
   )
@@ -304,6 +303,131 @@ setup() {
   for form in "${forms[@]}"; do
     assert_silent "${form}"
   done
+}
+
+@test "a version range in place of a pin runs with a warning, for npm, uv, and pipx" {
+  assert_warns 'npx cowsay@^1.0.0 hello' 'cowsay@^1.0.0'
+  assert_warns 'npx cowsay@~1.2.0' 'cowsay@~1.2.0'
+  assert_warns 'npx cowsay@>=1' 'cowsay@>=1'
+  assert_warns 'npx cowsay@1' 'cowsay@1'
+  assert_warns 'npx cowsay@1.2' 'cowsay@1.2'
+  assert_warns 'npx cowsay@1.x' 'cowsay@1.x'
+  assert_warns 'npx cowsay@*' 'cowsay@*'
+  assert_warns 'npx @scope/pkg@^2.0.0' '@scope/pkg@^2.0.0'
+  assert_warns 'pnpm dlx cowsay@^1.0.0' 'cowsay@^1.0.0'
+  assert_warns 'bunx cowsay@^1.0.0' 'cowsay@^1.0.0'
+  assert_warns 'uvx ruff>=0.8' 'ruff>=0.8'
+  assert_warns 'uvx ruff==0.8.*' 'ruff==0.8.*'
+  assert_warns 'uvx --from ruff~=0.8.0 ruff' 'ruff~=0.8.0'
+  assert_warns 'pipx run cowsay>=6' 'cowsay>=6'
+}
+
+@test "a tag or an exact version stays silent, a prerelease included" {
+  assert_silent 'npx cowsay@latest'
+  assert_silent 'npx cowsay@next'
+  assert_silent 'npx cowsay@1.2.3-beta.1'
+  assert_silent 'uvx ruff@1.2.3'
+  assert_silent 'docker run alpine:latest'
+}
+
+@test "a git or GitHub source with no ref runs with a warning, and with a ref stays silent" {
+  assert_warns 'npx user/repo' 'user/repo'
+  assert_warns 'npm init user/repo' 'user/repo'
+  assert_warns 'npx github:user/repo' 'github:user/repo'
+  assert_warns 'npx git+https://github.com/user/repo.git' 'git+https://github.com/user/repo.git'
+  assert_warns 'uvx --from git+https://github.com/user/repo tool' 'git+https://github.com/user/repo'
+  assert_warns 'uvx --from git+https://git@github.com/user/repo tool' 'git+https://git@github.com/user/repo'
+  assert_warns 'pipx run --spec git+https://github.com/user/repo tool' 'git+https://github.com/user/repo'
+  assert_silent 'npx user/repo#abc1234'
+  assert_silent 'npx github:user/repo#v1.2.0'
+  assert_silent 'npx git+https://github.com/user/repo.git#main'
+  assert_silent 'npx user/repo@v1.2.0'
+  assert_silent 'uvx --from git+https://github.com/user/repo@v1.2.0 tool'
+  assert_silent 'pipx run --spec git+https://github.com/user/repo@abc1234 tool'
+}
+
+@test "an option the guard does not know ahead of the package warns in place of denying" {
+  assert_warns 'docker run --weird alpine' '--weird'
+  assert_warns 'docker run --weird alpine:3.20' '--weird'
+  assert_warns 'docker run -itx alpine' '-itx'
+  assert_warns 'podman run --weird alpine' '--weird'
+  assert_warns 'npx --weird cowsay' '--weird'
+  assert_warns 'bunx --weird cowsay' '--weird'
+  assert_warns 'uvx --weird ruff' '--weird'
+  assert_warns 'pipx run --weird cowsay' '--weird'
+}
+
+@test "known switches, attached values, and negated switches never make the guard unsure" {
+  assert_denies 'docker run --rm -it --init --privileged alpine'
+  assert_denies 'docker run --weird=1 alpine'
+  assert_denies 'docker run --no-healthcheck alpine'
+  assert_denies 'npx --yes --no-audit cowsay'
+  assert_denies 'uvx --isolated --no-cache ruff'
+  assert_denies 'docker run -dp 80:80 alpine'
+}
+
+@test "a flag that forbids the fetch keeps the command silent" {
+  assert_silent 'npx --no cowsay'
+  assert_silent 'npx --no-install cowsay'
+  assert_silent 'npx --yes=false cowsay'
+  assert_silent 'npx --offline cowsay'
+  assert_silent 'npm exec --no -- cowsay'
+  assert_silent 'bunx --no-install cowsay'
+  assert_silent 'uvx --offline ruff'
+  assert_silent 'docker run --pull never alpine'
+  assert_silent 'podman run --pull=never alpine'
+  assert_denies 'docker run --pull always alpine'
+  assert_denies 'npx cowsay --no'
+}
+
+@test "a bare name that resolves to a local binary is silent, searched from the cwd upward" {
+  local project="${BATS_TEST_TMPDIR}/project"
+  mkdir -p "${project}/node_modules/.bin" "${project}/node_modules/lodash" \
+    "${project}/packages/app/src"
+  : >"${project}/node_modules/.bin/cowsay"
+  : >"${project}/node_modules/.bin/tool"
+  local deep="${project}/packages/app/src"
+
+  assert_silent_in "${project}" 'npx cowsay'
+  assert_silent_in "${deep}" 'npx cowsay hello'
+  assert_silent_in "${deep}" 'npm exec cowsay'
+  assert_silent_in "${deep}" 'npm x cowsay'
+  assert_silent_in "${deep}" 'bunx cowsay'
+  assert_silent_in "${deep}" 'bun x cowsay'
+  assert_silent_in "${deep}" 'bx cowsay'
+  assert_silent_in "${deep}" 'npx @scope/tool'
+  assert_silent_in "${deep}" 'npx lodash'
+  assert_silent_in "${deep}" 'npx -p cowsay cowsay'
+  assert_denies_in "${deep}" 'npx not-installed'
+  assert_denies_in "${deep}" 'bunx not-installed'
+  assert_denies_in "${deep}" 'npm create cowsay'
+  assert_denies_in "${deep}" 'pnpm dlx cowsay'
+  assert_denies_in "${BATS_TEST_TMPDIR}" 'npx cowsay'
+}
+
+@test "the local lookup is skipped where the project may change before the runner" {
+  local project="${BATS_TEST_TMPDIR}/project"
+  mkdir -p "${project}/node_modules/.bin"
+  : >"${project}/node_modules/.bin/cowsay"
+
+  assert_denies_in "${project}" 'cd other && npx cowsay'
+  assert_denies_in "${project}" '(cd other && bunx cowsay)'
+  assert_denies_in "${project}" 'pushd other; npx cowsay'
+  assert_denies_in "${project}" 'npx --prefix other cowsay'
+  assert_denies_in "${project}" 'bunx --cwd other cowsay'
+  assert_denies_in "${project}" 'npm exec -w pkg cowsay'
+}
+
+@test "an envelope carries the cwd that the local lookup reads" {
+  local project="${BATS_TEST_TMPDIR}/project"
+  mkdir -p "${project}/node_modules/.bin"
+  : >"${project}/node_modules/.bin/cowsay"
+  run_hook_envelope "$(jq -nc --arg d "${project}" \
+    '{tool_name:"Bash",cwd:$d,tool_input:{command:"npx cowsay"}}')"
+  assert_no_decision 'npx cowsay in a project that holds it'
+  run_hook_envelope "$(jq -nc --arg d "${BATS_TEST_TMPDIR}" \
+    '{tool_name:"Bash",cwd:$d,tool_input:{command:"npx cowsay"}}')"
+  assert_decision deny 'npx cowsay outside it'
 }
 
 @test "a form named inside text, as an argument, or as part of a longer word stays silent" {

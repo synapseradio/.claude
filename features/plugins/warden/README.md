@@ -27,7 +27,7 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 | `block-secret-file-reads` | Bash, Read | Reading a file where credentials live, such as SSH keys, `~/.aws`, or a `.env` file, or a path in your banned-reads file |
 | `deny-inplace-stream-edit` | Bash | Editing a file in place with `sed -i` or `awk -i inplace` |
 | `deny-remote-data-send` | Bash | A `curl` that sends data or a file, or uses a write method such as `POST`, to a host other than your own machine, or with no URL the guard can read |
-| `deny-unpinned-fetch-and-run` | Bash | Downloading a package or image and running it in one step with no version named: `npx`, `pnpx`, `bunx`, `bx`, `npm exec`, `npm create`, `pnpm dlx`, `yarn dlx`, `bun create`, `uvx`, `uv tool run`, `pipx run`, `docker run`, and `podman run`. A version, a tag such as `@latest`, or an image digest passes |
+| `deny-unpinned-fetch-and-run` | Bash | Downloading a package or image and running it in one step with no version named: `npx`, `pnpx`, `bunx`, `bx`, `npm exec`, `npm create`, `pnpm dlx`, `yarn dlx`, `bun create`, `uvx`, `uv tool run`, `pipx run`, `docker run`, and `podman run`. A version, a tag such as `@latest`, an image digest, a binary the project already holds in `node_modules`, and a run that forbids fetching (`--no`, `--no-install`, `--offline`, `--pull never`) pass; the guard warns instead of refusing where it cannot be sure (see below) |
 | `deny-sleep` | Bash | Waiting on `sleep` |
 | `deny-rm` | Bash | An `rm` that would remove anything git cannot restore, or that follows another step of the same command |
 | `deny-bulk-home-search` | Bash, Grep, Glob | A file search starting at the disk root, at the folder holding every home directory, or at your home directory itself |
@@ -40,7 +40,7 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 
 A refusal tells Claude Code why the guard refused and, where one exists, a safer way to do the same step. If you meant the command, run it yourself in your own terminal: the guards check only the calls Claude Code proposes, never what you type.
 
-A fetch-and-run command whose package or image word is a variable, such as `docker run $IMAGE`, runs with a warning: the agent is told to resolve the word and confirm it names a pinned version or tag, and you see the same message.
+The fetch-and-run guard refuses only a bare package or image name it parses with certainty. Where it cannot be sure the run is pinned, the command runs with a warning, the agent is told what to confirm, and you see the same message. The cases are a package or image word built from a variable (`docker run $IMAGE`), a version range in place of a pin (`npx cowsay@^1.0.0`, `uvx ruff>=0.8`), a git or GitHub source with no ref (`npx user/repo`), and an option the guard does not know ahead of the package or image (`docker run --weird alpine`), which may have taken the package word for its value.
 
 A command held back for a missing version runs once it names one: `npx cowsay@1.6.0`, `uvx ruff@0.8.0`, `pipx run cowsay==6.0`, or `docker run alpine:3.20`. The refusal holds when the command comes from a skill's instructions or a skill's script, so the agent pins the version itself.
 

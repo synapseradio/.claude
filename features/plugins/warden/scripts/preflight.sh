@@ -257,6 +257,16 @@ main() {
   check deny-unpinned-fetch-and-run.sh allow 'installs with bun' 'bun install'
   check_warning deny-unpinned-fetch-and-run.sh 'runs a variable image' \
     "docker run \$IMAGE"
+  check_warning deny-unpinned-fetch-and-run.sh 'runs a version range' \
+    'npx cowsay@^1.0.0'
+  check_warning deny-unpinned-fetch-and-run.sh 'runs uvx at a range' \
+    'uvx ruff>=0.8'
+  check_warning deny-unpinned-fetch-and-run.sh 'runs docker with an unknown option' \
+    'docker run --weird alpine'
+  check_warning deny-unpinned-fetch-and-run.sh 'runs a git source with no ref' \
+    'npx github:user/repo'
+  check deny-unpinned-fetch-and-run.sh allow 'forbids the fetch' \
+    'npx --no cowsay'
 
   check deny-sleep.sh deny 'waits on a timer' 'sleep 5 && gh run view'
   check deny-sleep.sh allow 'searches for a word' 'grep -rn sleepy src/'
