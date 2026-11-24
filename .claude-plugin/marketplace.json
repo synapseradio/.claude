@@ -27,8 +27,8 @@
 		{
 			"name": "warden",
 			"source": "./features/plugins/warden",
-			"version": "4.0.0",
-			"description": "PreToolUse guards. On the Bash tool, they deny printing a secret-shaped environment variable, reading a secret-shaped path, editing a file in place with a stream editor, waiting on sleep, deleting with rm in place of trash, a git reset --soft that could lose work or rewrite published history, eval, a bunx run that names no version, and a file search rooted at the disk root or a whole home directory, also refused through the Grep and Glob tools. They ask before curl sends a body or a file to a host outside loopback, before a fetch-and-run command, and git commit --amend. On the Agent tool, they deny a spawn that names no model, unless it is a fork or its agent definition pins one, and a critic or Plan spawn on haiku."
+			"version": "5.0.0",
+			"description": "PreToolUse guards. On the Bash tool, they deny printing a secret-shaped environment variable, reading a secret-shaped path, editing a file in place with a stream editor, waiting on sleep, deleting with rm in place of trash, a git reset --soft that could lose work or rewrite published history, eval, git commit --amend, a curl that sends a body or a file to a host outside loopback, a fetch-and-run command such as npx, uvx, pipx run, or docker run whose package or image names no version, and a file search rooted at the disk root or a whole home directory, also refused through the Grep and Glob tools. On the Agent tool, they deny a spawn that names no model, unless it is a fork or its agent definition pins one, and a critic or Plan spawn on haiku. A guard denies or stays silent, and none asks."
 		},
 		{
 			"name": "harness-config",

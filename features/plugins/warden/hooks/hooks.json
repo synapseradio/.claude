@@ -24,21 +24,15 @@
 					},
 					{
 						"type": "command",
-						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-remote-data-send.sh\"",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-remote-data-send.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking where the command would send data"
 					},
 					{
 						"type": "command",
-						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-fetch-and-run.sh\"",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-unpinned-fetch-and-run.sh\"",
 						"timeout": 5,
-						"statusMessage": "Checking the command for a package it would fetch and run"
-					},
-					{
-						"type": "command",
-						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-unpinned-bunx.sh\"",
-						"timeout": 5,
-						"statusMessage": "Checking the command for a bunx run with no version"
+						"statusMessage": "Checking the command for a fetched package or image with no version"
 					},
 					{
 						"type": "command",
@@ -66,7 +60,7 @@
 					},
 					{
 						"type": "command",
-						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-git-amend.sh\"",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-git-amend.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking the command for a commit amend"
 					},

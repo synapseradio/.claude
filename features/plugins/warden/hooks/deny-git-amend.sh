@@ -2,11 +2,10 @@
 #
 # PreToolUse hook for the Bash tool.
 #
-# Prompts (permissionDecision: "ask") when a command runs git commit with
-# --amend, wherever --amend stands among the arguments and whatever global
-# options precede the subcommand, `git -C <path> commit --amend` included.
-# The settings prompt carries no text, so the reason below tells the agent
-# what to do instead.
+# Denies a command that runs git commit with --amend, wherever --amend stands
+# among the arguments and whatever global options precede the subcommand,
+# `git -C <path> commit --amend` included. The reason sends the agent to a new
+# commit or a fixup commit instead.
 #
 # git counts when it stands at a command position, as the splitting in
 # lib/command_words.sh defines it. The subcommand is the first word after
@@ -16,7 +15,7 @@
 #
 # Globals: none.
 # Stdin:   PreToolUse hook JSON envelope.
-# Stdout:  hookSpecificOutput JSON when asking; nothing when staying silent.
+# Stdout:  hookSpecificOutput JSON when denying; nothing when staying silent.
 # Exit:    0 in all cases (the decision travels on stdout, not the exit code).
 # Sourced: defines decide_bash and main, and runs neither.
 
@@ -37,7 +36,7 @@ readonly GLOBAL_VALUE_OPTIONS=' -C -c --git-dir --work-tree --namespace --exec-p
 # git commit options whose next word is a value.
 readonly COMMIT_VALUE_OPTIONS=' -m -F -C -c -t --message --file --author --date --template --reuse-message --reedit-message --fixup --squash --cleanup --trailer --pathspec-from-file '
 
-readonly ASK_REASON='After a hook rejects a commit, fix the cause and commit anew rather than amending. An amend rewrites the previous commit, which can discard work that was already committed.'
+readonly DENY_REASON='An amend rewrites the previous commit, which can discard work that was already committed. Make a new commit instead. To correct an earlier commit, run git commit --fixup <sha> and let a later git rebase --autosquash fold it in. After a hook rejects a commit, fix the cause and commit anew.'
 
 #######################################
 # Report whether a program line is git commit with --amend.
@@ -101,7 +100,7 @@ decide_bash() {
   while IFS= read -r line; do
     IFS=' ' read -r -a words <<<"${line}"
     if is_git_amend "${words[@]}"; then
-      decision::reach ask "${ASK_REASON}"
+      decision::reach deny "${DENY_REASON}"
       return 0
     fi
   done < <(command_words::resolve "${command}")

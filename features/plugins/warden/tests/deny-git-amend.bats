@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 #
-# Tests for ask-git-amend.sh, the PreToolUse Bash hook that prompts when a
-# command amends a commit.
+# Tests for deny-git-amend.sh, the PreToolUse Bash hook that denies a command
+# that amends a commit.
 #
-# The ask cases cover --amend in each argument position, git with global
+# The denial cases cover --amend in each argument position, git with global
 # options before the subcommand, and each command position. The silent cases
 # cover other git subcommands, a commit without --amend, and --amend inside
 # a message, a quoted string, or as an argument to another program.
@@ -14,13 +14,13 @@ setup_file() {
 
 setup() {
   load "${BATS_TEST_DIRNAME}/hook-helper.bash"
-  load_guard ask-git-amend
+  load_guard deny-git-amend
   isolate_home
   export GIT_CONFIG_GLOBAL="${HOME}/gitconfig"
   export GIT_CONFIG_NOSYSTEM=1
 }
 
-@test "git commit asks when --amend sits at any flag position" {
+@test "git commit --amend is denied at any flag position" {
   local -a forms=(
     'git commit --amend'
     'git commit --amend --no-edit'
@@ -31,11 +31,11 @@ setup() {
   )
   local form
   for form in "${forms[@]}"; do
-    assert_asks "${form}"
+    assert_denies "${form}"
   done
 }
 
-@test "git commit --amend asks behind each global git option and a path-named git" {
+@test "git commit --amend is denied behind each global git option and a path-named git" {
   local -a forms=(
     'git -C /Users/me/repo commit --amend'
     'git -c core.editor=true commit --amend'
@@ -45,11 +45,11 @@ setup() {
   )
   local form
   for form in "${forms[@]}"; do
-    assert_asks "${form}"
+    assert_denies "${form}"
   done
 }
 
-@test "git commit --amend asks at each command position" {
+@test "git commit --amend is denied at each command position" {
   local -a forms=(
     'git add -- a.txt && git commit --amend --no-edit'
     'git add -- a.txt; git commit --amend'
@@ -60,7 +60,7 @@ setup() {
   )
   local form
   for form in "${forms[@]}"; do
-    assert_asks "${form}"
+    assert_denies "${form}"
   done
 }
 
@@ -97,7 +97,7 @@ setup() {
   done
 }
 
-@test "an envelope proposing git commit --amend prints a PreToolUse ask" {
-  assert_main_prints ask \
+@test "an envelope proposing git commit --amend prints a PreToolUse denial" {
+  assert_main_prints deny \
     '{"tool_name":"Bash","tool_input":{"command":"git commit --amend --no-edit"}}'
 }

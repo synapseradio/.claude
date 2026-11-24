@@ -14,8 +14,9 @@
 # The globals are this library's results; the guards that source it set them.
 # shellcheck disable=SC2034
 
-# The decision on the last tool call judged: "deny", "ask", or empty where the
-# guard has nothing to say, and the reason shown with it.
+# The decision on the last tool call judged: "deny", or empty where the guard
+# has nothing to say, and the reason shown with it. A guard denies or stays
+# silent; no decision asks the person.
 GUARD_DECISION=''
 GUARD_REASON=''
 
@@ -30,14 +31,20 @@ decision::clear() {
 }
 
 #######################################
-# Record a decision.
+# Record a denial.
 # Globals:
 #   GUARD_DECISION, GUARD_REASON
 # Arguments:
-#   $1 - "deny" or "ask".
+#   $1 - "deny", the only decision a guard reaches.
 #   $2 - the reason shown with it.
+# Returns:
+#   1, with nothing recorded, when $1 is anything but "deny".
 #######################################
 decision::reach() {
+  if [[ "$1" != deny ]]; then
+    printf 'decision::reach: "deny" is the only decision, got "%s"\n' "$1" >&2
+    return 1
+  fi
   GUARD_DECISION="$1"
   GUARD_REASON="$2"
 }

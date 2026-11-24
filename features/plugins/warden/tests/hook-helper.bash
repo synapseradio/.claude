@@ -419,16 +419,6 @@ assert_denies() {
 }
 
 #######################################
-# Assert the guard asks about a Bash command.
-# Arguments:
-#   $1 - the shell command.
-#######################################
-assert_asks() {
-  run_bash_hook "$1"
-  assert_decision 'ask' "$1"
-}
-
-#######################################
 # Assert the guard stays silent about a Bash command.
 # Arguments:
 #   $1 - the shell command.

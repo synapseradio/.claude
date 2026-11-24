@@ -59,7 +59,7 @@ decide() {
 #   DECISION, STATUS, FAILURES
 # Arguments:
 #   $1 - the guard's file name.
-#   $2 - the expected decision: deny, ask, or allow.
+#   $2 - the expected decision: deny or allow.
 #   $3 - a label for the case.
 # Outputs:
 #   One result line on stdout.
@@ -210,20 +210,28 @@ main() {
   check deny-inplace-stream-edit.sh allow 'reads through a filter' \
     "sed -n '1,5p' notes.md"
 
-  check ask-remote-data-send.sh ask 'sends a file off the machine' \
+  check deny-remote-data-send.sh deny 'sends a file off the machine' \
     'curl -X POST https://example.com/collect -d @notes.md'
-  check ask-remote-data-send.sh allow 'fetches a page' \
+  check deny-remote-data-send.sh allow 'fetches a page' \
     'curl -sfL https://example.com/docs.md'
 
-  check deny-unpinned-bunx.sh deny 'runs bunx with no version' \
+  check deny-unpinned-fetch-and-run.sh deny 'runs bunx with no version' \
     'bunx cowsay'
-  check deny-unpinned-bunx.sh deny 'runs bunx with a bare --package' \
+  check deny-unpinned-fetch-and-run.sh deny 'runs bunx with a bare --package' \
     'bunx --package typescript tsc'
-  check deny-unpinned-bunx.sh allow 'runs bunx at a version' \
+  check deny-unpinned-fetch-and-run.sh allow 'runs bunx at a version' \
     'bunx @scope/pkg@2.0.1'
-  check deny-unpinned-bunx.sh allow 'runs bunx at latest' \
+  check deny-unpinned-fetch-and-run.sh allow 'runs bunx at latest' \
     'bunx cowsay@latest'
-  check deny-unpinned-bunx.sh allow 'installs with bun' 'bun install'
+  check deny-unpinned-fetch-and-run.sh deny 'runs uvx with no version' \
+    'uvx ruff check .'
+  check deny-unpinned-fetch-and-run.sh allow 'runs uvx at a version' \
+    'uvx ruff@0.8.0 check .'
+  check deny-unpinned-fetch-and-run.sh deny 'runs an image with no tag' \
+    'docker run --rm -v /a:/b alpine'
+  check deny-unpinned-fetch-and-run.sh allow 'runs an image at a tag' \
+    'docker run --rm -v /a:/b alpine:3.20'
+  check deny-unpinned-fetch-and-run.sh allow 'installs with bun' 'bun install'
 
   check deny-sleep.sh deny 'waits on a timer' 'sleep 5 && gh run view'
   check deny-sleep.sh allow 'searches for a word' 'grep -rn sleepy src/'
@@ -240,9 +248,9 @@ main() {
   check deny-eval.sh deny 'evals a string' 'eval "$(ssh-agent -s)"'
   check deny-eval.sh allow 'names eval as an argument' 'echo eval'
 
-  check ask-git-amend.sh ask 'amends a commit' \
+  check deny-git-amend.sh deny 'amends a commit' \
     'git -C /tmp/repo commit --amend --no-edit'
-  check ask-git-amend.sh allow 'commits anew' 'git commit -m "fix: x"'
+  check deny-git-amend.sh allow 'commits anew' 'git commit -m "fix: x"'
 
   if write_hook_repo; then
     check_in_repo deny-unsafe-soft-reset.sh deny 'resets the default branch' \

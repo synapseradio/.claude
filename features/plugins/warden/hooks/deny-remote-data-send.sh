@@ -3,26 +3,22 @@
 # PreToolUse hook for the Bash tool.
 #
 # Reads the hook input JSON from stdin, extracts the proposed shell command,
-# and prompts (permissionDecision: "ask") when curl would send a request body
-# or a file to a host outside loopback. A read-only fetch stays silent, so
-# reading documentation over the network goes unprompted.
+# and denies a curl that would send a request body or a file to a host outside
+# loopback. A read-only fetch stays silent, so reading documentation over the
+# network goes through.
 #
-# Coverage is conservative, and doubt resolves toward asking:
+# Coverage is conservative, and doubt resolves toward denying:
 #   - curl anchored to command position, optionally behind one bare wrapper
 #     word (nohup, time, sudo, and the like), so the name inside a quoted
-#     argument does not trigger a prompt
+#     argument does not trigger a denial
 #   - a body flag (-d, --data*, --json), an upload flag (-T, --upload-file),
 #     a form flag (-F, --form*), or a mutating method (-X POST and kin)
 #   - every http and https target must parse as loopback to stay silent, so a
-#     command carrying no recognizable target prompts
-#
-# Permission rules cannot express this, because ask beats allow with no
-# exception for a more specific rule.
-# https://code.claude.com/docs/en/permissions
+#     command carrying no recognizable target is denied
 #
 # Globals: none.
 # Stdin:   PreToolUse hook JSON envelope.
-# Stdout:  hookSpecificOutput JSON when asking; nothing when staying silent.
+# Stdout:  hookSpecificOutput JSON when denying; nothing when staying silent.
 # Exit:    0 in all cases (the decision travels on stdout, not the exit code).
 # Sourced: defines decide_bash and main, and runs neither.
 
@@ -41,7 +37,7 @@ readonly DATA_SEND_FLAG='(^|[[:space:]])(-[a-zA-Z]*[dFT][a-zA-Z]*([[:space:]]|=|
 
 readonly URL_TOKEN='https?://[^[:space:]"'\''`]+'
 
-readonly ASK_REASON='This curl would send a request body or a file to a host outside loopback, which can carry local data off the machine. No URL shows in the command, so before it runs, state in the message the host it reaches and what the body or file holds, and confirm both are meant.'
+readonly NO_URL_REASON='This curl would send a request body or a file to a host outside loopback, which can carry local data off the machine. No URL shows in the command, so the host it reaches cannot be checked. Write the URL into the command, aimed at localhost to test against your own machine. To send data to another host, tell the user what the body or file holds and where it goes, and ask them to run the command in their own terminal.'
 
 #######################################
 # Print the host of a URL as written: the text between the scheme and the
@@ -71,7 +67,7 @@ url_host() {
 name_host_in_reason() {
   local host
   host="$(url_host "${1%%[?#]*}")"
-  printf '%s\n' "This curl would send a request body or a file to ${host}, a host outside loopback, which can carry local data off the machine. Before it runs, state in the message what the body or file holds and confirm ${host} is the intended target. To test against your own machine, point it at localhost."
+  printf '%s\n' "This curl would send a request body or a file to ${host}, a host outside loopback, which can carry local data off the machine. To test against your own machine, point it at localhost. To send data to ${host}, tell the user what the body or file holds, and ask them to run the command in their own terminal."
 }
 
 #######################################
@@ -120,13 +116,13 @@ decide_bash() {
   done < <(grep -oE "${URL_TOKEN}" <<<"${command}" || true)
 
   if ((${#urls[@]} == 0)); then
-    decision::reach ask "${ASK_REASON}"
+    decision::reach deny "${NO_URL_REASON}"
     return 0
   fi
 
   for url in "${urls[@]}"; do
     if ! is_loopback "${url}"; then
-      decision::reach ask "$(name_host_in_reason "${url}")"
+      decision::reach deny "$(name_host_in_reason "${url}")"
       return 0
     fi
   done

@@ -1,8 +1,8 @@
 # Warden
 
-Warden is a Claude Code plugin that checks each shell command, file read, file search, and subagent spawn before Claude Code makes it, and refuses or asks you about the risky ones.
+Warden is a Claude Code plugin that checks each shell command, file read, file search, and subagent spawn before Claude Code makes it, and refuses the risky ones.
 
-Each guard is a `PreToolUse` hook: a script Claude Code runs before a tool call, which can let the call through, refuse it, or show you a permission prompt. A refused call never runs, and Claude Code receives the guard's reason. A call that no guard matches runs as it would without warden.
+Each guard is a `PreToolUse` hook: a script Claude Code runs before a tool call, which can let the call through or refuse it. A guard never asks you to confirm a call. A refused call never runs, and Claude Code receives the guard's reason. A call that no guard matches runs as it would without warden.
 
 ## Install
 
@@ -21,27 +21,26 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 
 "Watches" names the Claude Code tool each guard checks. "Bash" means shell commands.
 
-| Guard | Watches | What it stops | Decision |
-| --- | --- | --- | --- |
-| `block-secret-leaks` | Bash | Printing an environment variable named like a key, token, password, or credential, or dumping the whole environment | Refuses |
-| `block-secret-file-reads` | Bash, Read | Reading a file where credentials live, such as SSH keys, `~/.aws`, or a `.env` file, or a path in your banned-reads file | Refuses |
-| `deny-inplace-stream-edit` | Bash | Editing a file in place with `sed -i` or `awk -i inplace` | Refuses |
-| `ask-remote-data-send` | Bash | A `curl` that sends data or a file, or uses a write method such as `POST`, to a host other than your own machine | Asks |
-| `ask-fetch-and-run` | Bash | Downloading a package and running it in one step, such as `npx`, `uvx`, or `docker run` | Asks |
-| `deny-unpinned-bunx` | Bash | A `bunx` or `bun x` run whose package names no version; `@latest` counts as one | Refuses |
-| `deny-sleep` | Bash | Waiting on `sleep` | Refuses |
-| `deny-rm` | Bash | An `rm` that would remove anything git cannot restore, or that follows another step of the same command | Refuses |
-| `deny-bulk-home-search` | Bash, Grep, Glob | A file search starting at the disk root, at the folder holding every home directory, or at your home directory itself | Refuses |
-| `deny-eval` | Bash | Running `eval` | Refuses |
-| `ask-git-amend` | Bash | `git commit --amend` | Asks |
-| `deny-unsafe-soft-reset` | Bash | A `git reset --soft` that could lose work or rewrite published history; one over unpushed commits on a feature branch, as the command's first step, passes | Refuses |
-| `deny-unset-model` | Agent | A subagent spawn that names no model, unless it is a fork or its agent definition pins one, and a `critic` or `Plan` spawn on haiku | Refuses |
+| Guard | Watches | What it stops |
+| --- | --- | --- |
+| `block-secret-leaks` | Bash | Printing an environment variable named like a key, token, password, or credential, or dumping the whole environment |
+| `block-secret-file-reads` | Bash, Read | Reading a file where credentials live, such as SSH keys, `~/.aws`, or a `.env` file, or a path in your banned-reads file |
+| `deny-inplace-stream-edit` | Bash | Editing a file in place with `sed -i` or `awk -i inplace` |
+| `deny-remote-data-send` | Bash | A `curl` that sends data or a file, or uses a write method such as `POST`, to a host other than your own machine, or with no URL the guard can read |
+| `deny-unpinned-fetch-and-run` | Bash | Downloading a package or image and running it in one step with no version named: `npx`, `pnpx`, `bunx`, `bx`, `npm exec`, `npm create`, `pnpm dlx`, `yarn dlx`, `bun create`, `uvx`, `uv tool run`, `pipx run`, `docker run`, and `podman run`. A version, a tag such as `@latest`, or an image digest passes |
+| `deny-sleep` | Bash | Waiting on `sleep` |
+| `deny-rm` | Bash | An `rm` that would remove anything git cannot restore, or that follows another step of the same command |
+| `deny-bulk-home-search` | Bash, Grep, Glob | A file search starting at the disk root, at the folder holding every home directory, or at your home directory itself |
+| `deny-eval` | Bash | Running `eval` |
+| `deny-git-amend` | Bash | `git commit --amend`; make a new commit or a `git commit --fixup` instead |
+| `deny-unsafe-soft-reset` | Bash | A `git reset --soft` that could lose work or rewrite published history; one over unpushed commits on a feature branch, as the command's first step, passes |
+| `deny-unset-model` | Agent | A subagent spawn that names no model, unless it is a fork or its agent definition pins one, and a `critic` or `Plan` spawn on haiku |
 
 ## When a guard steps in
 
 A refusal tells Claude Code why the guard refused and, where one exists, a safer way to do the same step. If you meant the command, run it yourself in your own terminal: the guards check only the calls Claude Code proposes, never what you type.
 
-An ask shows you the usual permission prompt, and you approve or decline the command there.
+A command held back for a missing version runs once it names one: `npx cowsay@1.6.0`, `uvx ruff@0.8.0`, `pipx run cowsay==6.0`, or `docker run alpine:3.20`. The refusal holds when the command comes from a skill's instructions or a skill's script, so the agent pins the version itself.
 
 ## Add your own sensitive paths
 
@@ -67,7 +66,7 @@ One file needs this list. Claude Code can fetch your API key by running a progra
 A guard that breaks lets commands through without a word, so check after installing and after any change to your configuration.
 
 1. Run `/hooks` and open `PreToolUse`. Each guard appears against the tool it watches, labelled `[plugin:warden]`.
-2. From this plugin's directory, run `bash scripts/preflight.sh`. It sends sample calls through the guards and prints one line per case, then `Every guard decided as expected.` when all of them match. It has no cases for `ask-fetch-and-run` or `deny-rm`.
+2. From this plugin's directory, run `bash scripts/preflight.sh`. It sends sample calls through the guards and prints one line per case, then `Every guard decided as expected.` when all of them match. It has no cases for `deny-rm`.
 3. A line starting with `FAIL` names the guard and what it decided instead. Treat that guard's protection as absent until the line reads `ok` again.
 
 ## Limits
