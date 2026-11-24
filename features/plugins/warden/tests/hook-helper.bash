@@ -184,7 +184,9 @@ judge() {
   HOOK_DECISION="${GUARD_DECISION}"
   HOOK_REASON="${GUARD_REASON}"
   HOOK_OUTPUT=''
-  if [[ -n "${HOOK_DECISION}" ]]; then
+  if [[ -z "${HOOK_DECISION}" && -n "${GUARD_WARNING}" ]]; then
+    HOOK_OUTPUT="$(decision::print)"
+  elif [[ -n "${HOOK_DECISION}" ]]; then
     json_quote "${HOOK_REASON}"
     HOOK_OUTPUT="{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"${HOOK_DECISION}\",\"permissionDecisionReason\":${JSON_TEXT}}}"
   fi
@@ -416,6 +418,45 @@ assert_no_decision() {
 assert_denies() {
   run_bash_hook "$1"
   assert_decision 'deny' "$1"
+}
+
+#######################################
+# Assert the guard lets a Bash command run with a warning that names a word:
+# the output carries additionalContext and systemMessage and no permission
+# decision.
+# Arguments:
+#   $1 - the shell command.
+#   $2 - the word the warning must name.
+#######################################
+assert_warns() {
+  run_bash_hook "$1"
+  assert_warning_output "$2" "$1"
+}
+
+#######################################
+# Assert the last output is a warning that names a word.
+# Globals:
+#   HOOK_OUTPUT, HOOK_DECISION
+# Arguments:
+#   $1 - the word the warning must name.
+#   $2 - the subject, quoted back on failure.
+#######################################
+assert_warning_output() {
+  local word="$1" subject="$2"
+  assert_exited_clean || return 1
+  [[ -z "${HOOK_DECISION}" && -n "${HOOK_OUTPUT}" ]] || {
+    echo "expected a warning with no decision for: ${subject}; got: ${HOOK_OUTPUT}" >&2
+    return 1
+  }
+  jq -e --arg w "${word}" '
+    (.hookSpecificOutput | has("permissionDecision") | not)
+    and (has("permissionDecision") | not)
+    and .hookSpecificOutput.hookEventName == "PreToolUse"
+    and (.hookSpecificOutput.additionalContext | contains($w))
+    and (.systemMessage | contains($w))' <<<"${HOOK_OUTPUT}" >/dev/null || {
+    echo "warning output has the wrong shape for: ${subject}: ${HOOK_OUTPUT}" >&2
+    return 1
+  }
 }
 
 #######################################

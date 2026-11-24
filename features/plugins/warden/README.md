@@ -2,7 +2,7 @@
 
 Warden is a Claude Code plugin that checks each shell command, file read, file search, and subagent spawn before Claude Code makes it, and refuses the risky ones.
 
-Each guard is a `PreToolUse` hook: a script Claude Code runs before a tool call, which can let the call through or refuse it. A guard never asks you to confirm a call. A refused call never runs, and Claude Code receives the guard's reason. A call that no guard matches runs as it would without warden.
+Each guard is a `PreToolUse` hook: a script Claude Code runs before a tool call, which can let the call through, refuse it, or let it through with a warning. A guard never asks you to confirm a call. A refused call never runs, and Claude Code receives the guard's reason. A call that no guard matches runs as it would without warden.
 
 ## Install
 
@@ -39,6 +39,8 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 ## When a guard steps in
 
 A refusal tells Claude Code why the guard refused and, where one exists, a safer way to do the same step. If you meant the command, run it yourself in your own terminal: the guards check only the calls Claude Code proposes, never what you type.
+
+A fetch-and-run command whose package or image word is a variable, such as `docker run $IMAGE`, runs with a warning: the agent is told to resolve the word and confirm it names a pinned version or tag, and you see the same message.
 
 A command held back for a missing version runs once it names one: `npx cowsay@1.6.0`, `uvx ruff@0.8.0`, `pipx run cowsay==6.0`, or `docker run alpine:3.20`. The refusal holds when the command comes from a skill's instructions or a skill's script, so the agent pins the version itself.
 

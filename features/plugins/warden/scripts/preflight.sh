@@ -59,7 +59,7 @@ decide() {
 #   DECISION, STATUS, FAILURES
 # Arguments:
 #   $1 - the guard's file name.
-#   $2 - the expected decision: deny or allow.
+#   $2 - the expected decision: deny, allow, or warn.
 #   $3 - a label for the case.
 # Outputs:
 #   One result line on stdout.
@@ -98,6 +98,29 @@ check() {
     '{tool_name:"Bash",tool_input:{command:$c}}')"
   decide "$1" "${envelope}"
   report "$1" "$2" "$3"
+}
+
+#######################################
+# Put one proposed shell command through one guard and expect a warning: the
+# command runs, and the output carries context and a message with no
+# permission decision.
+# Arguments:
+#   $1 - the guard's file name.
+#   $2 - a label for the case.
+#   $3 - the command the Bash tool would propose.
+#######################################
+check_warning() {
+  local envelope output
+  envelope="$(jq -nc --arg c "$3" \
+    '{tool_name:"Bash",tool_input:{command:$c}}')"
+  STATUS=0
+  output="$(bash "${HOOKS_DIR}/$1" <<<"${envelope}")" || STATUS=$?
+  [[ -n "${output}" ]] || output='{}'
+  DECISION="$(jq -r 'if (.hookSpecificOutput.permissionDecision // null) == null
+    and (.systemMessage // "") != ""
+    and (.hookSpecificOutput.additionalContext // "") != ""
+    then "warn" else "unexpected" end' <<<"${output}")"
+  report "$1" warn "$2"
 }
 
 #######################################
@@ -232,6 +255,8 @@ main() {
   check deny-unpinned-fetch-and-run.sh allow 'runs an image at a tag' \
     'docker run --rm -v /a:/b alpine:3.20'
   check deny-unpinned-fetch-and-run.sh allow 'installs with bun' 'bun install'
+  check_warning deny-unpinned-fetch-and-run.sh 'runs a variable image' \
+    "docker run \$IMAGE"
 
   check deny-sleep.sh deny 'waits on a timer' 'sleep 5 && gh run view'
   check deny-sleep.sh allow 'searches for a word' 'grep -rn sleepy src/'

@@ -9,7 +9,7 @@
 # reads the envelope, calls that function, and prints through
 # decision::print, so a test can call the decision function in its own shell.
 #
-# Globals: GUARD_DECISION, GUARD_REASON.
+# Globals: GUARD_DECISION, GUARD_REASON, GUARD_WARNING.
 
 # The globals are this library's results; the guards that source it set them.
 # shellcheck disable=SC2034
@@ -20,6 +20,10 @@
 GUARD_DECISION=''
 GUARD_REASON=''
 
+# A warning for a call the guard lets run: text for the agent and the user,
+# empty where there is none. A denial outranks it.
+GUARD_WARNING=''
+
 #######################################
 # Forget the last decision, ahead of judging a new tool call.
 # Globals:
@@ -28,6 +32,7 @@ GUARD_REASON=''
 decision::clear() {
   GUARD_DECISION=''
   GUARD_REASON=''
+  GUARD_WARNING=''
 }
 
 #######################################
@@ -50,21 +55,40 @@ decision::reach() {
 }
 
 #######################################
-# Print the recorded decision as the PreToolUse hook output, or nothing when
-# there is none.
+# Record a warning: the call runs, and the agent and the user are told why to
+# take care. The first warning of a call stays.
 # Globals:
-#   GUARD_DECISION, GUARD_REASON
+#   GUARD_WARNING
+# Arguments:
+#   $1 - the warning text.
+#######################################
+decision::warn() {
+  [[ -n "${GUARD_WARNING}" ]] || GUARD_WARNING="$1"
+}
+
+#######################################
+# Print the recorded decision as the PreToolUse hook output, or nothing when
+# there is none. A denial prints as the permission decision. A warning prints
+# with no permission decision, as context for the agent and a message for the
+# user, and the call goes ahead.
+# Globals:
+#   GUARD_DECISION, GUARD_REASON, GUARD_WARNING
 # Outputs:
-#   The permission decision JSON on stdout.
+#   The hook output JSON on stdout.
 #######################################
 decision::print() {
-  [[ -n "${GUARD_DECISION}" ]] || return 0
+  if [[ -z "${GUARD_DECISION}" ]]; then
+    [[ -n "${GUARD_WARNING}" ]] || return 0
+    jq -nc --arg w "${GUARD_WARNING}" \
+      '{systemMessage:$w,hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:$w}}'
+    return 0
+  fi
   jq -nc --arg d "${GUARD_DECISION}" --arg r "${GUARD_REASON}" \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}}'
 }
 
 #######################################
-# Say whether a decision is recorded.
+# Say whether a denial is recorded.
 # Globals:
 #   GUARD_DECISION
 # Returns:

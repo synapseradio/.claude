@@ -28,18 +28,23 @@
 # one or more appear, their values are judged and the word after the options
 # is left alone, since it then names a command.
 #
-# The guard stays silent where it cannot read the package: no package word,
-# a word built from a variable, a command substitution or a quoted space, a
-# local path, a pipx script, an image ID, and, for the npm family, a URL. A
-# local path or URL has no version syntax to demand.
+# The guard stays silent where the package has no version syntax to demand or
+# is absent: no package word, a local path, a pipx script, an image ID, and,
+# for the npm family, a URL. It warns, and lets the command run, where it
+# cannot read the package word because it holds a variable, a command
+# substitution or a quoted space: the warning names the word and tells the
+# agent to resolve it and confirm it pins a version before relying on the run.
+# A denial anywhere in the command outranks the warning.
 #
 # A program counts when it stands at a command position, as the splitting in
 # lib/command_words.sh defines it, so the name inside a quoted argument is
-# silent.
+# silent. pnpm dlx in shell mode (-c, --shell-mode) takes a command line in
+# place of a package, so it is left alone.
 #
 # Globals: none.
 # Stdin:   PreToolUse hook JSON envelope.
-# Stdout:  hookSpecificOutput JSON when denying; nothing when staying silent.
+# Stdout:  hookSpecificOutput JSON when denying; a warning with no permission
+#          decision when the package word is unreadable; nothing otherwise.
 # Exit:    0 in all cases (the decision travels on stdout, not the exit code).
 # Sourced: defines decide_bash and main, and runs neither.
 
@@ -262,6 +267,37 @@ is_readable() {
 }
 
 #######################################
+# Report whether a package word is present but unreadable to the guard.
+# Arguments:
+#   $1 - the package word.
+# Returns:
+#   0 when the word is non-empty and not readable.
+#######################################
+is_unreadable() {
+  [[ -n "$1" ]] && ! is_readable "$1"
+}
+
+#######################################
+# Print the warning for a package or image word the guard cannot read.
+# Globals:
+#   FORM_LABEL, FORM_STYLE, CW_SPACE, CW_NEWLINE
+# Arguments:
+#   $1 - the unreadable word.
+# Outputs:
+#   The warning on stdout.
+#######################################
+warn_text() {
+  local word="$1" noun=package pin='a pinned version or tag'
+  word="${word//${CW_SPACE}/ }"
+  word="${word//${CW_NEWLINE}/ }"
+  if [[ "${FORM_STYLE}" == image ]]; then
+    noun=image
+    pin='a tag or digest'
+  fi
+  printf '%s\n' "${FORM_LABEL} runs the ${noun} word ${word}, which the guard could not read, so it cannot tell whether a version is pinned. Resolve what ${word} holds and confirm it names ${pin} before relying on this run. This holds when the command comes from a skill's instructions or a skill's script."
+}
+
+#######################################
 # Report whether a package word names a version or a tag by the rule of the
 # npm family: a non-empty version after an @ that is not a scope marker.
 # Arguments:
@@ -408,7 +444,7 @@ deny_reason() {
 #   $1 - the command.
 #######################################
 decide_bash() {
-  local command="$1" line candidate target named
+  local command="$1" line candidate target named warning=''
   local -a words
   decision::clear
 
@@ -419,6 +455,11 @@ decide_bash() {
   while IFS= read -r line; do
     IFS=' ' read -r -a words <<<"${line}"
     describe_form "${words[@]}" || continue
+    if [[ "${FORM_LABEL}" == pnpm* && " ${words[*]} " == *" -c "* ||
+      " ${words[*]} " == *" --shell-mode "* ]]; then
+      # Shell mode makes the word after the options a command line.
+      continue
+    fi
 
     scan_arguments $((FORM_SKIP + 1)) "${words[@]:1}"
     named=0
@@ -429,6 +470,9 @@ decide_bash() {
           decision::reach deny "$(deny_reason "${candidate}" 1)"
           return 0
         fi
+        if [[ -z "${warning}" ]] && is_unreadable "${candidate}"; then
+          warning="$(warn_text "${candidate}")"
+        fi
       done
     else
       target="${POSITIONALS[FORM_SKIP]:-}"
@@ -436,8 +480,15 @@ decide_bash() {
         decision::reach deny "$(deny_reason "${target}" "${named}")"
         return 0
       fi
+      if [[ -z "${warning}" ]] && is_unreadable "${target}"; then
+        warning="$(warn_text "${target}")"
+      fi
     fi
   done < <(command_words::resolve "${command}")
+
+  if [[ -n "${warning}" ]]; then
+    decision::warn "${warning}"
+  fi
 }
 
 main() {

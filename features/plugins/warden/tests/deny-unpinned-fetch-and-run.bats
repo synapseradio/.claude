@@ -264,14 +264,35 @@ setup() {
   done
 }
 
-@test "a package the guard cannot read, a local path, or a URL stays silent" {
+@test "an image or package word built from a variable runs with a warning that names it" {
+  assert_warns 'docker run $IMAGE' '$IMAGE'
+  assert_warns 'docker run --rm "${REGISTRY}/app" ls' '${REGISTRY}/app'
+  assert_warns 'npx "$PKG" hello' '$PKG'
+  assert_warns 'uvx --from "$SPEC" tool' '$SPEC'
+  assert_warns 'cd app && podman run $IMAGE' '$IMAGE'
+}
+
+@test "a denial anywhere in the command outranks a variable-word warning" {
+  assert_denies 'docker run $IMAGE && npx cowsay'
+  assert_denies 'npx cowsay && docker run $IMAGE'
+  assert_denies 'npx -p "$PKG" -p typescript tsc'
+}
+
+@test "a pinned command with a variable argument after the package stays silent" {
+  assert_silent 'docker run alpine:3.20 echo $HOME'
+  assert_silent 'npx cowsay@1.6.0 "$MESSAGE"'
+}
+
+@test "an envelope proposing a variable image prints a warning with no permission decision" {
+  run_hook_envelope '{"tool_name":"Bash","tool_input":{"command":"docker run $IMAGE"}}'
+  assert_warning_output '$IMAGE' 'docker run $IMAGE'
+}
+
+@test "a local path, an image ID, or a URL stays silent" {
   local -a forms=(
-    'docker run $IMAGE'
-    'docker run "${REGISTRY}/app"'
     'docker run 0123456789ab'
     'docker run -v ./data:/data'
     'npx ./tools/cli.js'
-    'npx "$(cat tool)"'
     'npx https://example.com/tool-1.0.0.tgz'
     'bunx ./bin/tool'
     'uvx --from ./local-pkg tool'
