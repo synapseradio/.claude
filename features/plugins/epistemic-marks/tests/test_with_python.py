@@ -1,10 +1,9 @@
 """Tests for hooks/with-python.sh, the uv launcher every hook command runs through.
 
-Hook commands name the launcher instead of an interpreter directly. Run from the plugin root:
+Run from the plugin root:
 
     uv run --no-project --python 3.14 python -m unittest discover -s tests -p test_with_python.py -v
 
-The launcher hands every hook script to `uv run --python 3.14 --no-project`.
 Most tests put a mock `uv` in a temporary directory that becomes the child
 process's whole PATH, so they never depend on a real uv or on which
 interpreters the machine has. One test runs the real uv where it can serve a
@@ -128,9 +127,7 @@ def tools_directory(scratch: Path) -> Path:
 def stub_curl(path: Path, log: Path, installer_body: str, exit_code: int = 0) -> None:
     """A curl that logs its arguments and writes `installer_body` to the file named after -o.
 
-    The launcher downloads Astral's installer to a temporary file with
-    `curl -LsSf -o <file> <url>`, then runs that file with sh. The stub serves
-    a fake installer in place of the network.
+    The stub serves a fake installer in place of the network.
     """
     make_executable(
         path,
@@ -278,8 +275,6 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
         return model_text
 
     def test_each_event_gets_the_failure_in_the_form_it_reads(self) -> None:
-        # README.md: additionalContext on SessionStart, SubagentStart and
-        # PostToolBatch, a block reason on Stop and SubagentStop.
         for event in ("SessionStart", "SubagentStart", "PostToolBatch", "Stop", "SubagentStop"):
             with self.subTest(event=event):
                 result = self.run_failing(event)

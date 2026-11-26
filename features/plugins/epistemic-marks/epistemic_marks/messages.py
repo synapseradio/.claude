@@ -1,9 +1,5 @@
 """The messages the hooks hand back when they find a mark.
 
-The rule owns what a mark means; these builders own what to do about one. A
-sentence stating a mark's meaning here would be the rule restated, so the
-glosses live in the rule text alone and each mark carries its own act.
-
 Every string here is read by an agent on a machine whose toolset this plugin
 cannot know, so no generated line names a tool. Each line phrases the act to
 perform rather than the call to make.
@@ -18,9 +14,7 @@ from .marks import MARK_CARRY, MARK_RESOLVE
 RELAY_HEADING = "Someone above you settles these. Carry each one up in your report:"
 
 # The heading a later pass blocks under when a line already sent back once
-# still stands and the reply does not open on it. It states the check the
-# hook runs, so the reader knows what passes it: verify-marks.py reads the
-# reply's leading lines, skipping headings and labels ending in a colon.
+# still stands and the reply does not open on it.
 STANDING_HEADING = (
     "Still marked after the verification pass. Open your {verb} on these lines: "
     "put each one ahead of every line that carries no mark, with at most a "
@@ -29,14 +23,13 @@ STANDING_HEADING = (
 )
 
 # The heading a pass carries its findings under once the turn's blocks are
-# spent. The pass can no longer block, so it states that the findings stand
-# and where the next reply starts.
+# spent. The pass cannot block, so it states that the findings stand and
+# where the next reply starts.
 CAPPED_HEADING = (
     "This turn's block limit is reached, so this notice does not block. The "
     "findings below still stand. Open your next reply on them."
 )
 
-# The lead of a block: a finding followed by its act.
 BLOCK_LEAD = (
     "Your {verb} carries unchecked claims. Act on each group below, then "
     "re-emit the whole {verb}.\n\n"
@@ -44,9 +37,6 @@ BLOCK_LEAD = (
 
 MENTION_HEADING = "Naming a mark in code rather than claiming under it, so left unchecked:"
 
-# The heading and act for a fetch a permission check denied, where a mark
-# followed with no other route tried. The denial closes one route; the act
-# sends the writer down the others before a mark may stand.
 DENIED_ROUTE_HEADING = (
     "A fetch for a source was denied, and a mark followed with no other route tried:"
 )
@@ -89,12 +79,10 @@ def _sections(lines_by_mark, instruction) -> str:
 
 
 def _mention_part(mentions) -> str:
-    """The mention group: its heading, its act, then its lines."""
     return f"{MENTION_HEADING}\n{MENTION_ACT}\n\n" + _listing(mentions)
 
 
 def _denied_route_part(routes) -> str:
-    """The denied-route group: its heading, its act, then the denied fetches."""
     return f"{DENIED_ROUTE_HEADING}\n{DENIED_ROUTE_ACT}\n" + "\n".join(
         f"- {route}" for route in routes
     )
@@ -121,13 +109,11 @@ def build_findings(
 
     `mode` picks the lead and the act each group is read under. A block
     asks the writer to resolve each group and re-emit; the capped mode
-    carries that same block message under CAPPED_HEADING, since the pass can
-    no longer block; a notice reports relayed lines and mentions with the
-    carry act, since the pass that could resolve them already ran. The
-    model reads a notice as additionalContext and can still write each item
-    into its reply or report, and the user sees the same text. A mention
-    costs nothing to write and exempts the line it sits on, so it reaches
-    the reader here rather than passing in silence.
+    carries that same block message under CAPPED_HEADING; a notice reports
+    relayed lines and mentions with the carry act, since the pass that could
+    resolve them already ran. A mention costs nothing to write and exempts
+    the line it sits on, so it reaches the reader here rather than passing
+    in silence.
 
     `lines_by_mark` holds the found lines keyed by mark. `carried` holds the
     lines a delegate hands upward, keyed by mark, and is empty at top level,

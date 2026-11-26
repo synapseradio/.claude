@@ -30,16 +30,14 @@ QUOTED = re.compile(
 )
 NOT_A_LINE_END = re.compile(r"[^\n]")
 
-# The list markers a line opens on. A notice lists each flagged line as an
-# item, so a line copied from it arrives with one more of these than it had.
 LEADING_MARKERS = re.compile(r"^(?:[-*+]\s+)+")
 
 
 def claim_text(line) -> str:
     """The line trimmed, without the list markers it opens on.
 
-    A flagged line is identified by this text, so the bullet the notice quotes
-    it under, copied back ahead of the line's own, names the same line.
+    A flagged line is identified by this text, so a line copied back under an
+    extra bullet names the same line.
     """
     return LEADING_MARKERS.sub("", line.strip())
 
@@ -108,9 +106,8 @@ def last_turn_entries(transcript_path) -> list[dict]:
 
     Rescans only the bytes written since the transcript's last confirmed
     turn boundary, not the whole file. That boundary is a byte offset
-    persisted to the same per-session state directory ledger.py already
-    writes its fingerprint-dedup record to, holding one integer and no
-    conversation text.
+    persisted in the per-session state directory, holding one integer and
+    no conversation text.
 
     The offset only ever advances to a position this function itself found
     by parsing a real user entry there, so resuming the scan from it and
@@ -128,7 +125,7 @@ def last_turn_entries(transcript_path) -> list[dict]:
     state_path = _turn_state_path(directory, transcript_path) if prepare(directory) else None
     start = _load_turn_start(state_path) if state_path else 0
     if start > size:
-        start = 0  # the file shrank or was replaced; the old boundary no longer applies
+        start = 0  # the file shrank or was replaced; the old boundary is stale
 
     turn = []
     boundary = start
@@ -197,7 +194,7 @@ def _mention_forms(mark) -> tuple[re.Pattern[str], re.Pattern[str]]:
     """How a glyph is written, outside a code span, on a line that only names it.
 
     In quotes of its own, or straight after its own name. Both read as
-    pointing at the mark, the way the rule text itself introduces each one.
+    pointing at the mark.
     """
     glyph = re.escape(mark)
     name = re.escape(MARK_NAMES[mark])
@@ -287,10 +284,10 @@ def claim_lines(lines) -> list[tuple[str, set[str]]]:
 def marked_lines(blocks) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     """Lines claiming under a mark and lines merely naming one, each keyed by mark.
 
-    Both mappings skip fenced code, block quotes and quotations. A line reaches the second by naming a
-    mark in words and writing its glyph as a mention on the same line; it
-    blocks nothing, and the Stop pass reports it so the exemption stays
-    visible. One line can reach both mappings, by documenting one mark and
+    Both mappings skip fenced code, block quotes and quotations. A line
+    reaches the second by naming a mark in words and writing its glyph as a
+    mention on the same line; it holds no claim under that mark, and is
+    returned apart so the exemption stays visible. One line can reach both mappings, by documenting one mark and
     claiming under another.
     """
     lines = [line for block in blocks for line in block.splitlines()]

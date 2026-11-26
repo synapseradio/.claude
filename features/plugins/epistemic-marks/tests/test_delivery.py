@@ -2,7 +2,7 @@
 
     uv run --no-project --python 3.14 python -m unittest discover -s tests -p test_delivery.py -v
 
-README.md promises rule text at every session start and subagent start, from
+https://github.com/synapseradio/.claude/blob/main/features/plugins/epistemic-marks/README.md promises rule text at every session start and subagent start, from
 a plugin that reads none of the user's configuration, teaching the four marks
 the hooks enforce.
 """
@@ -21,7 +21,7 @@ DELIVER = PLUGIN_ROOT / "hooks" / "deliver-rule.py"
 SHIPPED_RULE_BODY = PLUGIN_ROOT / "rule-text" / "epistemic-marks.md"
 WIRING = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
 
-# The README's marks table.
+# The marks table in https://github.com/synapseradio/.claude/blob/main/features/plugins/epistemic-marks/README.md.
 README_MARKS = {"[?]", "[.?]", "[^?]", "[!?]"}
 
 # Wider than the four marks, so a mark the rule teaches and nothing enforces

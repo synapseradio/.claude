@@ -8,15 +8,8 @@ the delegate's own report to carry, since nothing this hook returns reaches
 the caller. With --batch from PostToolBatch, which never blocks and reports a
 line once per session.
 
-Every pass reads for marks alone. The rule text governs a claim carrying no
-mark.
-
-Every output reaches the model, and the user sees the same text beside it.
-The model-facing field is `decision` with `reason` on Stop and SubagentStop,
-and `additionalContext` where a pass reports without blocking. Each output
-also carries that text as `systemMessage`, which reaches the user alone, per
-https://code.claude.com/docs/en/hooks, so no output is a `systemMessage`
-alone. A pass stays silent only about lines the model was already sent.
+Every pass reads for marks alone, and stays silent only about lines the model
+was already sent.
 
 Once a turn holds BLOCK_CAP blocks, a Stop or SubagentStop pass that would
 block returns the same findings as `additionalContext` and never blocks again
@@ -24,9 +17,6 @@ that turn, which keeps the hook under the harness's override after eight
 consecutive continuations. Without a writable state directory the cap is one
 block: the first pass blocks, and any pass the harness reports as continued
 carries its findings as context.
-
-epistemic_marks/marks.py holds the vocabulary. The rule text teaching it ships under
-rule-text/ and reaches a session through hooks/deliver-rule.py.
 """
 
 import json
@@ -74,7 +64,7 @@ UNRECORDED_CAP = 1
 
 
 def emit(output) -> None:
-    """Print one output from epistemic_marks/output.py and end the pass."""
+    """Print one hook output and end the pass."""
     json.dump(output, sys.stdout)
     sys.exit(0)
 
@@ -89,8 +79,7 @@ def opens_on(reply, standing_lines, marked) -> bool:
 
     `marked` holds every line the scan found carrying a mark, any of which
     may sit in the opening. Blank lines, headings and labels ending in a
-    colon are passed over, as STANDING_HEADING in messages.py tells the
-    reader.
+    colon are passed over.
     """
     wanted = set(standing_lines)
     for raw in reply.splitlines():

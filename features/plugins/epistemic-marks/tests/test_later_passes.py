@@ -1,13 +1,6 @@
-"""Tests for the passes after a block: a mark shown to the user ends the reply, a new one is sent back.
+"""Tests for the passes after a block: a mark the reply opens on ends the loop, a new one is sent back.
 
-    uv run --no-project --python 3.14 python -m unittest discover -s tests -p test_later_passes.py -v
-
-README.md: a reply ending on a mark is sent back once, a mark left after the
-rewrite is shown to the user and the reply ends, and a delegate leaves its
-caller's mark in the report for the caller. A `systemMessage` reaches the user
-and never the model, so every output carries a field the model reads. The
-harness ends a turn its hooks have continued eight times, so a stream of fresh
-marks stops blocking before that.
+uv run --no-project --python 3.14 python -m unittest discover -s tests -p test_later_passes.py -v
 """
 
 import tempfile
@@ -21,6 +14,8 @@ SECOND = "The vendor said the flag is gone [.?]."
 CALLER = "I read the request as covering staging only [^?]."
 MENTION = "The unsourced mark, `[?]`, ends a clause nobody sourced."
 PROSE = "Here is what I found."
+# The harness overrides a turn's next block after eight consecutive
+# continuations, per https://code.claude.com/docs/en/hooks.
 HARNESS_CONTINUATION_LIMIT = 8
 
 
@@ -104,8 +99,6 @@ class ALaterPassAfterABlock(HookCase):
         assert self.stop("Every claim carries its source.", again=True) is None
 
     def test_a_bullet_added_to_a_line_the_listing_quoted_ends_the_loop(self) -> None:
-        # The listing quotes each line as an item, so an agent copying a
-        # bulleted claim from it writes the quote's bullet ahead of its own.
         bulleted = "- **Request matched description:** the spec says so [?]"
         first = required(self.stop(bulleted, again=False))
         copied = next(line for line in first["reason"].splitlines() if "Request matched" in line)
