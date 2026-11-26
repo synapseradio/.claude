@@ -24,9 +24,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import isolated_environment
+from support import PLUGIN_ROOT, isolated_environment
 
-PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER = PLUGIN_ROOT / "hooks" / "with-python.sh"
 
 PROBE_SCRIPT = "print('PROBE-OK')\n"
@@ -281,19 +280,12 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
     def test_each_event_gets_the_failure_in_the_form_it_reads(self) -> None:
         # README.md: additionalContext on SessionStart, SubagentStart and
         # PostToolBatch, a block reason on Stop and SubagentStop.
-        forms = (
-            ("SessionStart", "additionalContext"),
-            ("SubagentStart", "additionalContext"),
-            ("PostToolBatch", "additionalContext"),
-            ("Stop", "block"),
-            ("SubagentStop", "block"),
-        )
-        for event, form in forms:
+        for event in ("SessionStart", "SubagentStart", "PostToolBatch", "Stop", "SubagentStop"):
             with self.subTest(event=event):
                 result = self.run_failing(event)
                 self.assert_model_and_user_both_told(result, event)
                 output = json.loads(result.stdout)
-                if form == "block":
+                if event in {"Stop", "SubagentStop"}:
                     assert output["decision"] == "block"
                 else:
                     assert "decision" not in output

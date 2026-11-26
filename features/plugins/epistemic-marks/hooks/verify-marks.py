@@ -222,16 +222,16 @@ def run_batch(payload) -> None:
     path = state_path(directory, state_key(payload))
     reported = read_reported(path)
     seen = set(reported)
-    fresh_marks = unrecorded(lines_by_mark, seen)
-    if not fresh_marks:
+    fresh = unrecorded(lines_by_mark, seen)
+    if not fresh:
         sys.exit(0)
-    for line in flat(fresh_marks):
+    for line in flat(fresh):
         fp = fingerprint(line)
         if fp not in seen:
             seen.add(fp)
             reported.append(fp)
     write_reported(path, reported)
-    emit(context("PostToolBatch", build_context(fresh_marks)))
+    emit(context("PostToolBatch", build_context(fresh)))
 
 
 def main() -> None:

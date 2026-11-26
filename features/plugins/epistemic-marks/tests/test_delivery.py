@@ -19,6 +19,7 @@ from epistemic_marks.marks import MARKS
 
 DELIVER = PLUGIN_ROOT / "hooks" / "deliver-rule.py"
 SHIPPED_RULE_BODY = PLUGIN_ROOT / "rule-text" / "epistemic-marks.md"
+WIRING = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
 
 # The README's marks table.
 README_MARKS = {"[?]", "[.?]", "[^?]", "[!?]"}
@@ -67,10 +68,9 @@ class TheRuleTextTeachesTheMarksTheHooksEnforce(unittest.TestCase):
 
 class TheWiringDeliversOnBothStarts(unittest.TestCase):
     def test_the_wiring_delivers_on_session_start_and_subagent_start(self) -> None:
-        wiring = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
         events = {
             event
-            for event, matchers in wiring.items()
+            for event, matchers in WIRING.items()
             for matcher in matchers
             for hook in matcher["hooks"]
             if "deliver-rule.py" in hook["command"]
@@ -82,8 +82,7 @@ class TheWiringDeliversOnBothStarts(unittest.TestCase):
 
 class TheWiringRunsLocalCommandsOnly(unittest.TestCase):
     def test_every_hook_is_a_local_command_and_no_hook_calls_a_model(self) -> None:
-        wiring = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
-        for event, matchers in wiring.items():
+        for event, matchers in WIRING.items():
             for matcher in matchers:
                 for hook in matcher["hooks"]:
                     with self.subTest(event=event):

@@ -17,10 +17,6 @@ from .marks import MARK_CARRY, MARK_RESOLVE
 # is a delegate's and that these lines reach no further from here.
 RELAY_HEADING = "Someone above you settles these. Carry each one up in your report:"
 
-# The notice's two headings. Each group states what it found, then what to do
-# about it, since the agent reading it is still able to act.
-SURVIVING_HEADING = "Still marked after the verification pass:"
-
 # The heading a later pass blocks under when a line already sent back once
 # still stands and the reply does not open on it. It states the check the
 # hook runs, so the reader knows what passes it: verify-marks.py reads the
@@ -92,11 +88,6 @@ def _sections(lines_by_mark, instruction) -> str:
     )
 
 
-def _resolving(lines_by_mark) -> list[str]:
-    """The groups a pass asks to settle now."""
-    return [_sections(lines_by_mark, MARK_RESOLVE)] if lines_by_mark else []
-
-
 def _mention_part(mentions) -> str:
     """The mention group: its heading, its act, then its lines."""
     return f"{MENTION_HEADING}\n{MENTION_ACT}\n\n" + _listing(mentions)
@@ -131,8 +122,8 @@ def build_findings(
     `mode` picks the lead and the act each group is read under. A block
     asks the writer to resolve each group and re-emit; the capped mode
     carries that same block message under CAPPED_HEADING, since the pass can
-    no longer block; a notice reports a surviving mark or a mention with
-    the carry act, since the pass that could resolve it already ran. The
+    no longer block; a notice reports relayed lines and mentions with the
+    carry act, since the pass that could resolve them already ran. The
     model reads a notice as additionalContext and can still write each item
     into its reply or report, and the user sees the same text. A mention
     costs nothing to write and exempts the line it sits on, so it reaches
@@ -152,12 +143,8 @@ def build_findings(
     over waits on that route.
     """
     verb = "report" if delegate else "reply"
-    if mode is Mode.NOTICE:
-        parts = []
-        if lines_by_mark:
-            parts.append(f"{SURVIVING_HEADING}\n\n" + _sections(lines_by_mark, MARK_CARRY))
-    else:
-        parts = _resolving(lines_by_mark)
+    resolving = lines_by_mark and mode is not Mode.NOTICE
+    parts = [_sections(lines_by_mark, MARK_RESOLVE)] if resolving else []
     if routes:
         parts.insert(0, _denied_route_part(routes))
     if standing:
@@ -184,5 +171,5 @@ def build_context(lines_by_mark) -> str:
     return (
         "Text written earlier in this turn carries unchecked claims. Act on each "
         "group below before your next step, and build nothing on them until then.\n\n"
-        + "\n\n".join(_resolving(lines_by_mark))
+        + _sections(lines_by_mark, MARK_RESOLVE)
     )
