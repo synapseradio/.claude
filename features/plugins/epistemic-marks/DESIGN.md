@@ -408,9 +408,9 @@ injects its own context, and neither orders the other.
 **What it buys.** The plugin installs and works on a machine that has never
 seen a rule corpus. There is no install order, no optional dependency, and no
 behavior that differs between two machines because of what else is on them.
-`tests/test_independence.py` holds it: no source under `epistemic_marks/` or
-`hooks/` may name a path outside the plugin root, and the rule still arrives
-whole with `HOME` pointed at an empty directory.
+No test guards it. A source under `epistemic_marks/` or `hooks/` that names a
+path outside the plugin root, or a rule that fails to arrive with `HOME`
+pointed at an empty directory, would go unnoticed.
 
 **What it sacrifices.** This plugin ships and maintains its own copy of a rule
 written in the corpus prose form. The two can drift, with only
