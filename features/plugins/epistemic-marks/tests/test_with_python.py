@@ -274,23 +274,17 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
         assert "uv" in text
         assert "uv" in result.stderr, "the stderr line stays for a person reading the log"
         specific = output.get("hookSpecificOutput", {})
-        model_text = (
-            output.get("reason")
-            or specific.get("additionalContext")
-            or specific.get("permissionDecisionReason")
-        )
+        model_text = output.get("reason") or specific.get("additionalContext")
         assert model_text == text, f"{event}: the model must be sent what the user is shown"
         return model_text
 
     def test_each_event_gets_the_failure_in_the_form_it_reads(self) -> None:
         # README.md: additionalContext on SessionStart, SubagentStart and
-        # PostToolBatch, a deny reason on PreToolUse, a block reason on Stop
-        # and SubagentStop.
+        # PostToolBatch, a block reason on Stop and SubagentStop.
         forms = (
             ("SessionStart", "additionalContext"),
             ("SubagentStart", "additionalContext"),
             ("PostToolBatch", "additionalContext"),
-            ("PreToolUse", "deny"),
             ("Stop", "block"),
             ("SubagentStop", "block"),
         )
@@ -305,7 +299,6 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
                     assert "decision" not in output
                     specific = output["hookSpecificOutput"]
                     assert specific["hookEventName"] == event
-                    assert (specific.get("permissionDecision") == "deny") == (form == "deny")
 
     def test_a_stop_already_continued_by_the_failure_says_nothing_more(self) -> None:
         for event in ("Stop", "SubagentStop"):

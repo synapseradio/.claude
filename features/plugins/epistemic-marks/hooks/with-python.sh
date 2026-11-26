@@ -161,11 +161,6 @@ report_failure_to_model() {
       "${event}" "${text}"
     print_with_system_message "${fragment}" "${text}"
     ;;
-  PreToolUse)
-    printf -v fragment '"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}' \
-      "${text}"
-    print_with_system_message "${fragment}" "${text}"
-    ;;
   Stop | SubagentStop)
     if ! printf '%s' "${payload}" |
       grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
