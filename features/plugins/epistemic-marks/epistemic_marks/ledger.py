@@ -167,20 +167,3 @@ def write_url_cache(path, cache) -> None:
         os.replace(handle.name, path)
     except OSError:
         return
-
-
-def shadow_path(directory, key) -> Path:
-    """Where the lines a shadowed check would have blocked are logged, one JSON object per line."""
-    safe = "".join(c for c in key if c.isalnum() or c in "-_")
-    return directory / f"{safe or 'session'}-shadow.jsonl"
-
-
-def append_shadow(path, records) -> None:
-    """Append each record as a line. A record holds fingerprints and transcript locations, never text."""
-    if not records:
-        return
-    try:
-        with open(path, "a", encoding="utf-8") as handle:
-            handle.writelines(json.dumps(record, sort_keys=True) + "\n" for record in records)
-    except OSError:
-        return

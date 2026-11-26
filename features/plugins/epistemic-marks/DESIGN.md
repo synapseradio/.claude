@@ -277,13 +277,8 @@ drops it. An answer with no mark and no citation is bare.
   pass.
 - A claim reworded below half its bigrams passes.
 
-Check 1 is shadowed: `CHECK_ONE_BLOCKS` in `hooks/verify-marks.py` is False,
-so the check runs and blocks nothing. For each bare line it appends a record
-to `<session or agent id>-shadow.jsonl` in the state directory: the line's
-fingerprint, its mark, the transcript path, and the uuids of the transcript
-entries that held the sent-back lines. A record holds no conversation text, so
-a reviewer reads the lines in the transcript. Setting the constant to True
-turns the same findings into a block group.
+Check 1 blocks. Each bare line joins the findings as a block group under the
+same block cap as the other checks.
 
 ### Extraction
 

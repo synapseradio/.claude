@@ -14,7 +14,7 @@ Every pass reads for marks and for citations, and stays silent only about
 lines the model was already sent. Three checks on citations join the
 findings of every pass, under the same block cap. A source-mark line a block
 sent back may not return with its mark gone and no source beside it
-(check 1, shadowed until CHECK_ONE_BLOCKS is set). A `path:line` citation
+(check 1). A `path:line` citation
 must name a file holding the line (check 2). A URL citation must answer from
 a public host with anything but 404 or 410 (check 3).
 
@@ -42,7 +42,6 @@ from epistemic_marks.answers import unanswered
 from epistemic_marks.citations import BadRange, PathCitation, UrlCitation, extract
 from epistemic_marks.ledger import (
     UrlCache,
-    append_shadow,
     fingerprint,
     forget_turn,
     prepare,
@@ -50,7 +49,6 @@ from epistemic_marks.ledger import (
     read_reported,
     read_turn,
     read_url_cache,
-    shadow_path,
     state_dir,
     state_key,
     state_path,
@@ -95,10 +93,6 @@ BLOCK_CAP = 2
 # Without a state directory no count survives a pass. The first pass blocks,
 # and a pass arriving with stop_hook_active set counts as following that block.
 UNRECORDED_CAP = 1
-
-# Whether check 1 blocks. While it is False the check runs and logs each line
-# it would block to the session's shadow log, and blocks nothing.
-CHECK_ONE_BLOCKS = False
 
 
 def emit(output) -> None:
@@ -160,8 +154,6 @@ class Findings:
     routes: list[str]
     unmarked: dict[str, list[str]] = field(default_factory=dict)
     dead: tuple[DeadCitation, ...] = ()
-    # What check 1 would have blocked while it is shadowed, as shadow log records.
-    shadowed: tuple[dict, ...] = ()
     # The URL cache after this pass, where it gained an answer.
     cache: UrlCache | None = None
 
@@ -250,8 +242,8 @@ def record(turn, found) -> bool:
     return True
 
 
-def recover_sent(drafts, sent, own) -> tuple[dict[str, list[str]], list[str]]:
-    """The source-mark lines a block sent back, with their text, and the transcript entries that held them.
+def recover_sent(drafts, sent, own) -> dict[str, list[str]]:
+    """The source-mark lines a block sent back, with their text.
 
     A line counts where a draft of the turn holds it under a source mark, the
     turn record lists its fingerprint, and the final text's own marked lines
@@ -259,7 +251,6 @@ def recover_sent(drafts, sent, own) -> tuple[dict[str, list[str]], list[str]]:
     and its lines pass.
     """
     recovered: dict[str, list[str]] = {}
-    origins: list[str] = []
     for draft in drafts:
         lines, _ = marked_lines([draft.text])
         for mark in SOURCE_MARKS:
@@ -267,9 +258,7 @@ def recover_sent(drafts, sent, own) -> tuple[dict[str, list[str]], list[str]]:
                 kept = recovered.setdefault(mark, [])
                 if fingerprint(line) in sent and line not in own.get(mark, []) and line not in kept:
                     kept.append(line)
-                    if draft.entry and draft.entry not in origins:
-                        origins.append(draft.entry)
-    return {mark: lines for mark, lines in recovered.items() if lines}, origins
+    return {mark: lines for mark, lines in recovered.items() if lines}
 
 
 def dead_citations(
@@ -344,40 +333,23 @@ def findings_for(
     carried = split_relay(lines_by_mark, delegate)
     found = assess(turn, reply, lines_by_mark, mentions, carried, list(routes))
 
-    unmarked, shadowed = {}, ()
+    unmarked = {}
     if turn.again:
-        sent, origins = recover_sent(turn_drafts(entries), turn.sent, lines_by_mark)
-        bare = unanswered(sent, prose_lines(reply))
-        if CHECK_ONE_BLOCKS:
-            unmarked = bare
-        else:
-            shadowed = tuple(
-                {
-                    "fingerprint": fingerprint(line),
-                    "mark": mark,
-                    "transcript": transcript,
-                    "entries": origins,
-                }
-                for mark, lines in bare.items()
-                for line in lines
-            )
+        sent = recover_sent(turn_drafts(entries), turn.sent, lines_by_mark)
+        unmarked = unanswered(sent, prose_lines(reply))
 
     cache = read_url_cache(url_cache_path(turn.directory, payload.get("session_id") or "session"))
     dead, updated = dead_citations(reply, payload, cache, opener=opener)
-    return replace(found, unmarked=unmarked, dead=tuple(dead), shadowed=shadowed, cache=updated)
+    return replace(found, unmarked=unmarked, dead=tuple(dead), cache=updated)
 
 
 def persist(turn, payload, found) -> None:
-    """Write what a pass learned beyond the turn record: the URL cache and the shadow log."""
-    if not (found.cache is not None or found.shadowed):
+    """Write what a pass learned beyond the turn record: the URL cache."""
+    if found.cache is None or not prepare(turn.directory):
         return
-    if not prepare(turn.directory):
-        return
-    if found.cache is not None:
-        write_url_cache(
-            url_cache_path(turn.directory, payload.get("session_id") or "session"), found.cache
-        )
-    append_shadow(shadow_path(turn.directory, state_key(payload)), found.shadowed)
+    write_url_cache(
+        url_cache_path(turn.directory, payload.get("session_id") or "session"), found.cache
+    )
 
 
 def message_for(mode, found, delegate) -> str:

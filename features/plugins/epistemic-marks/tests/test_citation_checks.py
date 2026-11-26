@@ -10,7 +10,6 @@ seam, so no test reaches the network.
 import json
 import tempfile
 import unittest
-from contextlib import AbstractContextManager
 from pathlib import Path
 from unittest import mock
 
@@ -26,7 +25,7 @@ from support import (
 )
 
 from epistemic_marks import urls
-from epistemic_marks.ledger import fingerprint, prepare, state_path, write_turn
+from epistemic_marks.ledger import prepare, state_path, write_turn
 from epistemic_marks.messages import CAPPED_HEADING, REPORT_FLAG_HEADING, UNMARKED_HEADING
 
 
@@ -184,46 +183,26 @@ class ALineSentBackForItsSourceMustReturnWithOne(CitationCase):
         )
         return self.stop(rewrite, stop_hook_active=True, transcript_path=transcript, **extra)
 
-    def blocking(self) -> AbstractContextManager[object]:
-        return mock.patch.object(self.entrypoint, "CHECK_ONE_BLOCKS", True)
-
     def test_a_returned_line_with_its_mark_gone_and_no_source_draws_the_check_one_group(
         self,
     ) -> None:
-        with self.blocking():
-            result = required(self.second_pass("The cache key changed."))
+        result = required(self.second_pass("The cache key changed."))
         assert result["decision"] == "block"
         assert UNMARKED_HEADING in result["reason"]
         assert "The cache key changed." in result["reason"]
 
     def test_a_returned_line_with_a_source_that_exists_passes(self) -> None:
-        with self.blocking():
-            assert self.second_pass("The cache key changed (`real.py:2`).") is None
+        assert self.second_pass("The cache key changed (`real.py:2`).") is None
 
     def test_a_returned_line_with_a_source_that_does_not_exist_draws_the_dead_citation_group(
         self,
     ) -> None:
-        with self.blocking():
-            result = required(self.second_pass("The cache key changed (`gone.py:2`)."))
+        result = required(self.second_pass("The cache key changed (`gone.py:2`)."))
         assert "gone.py:2" in result["reason"]
         assert UNMARKED_HEADING not in result["reason"]
 
     def test_a_claim_cut_from_the_reply_passes(self) -> None:
-        with self.blocking():
-            assert self.second_pass("The build is green.") is None
-
-    def test_while_check_one_is_shadowed_it_blocks_nothing_and_logs_only_locations(self) -> None:
-        rewrite = "The cache key changed."
-        assert self.second_pass(rewrite) is None
-        log = self.state / "s-shadow.jsonl"
-        records = [json.loads(line) for line in log.read_text().splitlines()]
-        assert len(records) == 1
-        record = records[0]
-        assert record["fingerprint"] == fingerprint(rewrite)
-        assert record["mark"] == "[?]"
-        assert record["entries"] == ["u-draft"]
-        assert record["transcript"].endswith("session.jsonl")
-        assert "cache key" not in log.read_text()
+        assert self.second_pass("The build is green.") is None
 
 
 class AHandbackReportIsCheckedForCitations(CitationCase):
@@ -273,8 +252,7 @@ class AHandbackReportIsCheckedForCitations(CitationCase):
         extra = {"transcript_path": str(session)}
         first = required(self.handback(draft, **extra))
         assert first["hookSpecificOutput"]["permissionDecision"] == "deny"
-        with mock.patch.object(self.entrypoint, "CHECK_ONE_BLOCKS", True):
-            second = required(self.handback("The count is 12.", **extra))
+        second = required(self.handback("The count is 12.", **extra))
         reason = second["hookSpecificOutput"]["permissionDecisionReason"]
         assert UNMARKED_HEADING in reason
 
