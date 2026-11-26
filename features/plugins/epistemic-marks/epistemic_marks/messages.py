@@ -36,6 +36,13 @@ BLOCK_LEAD = (
     "re-emit the whole {verb}, leaving every other sentence as it was.\n\n"
 )
 
+# A notice continues a delegate, and the delegate's last message is the only
+# report its caller receives, so the notice asks for the whole report again.
+DELEGATE_NOTICE_LEAD = (
+    "Act on each group below, then re-emit your whole report, leaving every "
+    "other sentence as it was.\n\n"
+)
+
 MENTION_HEADING = (
     "Naming a mark in code or beside its name rather than claiming under it, so left unchecked:"
 )
@@ -137,7 +144,7 @@ def build_findings(
     lead = {
         Mode.BLOCK: BLOCK_LEAD,
         Mode.CAPPED: f"{CAPPED_HEADING}\n\n{BLOCK_LEAD}",
-        Mode.NOTICE: "",
+        Mode.NOTICE: DELEGATE_NOTICE_LEAD if delegate else "",
     }[mode].format(verb=verb)
     return lead + "\n\n".join(parts)
 

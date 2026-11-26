@@ -195,7 +195,8 @@ def run_stop(payload, delegate) -> None:
     # that without a block, per https://code.claude.com/docs/en/hooks. The
     # record keeps a line it carried from going out twice.
     if new_mentions or new_relay:
-        emit(context(event, build_findings(Mode.NOTICE, {}, new_relay, mentions=new_mentions)))
+        notice = build_findings(Mode.NOTICE, {}, new_relay, delegate, mentions=new_mentions)
+        emit(context(event, notice))
     sys.exit(0)
 
 
