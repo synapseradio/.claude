@@ -110,8 +110,7 @@ message holds one act per mark, emitted only for a mark the pass actually
 found.
 
 Every group an agent reads carries its act, including the notice's groups:
-a surviving mark is listed under its carry act, and a mention under the
-check its writer owes. A bare list reports the state and leaves the agent
+a surviving mark is listed under its carry act. A bare list reports the state and leaves the agent
 with nothing to do about it. Each output states what it found, then what to
 do now, in plain terms rather than as an out-of-band command, since the
 harness warns that `additionalContext` framed that way can read as an
@@ -166,8 +165,8 @@ with a second model call, which doubles what a session spends.
 ### Decisions
 
 **A line naming a mark in words is a mention.** It is not a claim under the
-mark, and the Stop pass lists it in a notice so the exemption stays visible.
-A glyph in quotes of its own, or straight after its own name, on a line that
+mark, and no hook reports it, since a notice continues the turn and the
+reply that answers one tends to name the mark again. A glyph in quotes of its own, or straight after its own name, on a line that
 names the mark, reads as pointing at the mark.
 
 **A mark in code formatting is never a claim.** Every inline code span is
@@ -175,8 +174,7 @@ blanked from the prose a claim can sit in, whatever it holds. A span follows
 the CommonMark rule: a run of backticks closes at the next run of the same
 length on the line (<https://spec.commonmark.org/0.31.2/#code-spans>), so a
 double-backtick span can hold a single-backtick mark. A span holding a mark
-alone makes its line a mention of that mark, listed in the notice the way a
-named mark is, and never blocks.
+alone is a mention of that mark, and draws no output.
 
 **A mark blocks until the reply opens on it.** A mark may stand after its
 pass, because the check it waits on can be out of reach, and the block

@@ -43,22 +43,6 @@ DELEGATE_NOTICE_LEAD = (
     "other sentence as it was.\n\n"
 )
 
-MENTION_HEADING = (
-    "Naming a mark in code or beside its name rather than claiming under it, so left unchecked:"
-)
-
-# The act for a mention, which no mark record can carry: a mention is exempt
-# by its form, and only the writer knows whether the line also claims.
-MENTION_ACT = "Check each line below now. Where it states a claim of its own, resolve that claim."
-
-
-def _listing(lines_by_mark) -> str:
-    """The found lines, grouped under the glyph each one carries."""
-    return "\n\n".join(
-        f"{mark}\n" + "\n".join(f"- {line}" for line in lines)
-        for mark, lines in lines_by_mark.items()
-    )
-
 
 def _sections(lines_by_mark, instruction) -> str:
     """One subsection per detected mark: the glyph, its act, then its lines.
@@ -70,10 +54,6 @@ def _sections(lines_by_mark, instruction) -> str:
         f"{mark}\n{instruction[mark]}\n" + "\n".join(f"- {line}" for line in lines)
         for mark, lines in lines_by_mark.items()
     )
-
-
-def _mention_part(mentions) -> str:
-    return f"{MENTION_HEADING}\n{MENTION_ACT}\n\n" + _listing(mentions)
 
 
 class Mode(StrEnum):
@@ -90,17 +70,14 @@ def build_findings(
     carried=None,
     delegate=False,
     standing=None,
-    mentions=None,
 ) -> str:
     """The message a Stop pass returns for what it found.
 
     `mode` picks the lead and the act each group is read under. A block
     asks the writer to resolve each group and re-emit; the capped mode
     carries that same block message under CAPPED_HEADING; a notice reports
-    relayed lines and mentions with the carry act, since the pass that could
-    resolve them already ran. A mention costs nothing to write and exempts
-    the line it sits on, so it reaches the reader here rather than passing
-    in silence.
+    relayed lines with the carry act, since the pass that could resolve them
+    already ran.
 
     `lines_by_mark` holds the found lines keyed by mark. `carried` holds the
     lines a delegate hands upward, keyed by mark, and is empty at top level,
@@ -109,8 +86,7 @@ def build_findings(
     the question dies where it was written. `delegate` picks the noun for
     what gets re-emitted. `standing` holds the lines a block already sent back once,
     which a later pass found still marked and not yet opened on, keyed by
-    mark. `mentions` holds the lines naming a mark rather than claiming
-    under it, which ride in the message so the model reads them with it.
+    mark.
     """
     verb = "report" if delegate else "reply"
     resolving = lines_by_mark and mode is not Mode.NOTICE
@@ -119,8 +95,6 @@ def build_findings(
         parts.append(STANDING_HEADING.format(verb=verb) + "\n\n" + _sections(standing, MARK_CARRY))
     if carried:
         parts.append(f"{RELAY_HEADING}\n\n" + _sections(carried, MARK_CARRY))
-    if mentions:
-        parts.append(_mention_part(mentions))
     lead = {
         Mode.BLOCK: BLOCK_LEAD,
         Mode.CAPPED: f"{CAPPED_HEADING}\n\n{BLOCK_LEAD}",

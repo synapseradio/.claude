@@ -173,16 +173,6 @@ def fenced_line_numbers(lines) -> set[int]:
     return fenced
 
 
-def _span_token(span) -> str:
-    """The mark a code span holds alone, or nothing where it holds anything else.
-
-    Backticks and spaces around the mark are dropped, so a double-backtick
-    span can show a single-backtick mark.
-    """
-    token = span.strip("` ")
-    return token if token in MARKS else ""
-
-
 def names_in_words(line, mark) -> bool:
     """Whether the line calls the mark by the name the vocabulary gives it.
 
@@ -209,36 +199,30 @@ def _mention_forms(mark) -> tuple[re.Pattern[str], re.Pattern[str]]:
 MENTION_FORMS = {mark: _mention_forms(mark) for mark in MARKS}
 
 
-def _read_line(line) -> tuple[str, set[str]]:
-    """The line's claiming prose, and the marks the line only mentions.
+def _read_line(line) -> str:
+    """The line's claiming prose.
 
     The prose is the line with its inline code and its mentioned glyphs
     blanked at equal length, so an offset into one is an offset into the
-    other. A code span never claims, and one holding a mark alone makes
-    the line mention that mark. Outside code, a glyph drops out only where
+    other. A code span never claims. Outside code, a glyph drops out only where
     the same line calls that mark by name and writes the glyph in quotes of
     its own or straight after the name, which reads as documenting the mark
     rather than claiming under it.
     """
     named = {mark for mark in MARKS if names_in_words(line, mark)}
-    mentioned = set()
     chars = list(line)
 
     def blank(start, end) -> None:
         chars[start:end] = BLANK * (end - start)
 
     for span in INLINE_CODE.finditer(line):
-        token = _span_token(span.group(0))
-        if token:
-            mentioned.add(token)
         blank(*span.span())
     outside_code = "".join(chars)
     for mark in named:
         for form in MENTION_FORMS[mark]:
             for match in form.finditer(outside_code):
-                mentioned.add(mark)
                 blank(*match.span("glyph"))
-    return "".join(chars), mentioned
+    return "".join(chars)
 
 
 def _blank_quotation(match: re.Match[str]) -> str:
@@ -270,8 +254,8 @@ def blank_quotations(prose) -> list[str]:
     return blanked
 
 
-def claim_lines(lines) -> list[tuple[str, set[str]]]:
-    """Per line, the prose a claim can sit in and the marks the line only mentions.
+def claim_lines(lines) -> list[str]:
+    """Per line, the prose a claim can sit in.
 
     The prose is the line with its code spans, its mentioned glyphs and
     its quotations blanked at equal length. A fenced line, a block-quoted
@@ -280,40 +264,31 @@ def claim_lines(lines) -> list[tuple[str, set[str]]]:
     quotation is found across the wrapped lines of one paragraph.
     """
     fenced = fenced_line_numbers(lines)
-    read = [
-        ("", set())
-        if number in fenced or BLOCKQUOTE.match(line) or not line.strip()
-        else _read_line(line)
-        for number, line in enumerate(lines)
-    ]
-    prose = blank_quotations([text for text, _ in read])
-    return [(text, mentioned) for text, (_, mentioned) in zip(prose, read, strict=True)]
+    return blank_quotations(
+        [
+            ""
+            if number in fenced or BLOCKQUOTE.match(line) or not line.strip()
+            else _read_line(line)
+            for number, line in enumerate(lines)
+        ]
+    )
 
 
-def marked_lines(blocks) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    """Lines claiming under a mark and lines merely naming one, each keyed by mark.
+def marked_lines(blocks) -> dict[str, list[str]]:
+    """Lines claiming under a mark, keyed by mark.
 
-    Both mappings skip fenced code, block quotes and quotations. A line
-    reaches the second by naming a mark in words and writing its glyph as a
-    mention on the same line; it holds no claim under that mark, and is
-    returned apart so the exemption stays visible. One line can reach both mappings, by documenting one mark and
-    claiming under another.
+    Fenced code, block quotes, quotations and code spans are skipped, and so
+    is a glyph written as a mention beside its mark's name, which holds no
+    claim under that mark.
     """
     lines = [line for block in blocks for line in block.splitlines()]
     found = {mark: [] for mark in MARKS}
-    named = {mark: [] for mark in MARKS}
-    for line, (prose, mentioned) in zip(lines, claim_lines(lines), strict=True):
+    for line, prose in zip(lines, claim_lines(lines), strict=True):
         stripped = claim_text(line)
         for mark in MARKS:
             if mark in prose and stripped not in found[mark]:
                 found[mark].append(stripped)
-        for mark in mentioned:
-            if stripped not in named[mark]:
-                named[mark].append(stripped)
-    return (
-        {mark: hits for mark, hits in found.items() if hits},
-        {mark: hits for mark, hits in named.items() if hits},
-    )
+    return {mark: hits for mark, hits in found.items() if hits}
 
 
 def batch_transcript(payload) -> str:

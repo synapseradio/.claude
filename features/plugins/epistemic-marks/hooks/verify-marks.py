@@ -123,7 +123,6 @@ class Findings:
     """What a pass owes the model, split by the act each part asks."""
 
     fresh: dict[str, list[str]]
-    mentions: dict[str, list[str]]
     relay: dict[str, list[str]]
     standing: dict[str, list[str]]
 
@@ -133,7 +132,7 @@ class Findings:
 
     @property
     def newly(self) -> list[str]:
-        return flat(self.fresh, self.mentions, self.relay)
+        return flat(self.fresh, self.relay)
 
 
 def open_turn(payload, again) -> Turn:
@@ -169,7 +168,7 @@ def open_turn(payload, again) -> Turn:
     return Turn(directory, path, recordable, again, frozenset(recorded), issued, cap)
 
 
-def assess(turn, reply, lines_by_mark, mentions, carried) -> Findings:
+def assess(turn, reply, lines_by_mark, carried) -> Findings:
     """What `reply` still owes after the lines the turn already sent."""
     fresh = unrecorded(lines_by_mark, turn.sent)
     # A marked line already sent back for its check may stand, since the
@@ -190,7 +189,6 @@ def assess(turn, reply, lines_by_mark, mentions, carried) -> Findings:
             standing = listed
     return Findings(
         fresh,
-        unrecorded(mentions, turn.sent),
         unrecorded(carried, turn.sent),
         standing,
     )
@@ -227,9 +225,9 @@ def findings_for(
     the final text carries it. Stop, SubagentStop
     and the handback pass all call this, so one cap governs every pass.
     """
-    lines_by_mark, mentions = marked_lines(texts if texts is not None else [reply])
+    lines_by_mark = marked_lines(texts if texts is not None else [reply])
     if handed_back:
-        final_lines, _ = marked_lines([reply])
+        final_lines = marked_lines([reply])
         lines_by_mark = {
             mark: kept
             for mark, lines in lines_by_mark.items()
@@ -242,7 +240,7 @@ def findings_for(
             )
         }
     carried = split_relay(lines_by_mark, delegate)
-    return assess(turn, reply, lines_by_mark, mentions, carried)
+    return assess(turn, reply, lines_by_mark, carried)
 
 
 def message_for(mode, found, delegate) -> str:
@@ -252,7 +250,6 @@ def message_for(mode, found, delegate) -> str:
         found.relay,
         delegate,
         found.standing,
-        found.mentions,
     )
 
 
@@ -297,14 +294,13 @@ def run_stop(payload, delegate) -> None:
         mode = Mode.CAPPED if turn.capped else Mode.BLOCK
         message = message_for(mode, found, delegate)
         emit(context(event, message) if turn.capped else block(message))
-    # A mention claims nothing and a relayed line is the caller's to settle,
-    # so neither blocks. additionalContext still hands each one to the model
-    # and continues it, the one way a Stop or SubagentStop hook has to do
-    # that without a block, per https://code.claude.com/docs/en/hooks. The
-    # record keeps a line it carried from going out twice.
-    if found.mentions or found.relay:
-        notice = build_findings(Mode.NOTICE, {}, found.relay, delegate, mentions=found.mentions)
-        emit(context(event, notice))
+    # A relayed line is the caller's to settle, so it does not block.
+    # additionalContext still hands it to the model and continues it, the
+    # one way a Stop or SubagentStop hook has to do that without a block, per
+    # https://code.claude.com/docs/en/hooks. The record keeps a line it
+    # carried from going out twice.
+    if found.relay:
+        emit(context(event, build_findings(Mode.NOTICE, {}, found.relay, delegate)))
     sys.exit(0)
 
 
@@ -335,13 +331,8 @@ def run_handback(payload) -> None:
         if denying:
             emit(deny(text))
         emit(context(event, text))
-    if found.mentions or found.relay:
-        emit(
-            context(
-                event,
-                build_findings(Mode.NOTICE, {}, found.relay, True, mentions=found.mentions),
-            )
-        )
+    if found.relay:
+        emit(context(event, build_findings(Mode.NOTICE, {}, found.relay, True)))
     sys.exit(0)
 
 
@@ -349,7 +340,7 @@ def run_batch(payload) -> None:
     transcript = batch_transcript(payload)
     if not transcript or not Path(transcript).exists():
         sys.exit(0)
-    lines_by_mark, _ = marked_lines(last_turn_text(transcript))
+    lines_by_mark = marked_lines(last_turn_text(transcript))
     directory = state_dir()
     if not prepare(directory):
         sys.exit(0)

@@ -88,87 +88,72 @@ class AMarkThatIsCodeOrTalkAboutAMarkDoesNotBlock(HookCase):
 
     def test_which_marks_count(self) -> None:
         in_words = "The unsourced mark, `[?]`, says no source is on file"
-        # (label, reply, blocks, line named in the notice the user sees)
+        # (label, reply, blocks)
         rows = (
             (
                 "a fenced block",
                 "Here it is:\n```\nmark it `[?]` when no source exists\n```\nThat is all.",
-                False,
                 False,
             ),
             (
                 "a longer code span",
                 "The rule reads `state the premise marked [?] in the same message`.",
                 False,
-                False,
             ),
             (
                 "a glyph in a code span beside its own name",
                 "The secondhand mark, `[.?]`, is what a delegate's claim carries.",
                 False,
-                True,
             ),
             (
                 "a glyph straight after its own name",
                 "That sentence needed the unsourced mark [?] at the end of its first clause.",
                 False,
-                True,
             ),
             (
                 "a quoted glyph beside its own name",
                 'The unsourced mark, "[?]", was missing from that sentence.',
                 False,
-                True,
             ),
             (
                 "a table pairing each mark with its name",
                 "| Mark | Name |\n| --- | --- |\n| `[?]` | the unsourced mark |\n"
                 "| `[.?]` | the secondhand mark |\n",
                 False,
-                False,
             ),
             (
                 "a quoted run holding a mark",
                 'The session wrote "the cache is stale [?]" and stopped.',
-                False,
                 False,
             ),
             (
                 "a glyph in a double-backtick span on a line that names no mark",
                 "That count came back from the background agent at 146 test files `` `[.?]` ``.",
                 False,
-                True,
             ),
             (
                 "a glyph in a code span beside a different mark's name",
                 "Unlike the unsourced mark, this count came back from a delegate `[.?]`.",
                 False,
-                True,
             ),
             (
                 "a bare mark on a line documenting the same mark",
                 f"{in_words}, and nobody else calls it [?].",
                 True,
-                False,
             ),
             (
                 "a bare mark beside a quoted one",
                 "The `[?]` rule applies here: nobody else calls it [?].",
                 True,
-                False,
             ),
         )
-        for label, reply, blocks, noticed in rows:
+        for label, reply, blocks in rows:
             with self.subTest(label):
                 result = self.stop(reply)
                 if blocks:
                     assert required(result)["decision"] == "block"
                 else:
-                    assert "decision" not in (result or {}), "a mark that is no claim blocked"
-                if noticed:
-                    assert reply in required(result)["systemMessage"], (
-                        "the exemption must stay visible to the user"
-                    )
+                    assert result is None, "a mark that is no claim drew output"
 
 
 class ADelegateReportCarriesRelayedMarksUp(HookCase):
