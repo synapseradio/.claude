@@ -27,51 +27,11 @@ something nothing taught it.
 Someone could falsify the problem by finding a check that fails when one side
 gains or loses a mark: a shared import, a generator, a test, a lint rule.
 
-## What the comparison found
-
-The enforcement this plugin inherited was compared token by token against the
-rule text it was written to serve, before either side moved.
-
-The token sets agreed. Both stated exactly three tokens, and a search for
-bracketed punctuation ending in a question mark found no fourth token on
-either side, so the vocabulary was closed at three in both places.
-
-Agreement on the tokens came with disagreement on four other things.
-
-**The names lived in the rule text alone.** The rule text called the three
-marks the unsourced mark, the secondhand mark and the user's mark. The code
-held no name for any of them. The rule asked a writer who refers to a mark to
-name it in words rather than write the token, and the code could not supply
-the word it was asking for, nor recognize the line that supplied it. `name`
-survives for that second reader alone: `scan.py` exempts a line from the scan
-where it calls a mark by its name beside the glyph, which is how a reply can
-document the vocabulary without blocking on itself. No message prints a name.
-
-**Two glosses differed in extension, not only in wording.** For one mark the
-code said "secondhand and ungrounded" where the rule enumerated four distinct
-origins a claim could arrive from, naming cases the code's two words never
-covered. Only one of the three glosses matched between the sides.
-
-**The resolution split was stated twice.** The code branched on the tokens
-directly in four places, spelling out which marks take a lookup and which one
-takes the user's answer. The rule text stated the same split in prose. Five
-independent statements, each free to move alone.
-
-**The code cited rule text that did not exist.** Its docstring named a file
-and a section heading as the marks' home. Neither the file nor that heading
-existed anywhere in the tree it shipped in. So the drift had already
-materialized: the enforcement pointed at a location that had moved, and no
-run failed because of it.
-
-That last finding is the evidence that matters. The duplication was not a
-stylistic concern awaiting a hypothetical divergence. One side had already
-drifted from the other in a way nothing detected.
-
 ## Options
 
 **Stand still.** Both sides keep stating the vocabulary independently. This
 costs nothing on the day the tokens agree. It leaves both quiet failures in
-place, and the stale citation shows the drift is not hypothetical.
+place.
 
 **Make the rule text the source and have the hooks read it.** The vocabulary
 would be stated once, in the artifact a model actually reads. A hook receives
@@ -100,6 +60,12 @@ close the mark. Every other module reads that tuple and writes no mark as a
 literal. The message builders branch on nothing: they look each detected
 mark's act up on its own record, so a reply carrying one mark reads one
 instruction.
+
+The rule asks a writer who refers to a mark to name it in words rather than
+write the token, so each record's `name` serves one reader: `scan.py` exempts
+a line from the scan where it calls a mark by its name beside the glyph, which
+is how a reply can document the vocabulary without blocking on itself. No
+message prints a name.
 
 The hooks enforce the vocabulary, which settles the ownership question: the
 plugin owns it. The rule text ships beside it as prose, and
@@ -131,13 +97,11 @@ means; an instruction says what to do about one. A sentence stating a mark's
 meaning in both places is a defect, because the two are then free to move
 apart and only one of them reaches a reader who can act.
 
-The `gloss` field is gone for that reason. Its slot on the record went to a
-per-mark instruction, in two forms: `resolve` for the case where this pass
-can settle the mark, `carry` for the case where it cannot and the mark
-travels in the report instead. Before the split, the hook's block message for
-a two-mark reply ran 342 words, of which roughly 280 restated the rule
-verbatim. The glosses went; the acts stayed, one per mark, emitted only for a
-mark the pass actually found.
+A record therefore carries no gloss. It carries a per-mark instruction in two
+forms: `resolve` for the case where this pass can settle the mark, `carry` for
+the case where it cannot and the mark travels in the report instead. A block
+message holds one act per mark, emitted only for a mark the pass actually
+found.
 
 Every group an agent reads carries its act, including the notice's groups:
 a surviving mark is listed under its carry act, and a mention under the
@@ -153,29 +117,16 @@ included, states the act for the agent.
 One constraint governs every generated string. The output is read by an agent
 on a machine whose toolset this plugin cannot know, so no generated line names
 a tool, and every line phrases the act to perform rather than the call to
-make. No test guards it; a name reintroduced through an f-string would
-reach the agent unnoticed.
+make.
 
 ## Marks only
 
 The plugin checks mark tokens and nothing else. `epistemic_marks/scan.py`
 finds each mark and each line that names a mark in words, and every hook pass
 acts on what it finds. The rule text governs a claim that carries no mark.
-
-### Why the word list was removed
-
-An earlier version also read each sentence for the words it holds: wording of
-doubt such as "probably" and "leading hypothesis", wording that states a cause,
-a sentence resting on a flagged one, a question that asserts, and an
-attribution to the user. Detecting a claim by word presence caught the wrong
-thing. It denied sound text such as "The cause is named beside the read that
-decided it", which states no cause, while a flat claim with no source passed,
-since a claim with no hedge word matches no list. Whether a claim rests on
-evidence is a fact about the writer's session, and the page does not show it.
-
-The scan, the PreToolUse pass on the spawn tools (its only check was that
-scan), and the message text for each wording category were removed together.
-No replacement detector is planned.
+Detecting a claim by word presence would deny sound text and pass a flat claim
+with no source, because whether a claim rests on evidence is a fact about the
+writer's session, and the page does not show it.
 
 ### Where each case is held
 
@@ -207,8 +158,7 @@ with a second model call, which doubles what a session spends.
 **A line naming a mark in words is a mention.** It is not a claim under the
 mark, and the Stop pass lists it in a notice so the exemption stays visible.
 A glyph in quotes of its own, or straight after its own name, on a line that
-names the mark, reads as pointing at the mark. A line about a miss had been
-blocked for writing "the unsourced mark" with the glyph beside it.
+names the mark, reads as pointing at the mark.
 
 **A mark blocks until the reply opens on it.** A mark may stand after its
 pass, because the check it waits on can be out of reach, and the rule text
@@ -227,8 +177,7 @@ reports as continued sends its findings as context.
 
 **A quotation holds no claim.** A block-quoted line and quoted text are
 skipped by the mark scan, since the rule text keeps both forms for words
-someone else wrote. A report quoting a session's marked reply had been sent
-back for marks that were not its own. Quotes around a mark alone still leave
+someone else wrote. Quotes around a mark alone still leave
 it a claim, as backticks do. A double-quoted run is followed across the
 wrapped lines of one paragraph, up to 600 characters and never past a blank
 line; a single quote pairs within its line, because it also writes an
@@ -236,23 +185,17 @@ apostrophe.
 
 ## Why citations are not checked here
 
-An earlier version matched `path:line` citations in a reply against the
-`Read`, `Grep` and `Glob` calls in the session transcript and reported any
-it could not match. It was removed. In practice it flagged files read through
-a shell, files a delegate opened in its own transcript, and example paths.
-Its notice also reported without asking for anything, so it spurred no
-action. Whether a sentence carries weight, and whether a delegate owed
-citations at all, are judgments. The rule text now carries that obligation.
+The plugin does not match `path:line` citations in a reply against the tool
+calls in the session transcript. Whether a sentence carries weight, and
+whether a delegate owed citations at all, are judgments. The rule text carries
+that obligation.
 
 ## A denied fetch
 
 A permission check that denies a fetch closes one route to a source, and the
-source stays where it was. A delegate that met such a denial cited a bundled
-local copy of the docs and marked the gap, while another fetch tool in its
-toolset would have read the live page, and later in the session did. The
-rule text now sends the writer down every other route in reach before a mark
-may stand in the source's place, and has the caller resolve such a mark rather
-than relay it.
+source stays where it was. The rule text sends the writer down every other
+route in reach before a mark may stand in the source's place, and has the
+caller resolve such a mark rather than relay it.
 
 No hook can list every route a machine offers, so `epistemic_marks/routes.py`
 holds the floor the transcript can show. The Stop and SubagentStop passes
@@ -263,8 +206,7 @@ runs curl, wget or tvly or names a URL. A denial is the tool-result text the
 auto mode classifier or a permission rule writes.
 
 **It blocks on every pass while it holds.** A block that fired once would
-let a reply that reopened on the same mark pass the second time, which is the
-step the incident took. Trying a second route is the one act that ends it,
+let a reply that reopened on the same mark pass the second time. Trying a second route is the one act that ends it,
 and the turn's block cap bounds the rest.
 
 **A second try ends it, whatever its result.** Past the second route the
@@ -357,9 +299,6 @@ JSON on stdout with exit 0, naming uv and the cause, with the same text as
 
 - SessionStart, SubagentStart and PostToolBatch carry it as
   `hookSpecificOutput.additionalContext`.
-- PreToolUse denies the call with `permissionDecisionReason`, the one field
-  the docs give that event for reaching the model. No hook in this plugin is
-  wired to PreToolUse, so the form serves a wiring that adds one.
 - Stop and SubagentStop block with `reason`, and say nothing once
   `stop_hook_active` is set, so the failure sent once does not loop to the
   harness's cap.
@@ -408,9 +347,6 @@ injects its own context, and neither orders the other.
 **What it buys.** The plugin installs and works on a machine that has never
 seen a rule corpus. There is no install order, no optional dependency, and no
 behavior that differs between two machines because of what else is on them.
-No test guards it. A source under `epistemic_marks/` or `hooks/` that names a
-path outside the plugin root, or a rule that fails to arrive with `HOME`
-pointed at an empty directory, would go unnoticed.
 
 **What it sacrifices.** This plugin ships and maintains its own copy of a rule
 written in the corpus prose form. The two can drift, with only
@@ -428,12 +364,9 @@ A new mark takes a label, two instructions, and a place inside or outside
 `RELAYING`. `RELAYING` is the set a delegate's Stop pass leaves standing for
 the report rather than blocking on; a label nobody placed reads as
 non-relaying by default and strands a delegate on a question only someone
-above it can answer. No test fails on a label nobody
-declared or on two marks handed the same act. The
-vocabulary opened at three tokens and stands at four: the escalation token
-split into a caller's mark and a standing question, because one token meant
-both "my caller can settle this" and "a person must", and a caller receiving
-it could not tell the two apart.
+above it can answer. The caller's mark and the standing question are two
+tokens because a caller receiving one token for both "my caller can settle
+this" and "a person must" could not tell the two apart.
 
 ## Testing
 
