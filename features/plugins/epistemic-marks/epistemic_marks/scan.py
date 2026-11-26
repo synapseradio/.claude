@@ -60,8 +60,10 @@ def text_blocks(message) -> list[str]:
 
 def is_real_user_entry(entry) -> bool:
     # Tool results reach the transcript as user entries too, carrying
-    # tool_result blocks where a typed turn carries text.
-    if entry.get("type") != "user":
+    # tool_result blocks where a typed turn carries text. Stop hook feedback
+    # and loaded skill text arrive as user text flagged isMeta, inside the
+    # turn they continue.
+    if entry.get("type") != "user" or entry.get("isMeta"):
         return False
     content = entry.get("message", {}).get("content")
     if isinstance(content, str):
