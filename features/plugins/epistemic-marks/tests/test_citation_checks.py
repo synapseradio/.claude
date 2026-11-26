@@ -205,6 +205,47 @@ class ALineSentBackForItsSourceMustReturnWithOne(CitationCase):
         assert self.second_pass("The build is green.") is None
 
 
+class ALineReferenceAfterANamedFileCitesThatFile(CitationCase):
+    PARAGRAPH = (
+        "One defect is visible in the code already. The key pattern"
+        ' `user:*` (`:17`) is matched with `cache.lookup(KEY)` (`:51`). So the "key is'
+        ' cached" check at `:52` passes, `.read()` at `:54` then succeeds, so `:59`'
+        " passes too. The run would then stop at `:66`."
+    )
+
+    def setUp(self) -> None:
+        super().setUp()
+        (self.work / "store.py").write_text("".join(f"line {n}\n" for n in range(1, 71)))
+        self.spec = str(self.work / "store.py")
+
+    def second_pass(self, rewrite: str) -> dict | None:
+        draft = f"{self.PARAGRAPH} [?]"
+        transcript = self.transcript(user_text("why?"), assistant_entry(draft, "u-draft"))
+        first = required(self.stop(draft, transcript_path=transcript))
+        assert first["decision"] == "block"
+        Path(transcript).write_text(
+            Path(transcript).read_text()
+            + hook_feedback("Stop hook feedback: unchecked claims.")
+            + "\n"
+        )
+        return self.stop(rewrite, stop_hook_active=True, transcript_path=transcript)
+
+    def test_a_returned_line_citing_by_line_number_after_the_file_was_named_passes(self) -> None:
+        result = self.second_pass(f"The spec is `{self.spec}`.\n\n{self.PARAGRAPH}")
+        assert result is None, result
+
+    def test_a_line_past_the_end_of_the_named_file_is_named_with_that_file(self) -> None:
+        result = required(self.stop(f"The spec is `{self.spec}`.\n\nThe selector sits at `:99`."))
+        assert f"{self.spec}:99" in result["reason"]
+        assert "holds 70 lines" in result["reason"]
+
+    def test_a_returned_line_citing_by_line_number_with_no_file_named_draws_the_group(
+        self,
+    ) -> None:
+        result = required(self.second_pass(self.PARAGRAPH))
+        assert UNMARKED_HEADING in result["reason"]
+
+
 class AHandbackReportIsCheckedForCitations(CitationCase):
     REPORT = "I found the loader in `src/loader.py:40`."
 

@@ -44,16 +44,18 @@ def containment(original, candidate) -> float:
     return _containment(_words(original), _words(candidate))
 
 
-def _carries_source(line) -> bool:
+def _carries_source(line, cited) -> bool:
     """Whether the line still holds a mark or now names a source."""
-    return any(mark in line for mark in MARKS) or bool(extract_line(line))
+    return any(mark in line for mark in MARKS) or line in cited or bool(extract_line(line))
 
 
-def unanswered(sent, reply_lines) -> dict[str, list[str]]:
+def unanswered(sent, reply_lines, cited=frozenset()) -> dict[str, list[str]]:
     """Per source mark, the reply lines that answer a sent-back line and carry neither mark nor citation.
 
-    A sent-back line no reply line reaches THRESHOLD against was cut, and
-    passes.
+    `cited` holds the reply lines that name a source once the whole reply is
+    read, which a line alone cannot show: a bare `:17` cites the file an
+    earlier line named. A sent-back line no reply line reaches THRESHOLD
+    against was cut, and passes.
     """
     candidates = [(line, _words(line)) for line in reply_lines]
     bare: dict[str, list[str]] = {}
@@ -65,7 +67,7 @@ def unanswered(sent, reply_lines) -> dict[str, list[str]]:
                 matched = _containment(words, candidate)
                 if matched > score:
                     best, score = line, matched
-            if best is not None and score >= THRESHOLD and not _carries_source(best):
+            if best is not None and score >= THRESHOLD and not _carries_source(best, cited):
                 kept = bare.setdefault(mark, [])
                 if best not in kept:
                     kept.append(best)

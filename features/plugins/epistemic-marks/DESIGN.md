@@ -289,7 +289,17 @@ span, such as a grep command, is no citation. Fenced lines, block-quoted
 lines and quotations are skipped. A path needs a `/` or a dot after its first
 character and is not a bare number, so times, addresses and `localhost:3000`
 are no citation. A line is `:N`, `:N-M`, `:N:C` or `#LN`, and a line 0 or a
-range ending before it starts is a `BadRange`. A URL keeps its balanced
+range ending before it starts is a `BadRange`. A line with no path before it
+cites the file the reply names most recently before it, in a code span or in
+prose, on the same line or an earlier one. That file counts where it was named
+with a line, or without one but with a directory: a bare name such as
+`helpers.js` or `Node.js` is as often a library or a file elsewhere, so it
+leaves the earlier file in place. The line becomes a `PathCitation` of that
+file, so check 2 reads the line from it. With no such file earlier in the reply it is no citation,
+and a time or a ratio such as `12:30` is none, since a bare line does not
+follow a word character. Because that file can sit on an earlier line,
+`cited_lines` reads the whole reply and hands check 1 the lines that hold a
+citation. A URL keeps its balanced
 parentheses, loses trailing punctuation and its fragment, and is no citation
 under a reserved example host (RFC 2606, RFC 6761). A span holding a program
 that `shutil.which` finds, with arguments, is a command, which satisfies check

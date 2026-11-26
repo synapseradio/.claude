@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from epistemic_marks import urls
 from epistemic_marks.answers import unanswered
-from epistemic_marks.citations import BadRange, PathCitation, UrlCitation, extract
+from epistemic_marks.citations import BadRange, PathCitation, UrlCitation, cited_lines, extract
 from epistemic_marks.ledger import (
     UrlCache,
     fingerprint,
@@ -352,7 +352,7 @@ def findings_for(
     unmarked = {}
     if turn.again:
         sent = recover_sent(turn_drafts(entries), turn.sent, lines_by_mark)
-        unmarked = unanswered(sent, prose_lines(reply))
+        unmarked = unanswered(sent, prose_lines(reply), cited_lines(reply))
 
     cache = read_url_cache(url_cache_path(turn.directory, payload.get("session_id") or "session"))
     dead, updated = dead_citations(reply, payload, cache, opener=opener)

@@ -80,5 +80,49 @@ class ACitationIsATokenThatNamesASource(unittest.TestCase):
         ]
 
 
+class ABareLineReferenceCitesTheFileNamedMostRecentlyBeforeIt(unittest.TestCase):
+    def test_each_line_form_resolves_to_the_anchor_in_a_span_or_in_prose(self) -> None:
+        text = "The spec is `src/a.py`. The key is set at `:17`, then :20-22, :3:5 and #L8-L9."
+        assert extract(text) == [
+            PathCitation("src/a.py:17", "src/a.py", 17, 17),
+            PathCitation("src/a.py:20-22", "src/a.py", 20, 22),
+            PathCitation("src/a.py:3:5", "src/a.py", 3, 3),
+            PathCitation("src/a.py#L8-L9", "src/a.py", 8, 9),
+        ]
+
+    def test_the_anchor_is_a_path_with_or_without_a_line_bare_or_in_a_span_on_an_earlier_line(
+        self,
+    ) -> None:
+        text = "See packages/x/y.cy.ts first.\nIt fails at :4.\n\nThen b/c.ts:12 and `:30`."
+        assert [(c.path, c.start) for c in extract(text) if isinstance(c, PathCitation)] == [
+            ("packages/x/y.cy.ts", 4),
+            ("b/c.ts", 12),
+            ("b/c.ts", 30),
+        ]
+
+    def test_the_nearest_earlier_anchor_wins(self) -> None:
+        found = extract("`a/one.py` then `a/two.py` and :5")
+        assert found == [PathCitation("a/two.py:5", "a/two.py", 5, 5)]
+
+    def test_a_name_without_a_slash_or_a_line_leaves_the_anchor_in_place(self) -> None:
+        text = (
+            "The module is `src/cache/store.py`. A helper sets it"
+            " (in `helpers.js`), so the check at `:52` passes; in Node.js :54 runs."
+        )
+        assert [c.token for c in extract(text)] == [
+            "src/cache/store.py:52",
+            "src/cache/store.py:54",
+        ]
+
+    def test_a_bare_line_with_no_anchor_before_it_is_no_citation(self) -> None:
+        assert extract("It fails at `:17` and :20.\nSee `src/a.py` after.") == []
+
+    def test_a_bad_range_after_an_anchor_is_a_bad_range(self) -> None:
+        assert extract("`src/a.py` at :0") == [BadRange("src/a.py:0")]
+
+    def test_a_time_or_a_ratio_after_an_anchor_is_no_citation(self) -> None:
+        assert extract("See src/a.py. The job ran at 12:30 with a ratio of 3:2.") == []
+
+
 if __name__ == "__main__":
     unittest.main()
