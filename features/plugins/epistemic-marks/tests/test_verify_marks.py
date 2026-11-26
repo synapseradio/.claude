@@ -323,5 +323,41 @@ class ABatchShowsEachMarkedLineOnceAndNeverBlocks(HookCase):
         assert MARK_CARRY["[^?]"] not in main
 
 
+class AStopChecksOnlyTheMarksNotYetHandedBack(HookCase):
+    HANDED = "The endpoint has no other callers [?]."
+    LATE = "The migration ran on every shard [.?]."
+    FINAL = "The cache is shared across sessions [?]."
+    OPENING = (user_text("do the thing"), assistant_text(HANDED), assistant_tool_use())
+
+    def hand_back_the_opening(self) -> None:
+        batched = self.run_pass(
+            {
+                "hook_event_name": "PostToolBatch",
+                "session_id": "session-one",
+                "transcript_path": self.transcript(*self.OPENING),
+            },
+            "--batch",
+        )
+        assert self.HANDED in required(batched)["hookSpecificOutput"]["additionalContext"]
+
+    def stop_on(self, transcript, reply) -> dict | None:
+        return self.stop(reply, session_id="session-one", transcript_path=transcript)
+
+    def test_a_line_a_batch_handed_back_and_a_later_message_dealt_with_does_not_block(self) -> None:
+        self.hand_back_the_opening()
+        dealt = self.transcript(
+            *self.OPENING, tool_result(), assistant_text("I checked it (hooks/verify-marks.py:1).")
+        )
+        assert self.stop_on(dealt, "Done.") is None, "the model already holds this line"
+
+    def test_the_final_reply_and_a_line_no_batch_handed_back_still_block(self) -> None:
+        self.hand_back_the_opening()
+        grown = self.transcript(*self.OPENING, tool_result(), assistant_text(self.LATE))
+        result = required(self.stop_on(grown, f"{self.HANDED}\n{self.FINAL}"))
+        assert result["decision"] == "block"
+        for line in (self.HANDED, self.LATE, self.FINAL):
+            assert f"- {line}" in result["reason"], f"{line} went unreported"
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -321,15 +321,31 @@ def findings_for(
     routes=(),
     transcript="",
     opener=None,
+    handed_back=frozenset(),
 ) -> Findings:
     """Everything a pass owes the model for its final text: marks, routes, and the three citation checks.
 
     `texts` holds every message the marks are read from, the final text alone
     where it is omitted. `entries` holds the turn's transcript entries, which
-    check 1 reads the blocked draft from on a later pass. Stop, SubagentStop
+    check 1 reads the blocked draft from on a later pass. `handed_back` holds
+    the fingerprints of lines a PostToolBatch pass already sent the model; such
+    a line counts only where the final text carries it. Stop, SubagentStop
     and the handback pass all call this, so one cap governs every check.
     """
     lines_by_mark, mentions = marked_lines(texts if texts is not None else [reply])
+    if handed_back:
+        final_lines, _ = marked_lines([reply])
+        lines_by_mark = {
+            mark: kept
+            for mark, lines in lines_by_mark.items()
+            if (
+                kept := [
+                    line
+                    for line in lines
+                    if fingerprint(line) not in handed_back or line in final_lines.get(mark, [])
+                ]
+            )
+        }
     carried = split_relay(lines_by_mark, delegate)
     found = assess(turn, reply, lines_by_mark, mentions, carried, list(routes))
 
@@ -384,6 +400,7 @@ def run_stop(payload, delegate) -> None:
     # and the orchestrator write to.
     transcript = payload.get("agent_transcript_path") or payload.get("transcript_path", "")
     again = bool(payload.get("stop_hook_active"))
+    handed_back = frozenset()
     # A later pass judges the reply rewritten after the block. The earlier
     # messages of the turn hold the superseded draft, whose lines the rewrite
     # already answered, so only the rewrite is read.
@@ -396,6 +413,7 @@ def run_stop(payload, delegate) -> None:
             for text in text_blocks(entry.get("message", {}))
         ]
         texts = drafted + texts
+        handed_back = frozenset(read_reported(state_path(state_dir(), state_key(payload))))
     # A fetch a permission check denied, where a mark followed with no other
     # route tried, blocks on every pass while it holds: trying a second route
     # is the one act that ends it, and the turn's block cap bounds the rest.
@@ -411,6 +429,7 @@ def run_stop(payload, delegate) -> None:
         entries=entries,
         routes=routes,
         transcript=transcript,
+        handed_back=handed_back,
     )
     record(turn, found)
     persist(turn, payload, found)

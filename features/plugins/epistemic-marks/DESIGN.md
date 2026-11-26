@@ -420,6 +420,13 @@ A second pass also reads only the reply rewritten after the block. The rest
 of the turn still holds the draft the block asked to rewrite, and a line only
 that draft carries is one the rewrite already answered.
 
+A first pass reads every message of the turn, and leaves out each line of an
+earlier message that the PostToolBatch record holds, since that pass already
+sent the model the line. Every line of the final reply counts, including one
+an earlier message also carried, so a mark the reply holds still blocks. A
+line of an earlier message that the PostToolBatch pass never sent is checked
+as before.
+
 ## The uv launcher and where it installs
 
 The floor is Python 3.14, because no supported machine runs below it, and uv
