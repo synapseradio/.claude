@@ -165,7 +165,7 @@ def check_paths(
         )
         if verdict is None:
             if listings is None:
-                tops = {_toplevel(base) for base in roots.bases} - {None}
+                tops = {top for base in roots.bases if (top := _toplevel(base)) is not None}
                 listings = {top: list_files(top) for top in sorted(tops)}
             hits = [_judge(hit, cite.end) for hit in _suffix_hits(cite.path, listings)]
             found = [hit for hit in hits if hit[0] is PathOutcome.FOUND]

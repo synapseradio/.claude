@@ -81,7 +81,7 @@ def resolve_host(host, port) -> list[str]:
         found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as failure:
         raise Unreachable(str(failure)) from failure
-    return list(dict.fromkeys(item[4][0] for item in found))
+    return list(dict.fromkeys(str(item[4][0]) for item in found))
 
 
 class _Pinned(http.client.HTTPConnection):
