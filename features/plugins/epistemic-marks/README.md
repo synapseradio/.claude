@@ -12,7 +12,7 @@ It suits anyone who acts on what Claude tells them: a diagnosis, an answer from 
 - **Guesses in plain sight.** A statement Claude has not confirmed carries a mark, so you can tell a guess from a finding.
 - **Open questions up front.** Whatever Claude could not settle sits at the top of the reply, ahead of everything else.
 - **Your decisions stay yours.** A choice only you can make comes to you as a question.
-- **Helpers held to the same standard.** Claude can hand part of a task to a helper agent, a second Claude it starts. Each helper gets the same instructions, and its report is checked before it comes back. Instructions to a helper that pass on a guess in words go back to Claude for a rewrite first.
+- **Helpers held to the same standard.** Claude can hand part of a task to a helper agent, a second Claude it starts. Each helper gets the same instructions, and its report is checked before it comes back.
 - **Another route before giving up.** Where a permission check stops Claude from opening a web page, Claude tries another way to reach it before marking the statement. Where you refuse a tool yourself, Claude asks you before trying another way.
 
 ## What a reply looks like
@@ -35,14 +35,14 @@ Claude then works through the marks. A statement it confirms gets its source bes
 
 ## How it works
 
-Claude receives a short set of instructions at the start of every session and every helper agent. Before a reply reaches you, the plugin reads it. While the reply still holds a mark, or a guess in words such as "probably" or "my guess is", it goes back to Claude with each line to fix. A mark Claude cannot clear may stay, at the top of the reply. Between steps of a task, Claude is reminded of each unchecked statement before it builds on one.
+Claude receives a short set of instructions at the start of every session and every helper agent. Before a reply reaches you, the plugin reads it. While the reply still holds a mark, it goes back to Claude with each line to fix. A mark Claude cannot clear may stay, at the top of the reply. Between steps of a task, Claude is reminded of each unchecked statement before it builds on one.
 
 The checks run on your computer, read the session's conversation there, and call no AI model. To show each line only once, the plugin keeps a fingerprint of each line it has shown, never the text. [CONFIGURATION.md](CONFIGURATION.md) says where that record lives.
 
 ## Good to know
 
 - **Checking takes extra time.** A reply can go back up to five times in a turn, and each rewrite is one more response from Claude. After the fifth, the plugin shows its findings to you and to Claude without sending the reply back.
-- **The check reads words.** It sends back a "probably" written for a good reason, and it cannot see a guess written as plain fact; the instructions ask Claude to mark that case too. A source Claude names is not checked against what it says.
+- **The check reads marks only.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up. A source Claude names is not checked against what it says.
 - **First use downloads Python.** Where your computer lacks them, the plugin downloads uv, a tool that installs Python, and Python 3.14 into its own data folder, which needs an internet connection once. If that fails, the plugin runs without instructions or checks and tells you so.
 
 ## Install

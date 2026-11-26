@@ -23,15 +23,3 @@ def context(event, text) -> dict:
 def model_only_context(event, text) -> dict:
     """Output handing `text` to the model as `additionalContext`, hidden from the user."""
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
-
-
-def deny(reason) -> dict:
-    """A denied spawn call whose `reason` reaches the agent that composed it."""
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        },
-        "systemMessage": reason,
-    }

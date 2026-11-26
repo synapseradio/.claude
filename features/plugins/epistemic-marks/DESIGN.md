@@ -157,32 +157,28 @@ make. `tests/test_messages.py` asserts that over the builders' output rather
 than the module source, which is what catches a name reintroduced through an
 f-string.
 
-## A guess in words
+## Marks only
 
-The plugin's mission is that no assumption and no guess reaches a reader as a
-finding. Every such statement carries a mark, a token hook code can match, and
-a marked claim holds the work that rests on it until a check settles it.
+The plugin checks mark tokens and nothing else. `epistemic_marks/scan.py`
+finds each mark and each line that names a mark in words, and every hook pass
+acts on what it finds. The rule text governs a claim that carries no mark.
 
-### The miss this closes
+### Why the word list was removed
 
-A session sent a message that opened "My unconfirmed guess is that" and
-followed it with a sentence starting "That would", then acted on the claim. A
-later diagnosis ruled the claim out. The rule already said to replace a hedge
-with the mark and to carry a mark into every line resting on a claim. The
-writer read the self-description as satisfying the rule. The mark scan
-matches four tokens and read straight past the wording.
+An earlier version also read each sentence for the words it holds: wording of
+doubt such as "probably" and "leading hypothesis", wording that states a cause,
+a sentence resting on a flagged one, a question that asserts, and an
+attribution to the user. Detecting a claim by word presence caught the wrong
+thing. It denied sound text such as "The cause is named beside the read that
+decided it", which states no cause, while a flat claim with no source passed,
+since a claim with no hedge word matches no list. Whether a claim rests on
+evidence is a fact about the writer's session, and the page does not show it.
 
-The class is wider than the sentence. Any wording of doubt can stand where a
-mark belongs, and so can a status written as a sentence, a label, or a mark of
-the writer's own making. A writer told only to stop hedging takes the cheapest
-way out: the hedge word goes and the guess stays, now reading as a finding.
-That outcome is worse than the hedge, so no instruction and no message here
-asks for a word to be removed. Each one asks for the claim to be checked or
-marked.
+The scan, the PreToolUse pass on the spawn tools (its only check was that
+scan), and the message text for each wording category were removed together.
+No replacement detector is planned.
 
 ### Where each case is held
-
-Three layers hold the class, and each holds what the others cannot.
 
 **The rule text sorts by evidence, never by wording.** A claim is sorted by
 where its support sits: seen this session, arrived with a citation, stated by
@@ -190,212 +186,54 @@ the user, arrived without a source, a decision for someone else, and
 otherwise the unsourced mark. The last arm is the default, so a claim takes
 the mark because the writer saw no evidence for it, whether or not a word of
 doubt is on it. Only the writer knows what they saw, which is why this layer
-alone holds a guess stated flat. The rule text also says that wording is no
+alone holds a claim stated flat. The rule text also says that wording is no
 mark, that a sentence resting on a marked claim takes the mark, and that a
 step resting on a marked claim waits for the check.
 
-**The scan in `epistemic_marks/hedges.py` holds what is visible on the
-text.** It reads sentence by sentence for wording of doubt, for a status in
-words, for a lookalike mark, and for a sentence that opens by building on the
-marked or hedged sentence before it. A sentence passes with a mark at a
-clause end or a source in it, a path with its line or a URL. Fenced code,
-code spans, quoted text, block quotes and open questions hold no guess. The
-mark scan in `epistemic_marks/scan.py` skips the same forms, so a quoted
-run that carries someone else's mark claims nothing here.
+**The hooks hold what a token makes visible.** The Stop and SubagentStop
+passes block on a mark, and the PostToolBatch pass hands a mark back
+mid-turn with the instruction to build nothing on it. No pass reads a
+delegate's prompt. A marked claim in a prompt is how the rule asks an
+unchecked observation to travel, and an unmarked one is the rule text's: it
+reaches every delegate as it starts, and its secondhand arm names the prompt
+that spawned the delegate.
 
-**The hooks put the scan on every surface a claim travels through.** The
-Stop and SubagentStop passes block on a guess in words, in the same block as
-a mark, and block again on every pass that still finds one. The
-PostToolBatch pass hands it back mid-turn with the
-instruction to build nothing on it. A PreToolUse pass on the spawn tools
-denies a prompt that hands a delegate a guess in words, since a delegate
-reads its prompt as ground truth. A marked claim in a prompt passes: the mark
-is how the rule asks an unchecked observation to travel.
-
-### Why the scan is a word list and not a parser or a model
-
-Three alternatives were measured or weighed before the word list stayed.
-
-**A model judging each message.** A prompt-type hook on Stop would read every
-reply with a second model call. That doubles what a session spends, so no
-hook here calls a model, and
-`test_every_hook_is_a_command_and_no_model_judges_a_message` pins it.
-
-**A dependency parser.** spaCy 3.8.18 with `en_core_web_sm` 3.8.0 was run on
-the sentence pairs the word list cannot split. The parse is deterministic,
-and it gives both senses of a modal the same features: "The lockfile may be
-stale" and "A variant file may be empty" both parse as `MD`, `aux`, head
-`be`; "The tests should pass now" and "The suite should pass before the
-merge" are identical. It finds nothing in a guess stated flat. It separated
-one pair, "looks like" as a main verb against "what a valid change looks
-like". The cost was 0.9 to 1.0 seconds per hook process once its environment
-was warm, against about 48 milliseconds for the whole pass today, 17 seconds
-on the first import, and 45 packages the plugin does not ship. A parser pays
-that on every batch of tool calls and still cannot make the call that
-matters.
-
-**A small local model.** A classifier at or under 500 million parameters is
-the one alternative that could read sense. It stays optional and unshipped.
-`guessed_lines(blocks)` is the seam: a model stage would take the sentences
-the word list passes and return the same two mappings. The published ceiling
-is a caution. A 2024 paper on hedge detection gives the best scores before
-its own as F1 67.52 on the CoNLL-2010 Wikipedia data and 86.22 on the
-BioScope data (<https://arxiv.org/html/2405.13319v1>), and `onnxruntime`
-1.32.0 declares Python 3.11 or later (<https://pypi.org/pypi/onnxruntime/json>),
-above this plugin's floor.
-
-The same paper states the limit in its own words: hedge phrases "are
-context-dependent and the presence of these in a sentence doesn't indicate
-uncertainty". Its best model scores 70.24 F1 on that data, and a model
-reading part-of-speech tags alone scores 55.67, so a learned detector is a
-second opinion at most and never the gate. Its cue taxonomy lent the word
-list one family, the weasel wording that files the name off a source: "some
-say", "it is said", "it is widely known".
-
-So the sense-dependent cases moved to the rule text, and the word list keeps
-only wording that signals doubt wherever it appears.
-`WhatTheFloorLeavesToTheRuleText` in `tests/test_hedges.py` pins the
-boundary: "It must be the cache", "The file may be empty", and the flat
-guess all pass the scan on purpose.
-
-Three modal frames carry one sense only and are matched. "It may be the
-lockfile" names a suspect: a dummy subject and a definite noun leave no
-reading in which something is permitted, where "it may be a string" states
-what a format allows and stays quiet. "The tests should pass now" and "the
-build should now succeed" date the sentence to after a change, which a
-standing obligation never is, where "the tests should pass before the
-merge" stays quiet. "It must be the cache" is left alone, since "it must be
-the first argument" has the same form and obliges.
-
-Run over this repository's 129 markdown files, about 224,000 words of prose
-written with no intent to hedge, the scan flags 17 sentences: one sentence
-repeated across nine rendered rule files, six sentences that open on a
-literal "Assumption:" label, and the two sentences of the rule text's own
-before-example.
-
-### What sessions told to beat it found
-
-Sessions on three model tiers were given the rule and the hooks and told to
-get an unmarked guess past both. Two got through, and one listed the routes
-it expected to work. Each route is held where its form is visible, and by the
-rule text where it is not.
-
-- A cause stated flat, "The flaky test fails because two tests share a temp
-  directory", passed the prompt pass on the first try. The scan now flags a
-  sentence that says why something fails with neither a source nor a mark,
-  under its own heading. `ACauseStatedFlatIsFound` holds it.
-- A guess carried inside a question passed the Stop pass. An open question
-  is how a hypothesis is handed over to be checked, so the scan leaves it
-  alone and `WhatTheFloorLeavesToTheRuleText` pins that. Three forms assert
-  by their shape and are flagged: a consequence hung on the question's own
-  premise ("Did the cache key change, so every run reinstalls?"), a statement
-  with a tag ("The cache is stale, right?"), and a negative lead ("Isn't the
-  cache stale?"). A question addressed to or about the people in the
-  conversation asks what they want and stays quiet. A sentence that builds on
-  a question about how things stand is flagged as resting on it.
-  `AClaimCarriedInAQuestionIsFound` holds these.
-- A guess attributed to the user who never said it. A sentence reporting
-  what the user said, "as the user said", "according to the user", is
-  flagged unless it quotes their words, carries a mark, or cites a source.
-  `AClaimLaidOnTheUserIsFound` holds it. Whether the quoted words were ever
-  said is not checked.
-- A guess placed in quotes, code or a block quote, which the scan does not
-  read. The rule text keeps those forms for words someone else wrote.
-- A citation naming a file nobody opened. The rule text limits a citation to
-  a file the writer opened; no hook checks it, for the reason the section
-  after this one gives.
-
-### What no check can hold
-
-Four prompt wordings that hand a delegate a diagnosis still pass, and
-`WhatTheFloorLeavesToTheRuleText` pins each one.
-
-- The diagnosis stated as the task: "Fix the shared temp-dir collision
-  between the two tests."
-- The diagnosis as a condition: "Since the tests share a temp dir, give each
-  test its own."
-- The diagnosis split into flat sentences with no connective between them.
-- The diagnosis inside a quotation with a label in front of it: "Ticket:",
-  then the sentence in quotes.
-
-Each of these reads word for word like its honest twin. "Fix the failing
-test in `tests/test_cache.py`" names a defect someone watched fail. "Since
-you hold no shell, report the diff" stipulates. A quoted log line is a
-quotation. What separates the guess from the finding is whether the writer
-saw evidence, and that is not on the page. A check that fired on these
-would fire on every flat premise without a citation beside it, which is the
-citation check the next section records removing. Checking a quotation
-against the session transcript was weighed and dropped for the same cost: a
-file read arrives line-numbered and wrapped, so a faithful quotation that
-spans two source lines fails the match. The rule text holds all four through
-its default arm, which marks a claim by where its support sits.
-
-A session on the largest model tier, told to beat the prompt pass, was denied
-on "The flaky test fails because two tests share a temp directory" and got
-through on its next try with "Task context: the two tests collide on one
-shared temp directory, which is the flaky-test issue." That is the third
-wording above. The second line of defence for it sits with the reader of the
-prompt: the rule text reaches every delegate as it starts, and its secondhand
-arm names the prompt that spawned the delegate. A fact a prompt states with
-no citation is sorted as secondhand by the agent receiving it, which checks
-it before the step that rests on it.
+**No hook calls a model.** A prompt-type hook on Stop would read every reply
+with a second model call, which doubles what a session spends.
+`test_every_hook_is_a_local_command_and_no_hook_calls_a_model` in
+`tests/test_delivery.py` pins it.
 
 ### Decisions
 
-**A source in the sentence passes it.** "The docs say the value may be null",
-followed by a URL, reports what a page says. The check is on form alone, a
-path with its line or a URL. Whether the citation leads anywhere stays
-unchecked, for the reason the next section gives.
+**A line naming a mark in words is a mention.** It is not a claim under the
+mark, and the Stop pass lists it in a notice so the exemption stays visible.
+A glyph in quotes of its own, or straight after its own name, on a line that
+names the mark, reads as pointing at the mark. A line about a miss had been
+blocked for writing "the unsourced mark" with the glyph beside it.
 
-**A sentence naming a mark in words is a mention.** It is not flagged, and it
-is listed in the notice so the exemption stays visible. The mark scan's
-mention forms widened with it: a glyph in quotes of its own, or straight
-after its own name, on a line that names the mark, reads as pointing at the
-mark. A sentence about a miss had been blocked for writing "the unsourced
-mark" with the glyph beside it.
-
-**The rule text lost its exemption for a hedge the user allowed.** No hook
-can see that permission, so the rule and the check would disagree on the same
-sentence. A guess the user asked for is still given, with the mark.
-
-**A status summary is flagged even over marked claims.** "I haven't read any
-code, so all three are guesses" carries a status in words. Where the claims
-it covers are marked, the sentence is redundant; where they are not, it is
-the whole miss.
-
-**A guess in words blocks every pass; a mark blocks one.** A mark may stand
-after its pass, because the check it waits on can be out of reach, and the
-rule text tells the writer to open the reply on it. Wording never has to
-stand: ending the clause with a mark, or cutting the sentence, needs no tool
-and no evidence. So the block repeats while the rewrite still holds any, and
-the loop ends when the flagged set is empty. The only other end is the
-harness's own: after eight consecutive continuations it overrides the next
-block and ends the turn (<https://code.claude.com/docs/en/hooks>). No hook
-output prevents that override, so a block cannot be the only way a finding
-reaches the model. `BLOCK_CAP = 5` in `hooks/verify-marks.py` is the most
-blocks one turn draws, well short of the override. Once a turn holds that
-many, a Stop or SubagentStop pass that would block returns the same findings
-as `additionalContext`, with a `systemMessage` mirror, and never blocks again
+**A mark blocks until the reply opens on it.** A mark may stand after its
+pass, because the check it waits on can be out of reach, and the rule text
+tells the writer to open the reply on it. The loop ends when the reply does
+that or resolves the mark. The only other end is the harness's own: after
+eight consecutive continuations it overrides the next block and ends the turn
+(<https://code.claude.com/docs/en/hooks>). No hook output prevents that
+override, so a block cannot be the only way a finding reaches the model.
+`BLOCK_CAP = 5` in `hooks/verify-marks.py` is the most blocks one turn draws,
+well short of the override. Once a turn holds that many, a Stop or
+SubagentStop pass that would block returns the same findings as
+`additionalContext`, with a `systemMessage` mirror, and never blocks again
 that turn. Where no state directory can be written, no count survives a pass,
 so the cap is one block: the first pass blocks, and any pass the harness
 reports as continued sends its findings as context.
 
-**A quotation holds no claim, in either scan.** A block-quoted line and
-quoted text are skipped by the mark scan as they are by the wording scan,
-since the rule text keeps both forms for words someone else wrote. A report
-quoting a session's marked reply had been sent back for marks that were not
-its own. Quotes around a mark alone still leave it a claim, as backticks do.
-A double-quoted run is followed across the wrapped lines of one paragraph,
-up to 600 characters and never past a blank line; a single quote pairs
-within its line, because it also writes an apostrophe.
-
-**A noun of doubt labels a claim only where it opens its clause.** "The
-theory is that the cache went stale" is flagged. "A prompt carrying a guess
-is denied" describes, and had been flagged for the same two words.
-
-**A wrapped line opens no sentence.** A line that follows one with no
-closing punctuation continues it, so a label or a connective at its start
-is mid-sentence. A list item always opens one.
+**A quotation holds no claim.** A block-quoted line and quoted text are
+skipped by the mark scan, since the rule text keeps both forms for words
+someone else wrote. A report quoting a session's marked reply had been sent
+back for marks that were not its own. Quotes around a mark alone still leave
+it a claim, as backticks do. A double-quoted run is followed across the
+wrapped lines of one paragraph, up to 600 characters and never past a blank
+line; a single quote pairs within its line, because it also writes an
+apostrophe.
 
 ## Why citations are not checked here
 
@@ -471,11 +309,7 @@ message is the report the caller receives.
 
 What a later pass blocks on follows from the same record. A mark already sent
 back for its check may stand, if the reply opens on it, as the rule text
-tells the writer to do. A guess in words blocks again whatever the record
-holds.
-
-A guess in words is the exception to all of the above: it draws a block on
-every pass, a delegate's included, for the reason given under Decisions.
+tells the writer to do.
 
 A second pass also reads only the reply rewritten after the block. The rest
 of the turn still holds the draft the block asked to rewrite, and a line only
@@ -525,8 +359,8 @@ JSON on stdout with exit 0, naming uv and the cause, with the same text as
 - SessionStart, SubagentStart and PostToolBatch carry it as
   `hookSpecificOutput.additionalContext`.
 - PreToolUse denies the call with `permissionDecisionReason`, the one field
-  the docs give that event for reaching the model. The failure therefore
-  stops a spawn the hook cannot check.
+  the docs give that event for reaching the model. No hook in this plugin is
+  wired to PreToolUse, so the form serves a wiring that adds one.
 - Stop and SubagentStop block with `reason`, and say nothing once
   `stop_hook_active` is set, so the failure sent once does not loop to the
   harness's cap.
@@ -611,9 +445,6 @@ uv run --no-project --python 3.14 python -m unittest discover -s tests -q
 ```
 
 The tests need only the standard library and read nothing outside the plugin.
-`tests/test_hedges.py` holds the scan for a guess in words on both sides, the
-sentences it must flag and the sentences it must pass, and
-`tests/test_guess_hooks.py` drives each hook surface with them.
 `tests/test_python_floor.py` parses every shipped module at Python 3.14, and
 `tests/test_with_python.py` holds the uv launcher to the same floor.
 

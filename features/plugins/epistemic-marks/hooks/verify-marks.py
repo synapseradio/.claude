@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
-"""The verification pass for epistemic marks, run from four hook events.
+"""The verification pass for epistemic marks, run from three hook events.
 
 Bare from Stop, blocking on a pass that finds a line still owed an act, up to
 BLOCK_CAP blocks in a turn.
 With --delegate from SubagentStop, where a relaying mark is left standing for
 the delegate's own report to carry, since nothing this hook returns reaches
 the caller. With --batch from PostToolBatch, which never blocks and reports a
-line once per session. With --prompt from PreToolUse on a spawn call, denying
-a prompt that hands its delegate a guess in words.
+line once per session.
 
-Every pass reads for two things: a mark, and a guess written in words where
-a mark belongs. epistemic_marks/hedges.py holds the second scan.
+Every pass reads for marks alone. The rule text governs a claim carrying no
+mark.
 
 Every output reaches the model, and the user sees the same text beside it.
 The model-facing field is `decision` with `reason` on Stop and SubagentStop,
-`additionalContext` where a pass reports without blocking, and
-`permissionDecisionReason` on a denied spawn call. Each output also carries
-that text as `systemMessage`, which reaches the user alone, per
+and `additionalContext` where a pass reports without blocking. Each output
+also carries that text as `systemMessage`, which reaches the user alone, per
 https://code.claude.com/docs/en/hooks, so no output is a `systemMessage`
 alone. A pass stays silent only about lines the model was already sent.
 
@@ -38,7 +36,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from epistemic_marks.hedges import guessed_lines, unchecked_claims
 from epistemic_marks.ledger import (
     fingerprint,
     forget_turn,
@@ -54,14 +51,15 @@ from epistemic_marks.ledger import (
     write_turn,
 )
 from epistemic_marks.marks import RELAY_MARKS
-from epistemic_marks.messages import Mode, build_context, build_denial, build_findings
-from epistemic_marks.output import block, context, deny
+from epistemic_marks.messages import Mode, build_context, build_findings
+from epistemic_marks.output import block, context
 from epistemic_marks.routes import denied_routes
 from epistemic_marks.scan import (
     batch_transcript,
     claim_text,
     last_turn_entries,
     last_turn_text,
+    marked_lines,
     text_blocks,
 )
 
@@ -134,7 +132,7 @@ def run_stop(payload, delegate) -> None:
     # route tried, blocks on every pass while it holds: trying a second route
     # is the one act that ends it, and the turn's block cap bounds the rest.
     routes = denied_routes(entries, reply, drafts=not again)
-    lines_by_mark, wording, mentions = unchecked_claims(texts)
+    lines_by_mark, mentions = marked_lines(texts)
     carried = (
         {token: lines_by_mark.pop(token) for token in RELAY_MARKS if token in lines_by_mark}
         if delegate
@@ -170,10 +168,9 @@ def run_stop(payload, delegate) -> None:
     new_relay = unrecorded(carried, sent)
     # A marked line already sent back for its check may stand, since the
     # check it waits on can be out of reach, but only at the head of the
-    # reply, where the rule text tells the writer to put it. Wording never
-    # has to stand: marking the claim or cutting it needs no tool. So the
-    # loop ends when the reply does what the block asked; the harness's own
-    # end is its override after eight consecutive continuations, per
+    # reply, where the rule text tells the writer to put it. So the loop ends
+    # when the reply does what the block asked; the harness's own end is its
+    # override after eight consecutive continuations, per
     # https://code.claude.com/docs/en/hooks
     standing = {}
     if again:
@@ -186,7 +183,7 @@ def run_stop(payload, delegate) -> None:
         if not opens_on(reply, flat(listed), marked):
             standing = listed
 
-    owed = bool(fresh or wording or standing or routes)
+    owed = bool(fresh or standing or routes)
     newly = flat(fresh, new_mentions, new_relay)
     if newly or owed:
         if recordable or prepare(directory):
@@ -201,9 +198,7 @@ def run_stop(payload, delegate) -> None:
     event = "SubagentStop" if delegate else "Stop"
     if owed:
         mode = Mode.CAPPED if capped else Mode.BLOCK
-        message = build_findings(
-            mode, fresh, new_relay, delegate, wording, standing, new_mentions, routes
-        )
+        message = build_findings(mode, fresh, new_relay, delegate, standing, new_mentions, routes)
         emit(context(event, message) if capped else block(message))
     # A mention claims nothing and a relayed line is the caller's to settle,
     # so neither blocks. additionalContext still hands each one to the model
@@ -219,7 +214,7 @@ def run_batch(payload) -> None:
     transcript = batch_transcript(payload)
     if not transcript or not Path(transcript).exists():
         sys.exit(0)
-    lines_by_mark, wording, _ = unchecked_claims(last_turn_text(transcript))
+    lines_by_mark, _ = marked_lines(last_turn_text(transcript))
     directory = state_dir()
     if not prepare(directory):
         sys.exit(0)
@@ -227,35 +222,16 @@ def run_batch(payload) -> None:
     path = state_path(directory, state_key(payload))
     reported = read_reported(path)
     seen = set(reported)
-    fresh_marks, fresh_wording = unrecorded(lines_by_mark, seen), unrecorded(wording, seen)
-    if not fresh_marks and not fresh_wording:
+    fresh_marks = unrecorded(lines_by_mark, seen)
+    if not fresh_marks:
         sys.exit(0)
-    for line in flat(fresh_marks, fresh_wording):
+    for line in flat(fresh_marks):
         fp = fingerprint(line)
         if fp not in seen:
             seen.add(fp)
             reported.append(fp)
     write_reported(path, reported)
-    emit(context("PostToolBatch", build_context(fresh_marks, fresh_wording)))
-
-
-def run_prompt(payload) -> None:
-    """Deny a spawn call whose prompt guesses in words.
-
-    A mark in the prompt passes, since a marked observation is what the rule
-    asks a prompt to carry. Only the prompt is read: the description is a
-    label for a transcript row. The denial travels as permissionDecision,
-    whose reason reaches the agent that composed the prompt, per
-    https://code.claude.com/docs/en/hooks
-    """
-    tool_input = payload.get("tool_input")
-    prompt = tool_input.get("prompt") if isinstance(tool_input, dict) else None
-    if not isinstance(prompt, str):
-        sys.exit(0)
-    wording, _ = guessed_lines([prompt])
-    if not wording:
-        sys.exit(0)
-    emit(deny(build_denial(wording)))
+    emit(context("PostToolBatch", build_context(fresh_marks)))
 
 
 def main() -> None:
@@ -266,8 +242,6 @@ def main() -> None:
     args = sys.argv[1:]
     if "--batch" in args:
         run_batch(payload)
-    if "--prompt" in args:
-        run_prompt(payload)
     run_stop(payload, delegate="--delegate" in args)
 
 

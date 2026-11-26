@@ -20,7 +20,6 @@ FIRST = "The parser keeps three tests [?]."
 SECOND = "The vendor said the flag is gone [.?]."
 CALLER = "I read the request as covering staging only [^?]."
 MENTION = "The unsourced mark, `[?]`, ends a clause nobody sourced."
-GUESS = "I suspect the cache went stale."
 PROSE = "Here is what I found."
 HARNESS_CONTINUATION_LIMIT = 8
 
@@ -69,7 +68,7 @@ class HookCase(unittest.TestCase):
 
 class EveryOutputReachesTheModel(HookCase):
     def test_every_stop_and_subagent_stop_output_carries_a_field_the_model_reads(self) -> None:
-        messages = (FIRST, f"{PROSE}\n{FIRST}", GUESS, MENTION, CALLER, f"{FIRST}\n{CALLER}")
+        messages = (FIRST, f"{PROSE}\n{FIRST}", MENTION, CALLER, f"{FIRST}\n{CALLER}")
         for delegate in (False, True):
             for message in messages:
                 for again in (False, True):

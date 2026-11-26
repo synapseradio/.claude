@@ -80,5 +80,15 @@ class TheWiringDeliversOnBothStarts(unittest.TestCase):
         )
 
 
+class TheWiringRunsLocalCommandsOnly(unittest.TestCase):
+    def test_every_hook_is_a_local_command_and_no_hook_calls_a_model(self) -> None:
+        wiring = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
+        for event, matchers in wiring.items():
+            for matcher in matchers:
+                for hook in matcher["hooks"]:
+                    with self.subTest(event=event):
+                        assert hook["type"] == "command"
+
+
 if __name__ == "__main__":
     unittest.main()

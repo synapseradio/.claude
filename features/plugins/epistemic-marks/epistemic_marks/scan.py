@@ -117,8 +117,7 @@ def last_turn_entries(transcript_path) -> list[dict]:
     resuming from byte 0 replay the identical sequence of resets on
     everything from that point forward and land on the same accumulator.
     Nothing before the boundary can still affect the answer: the last reset
-    at or before it already discarded it. tests/test_scan_incremental.py
-    pins this against the prior full-rescan implementation.
+    at or before it already discarded it.
     """
     try:
         size = os.path.getsize(transcript_path)

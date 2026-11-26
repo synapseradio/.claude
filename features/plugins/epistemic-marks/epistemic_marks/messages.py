@@ -1,4 +1,4 @@
-"""The messages the hooks hand back when they find a mark or a guess in words.
+"""The messages the hooks hand back when they find a mark.
 
 The rule owns what a mark means; these builders own what to do about one. A
 sentence stating a mark's meaning here would be the rule restated, so the
@@ -11,82 +11,7 @@ perform rather than the call to make.
 
 from enum import StrEnum
 
-from .hedges import ASKED, CAUSE, GUESS, REST, SAID
-from .marks import (
-    MARK_CARRY,
-    MARK_RESOLVE,
-    NEEDS_CITATION,
-    NEEDS_VERIFICATION,
-    VOCABULARY,
-)
-
-# The mark a guess takes once it is written as a claim, read from the
-# vocabulary so no token is spelled out here.
-UNSOURCED = next(mark.token for mark in VOCABULARY if mark.label == NEEDS_CITATION)
-SECONDHAND = next(mark.token for mark in VOCABULARY if mark.label == NEEDS_VERIFICATION)
-
-# A guess in words has no glyph to head its group, so each kind gets a
-# heading, and the two acts a mark record would have carried.
-WORDING_HEADING = {
-    GUESS: "Guessed in words, unmarked:",
-    CAUSE: "A cause stated with no source and no mark:",
-    REST: "Built on a guess, unmarked:",
-    ASKED: "A claim carried in a question:",
-    SAID: "Laid on the user, without their words:",
-}
-
-# The fourth sentence closes the cheapest way out. A writer told only that a
-# hedge was found deletes the word and keeps the guess, which then reads as a
-# finding.
-WORDING_RESOLVE = {
-    GUESS: (
-        "Each line below guesses in words, with no mark and no source. Check the "
-        "claim now and put its source beside it, a path with its line or a URL. "
-        f"Where no check reaches it, state it plainly and end its clause with {UNSOURCED}. "
-        "Without the hedge word it is still a guess. Quote words that are someone else's."
-    ),
-    CAUSE: (
-        "Each line below says why something fails. Put the source that shows it "
-        "beside it, a path with its line or a URL. Where you reasoned your way to "
-        f"it, end its clause with {UNSOURCED}."
-    ),
-    REST: (
-        "Each line below builds on the guess or marked claim before it. End its "
-        "clause with the same mark, or put its own source beside it."
-    ),
-    ASKED: (
-        "Each line below asserts something in the form of a question. State the "
-        f"claim on its own, with its source or with {UNSOURCED} ending its clause, "
-        "then ask only what you want answered."
-    ),
-    SAID: (
-        "Each line below reports what the user said. Put their words from this "
-        "conversation beside it in quotation marks. Where you hold no words to "
-        f"quote, end its clause with {SECONDHAND}."
-    ),
-}
-
-WORDING_CARRY = {
-    GUESS: (
-        "Each line below still guesses in words. End its clause with "
-        f"{UNSOURCED} and open your report on it."
-    ),
-    CAUSE: (
-        f"Each line below still states a cause nobody sourced. End its clause with {UNSOURCED} "
-        "and open your report on it."
-    ),
-    REST: (
-        "Each line below still builds on an unchecked claim. End its clause with that claim's mark."
-    ),
-    ASKED: (
-        "Each line below still asserts through a question. State the claim and "
-        f"end its clause with {UNSOURCED}."
-    ),
-    SAID: (
-        "Each line below still reports the user's statement without their words. "
-        f"End its clause with {SECONDHAND}."
-    ),
-}
+from .marks import MARK_CARRY, MARK_RESOLVE
 
 # A group heading the marks cannot carry, since only the hook knows this pass
 # is a delegate's and that these lines reach no further from here.
@@ -167,20 +92,9 @@ def _sections(lines_by_mark, instruction) -> str:
     )
 
 
-def _wording_sections(wording, instruction) -> str:
-    """One subsection per kind of guess found: its heading, its act, then its lines."""
-    return "\n\n".join(
-        f"{WORDING_HEADING[kind]}\n{instruction[kind]}\n" + "\n".join(f"- {line}" for line in lines)
-        for kind, lines in wording.items()
-    )
-
-
-def _resolving(lines_by_mark, wording) -> list[str]:
-    """The groups a pass asks to settle now, guesses in words first."""
-    parts = [_wording_sections(wording, WORDING_RESOLVE)] if wording else []
-    if lines_by_mark:
-        parts.append(_sections(lines_by_mark, MARK_RESOLVE))
-    return parts
+def _resolving(lines_by_mark) -> list[str]:
+    """The groups a pass asks to settle now."""
+    return [_sections(lines_by_mark, MARK_RESOLVE)] if lines_by_mark else []
 
 
 def _mention_part(mentions) -> str:
@@ -208,7 +122,6 @@ def build_findings(
     lines_by_mark,
     carried=None,
     delegate=False,
-    wording=None,
     standing=None,
     mentions=None,
     routes=None,
@@ -230,8 +143,7 @@ def build_findings(
     where the caller is the user and every mark resolves here. Without it a
     delegate's report whose only mark rides up produces no output at all, and
     the question dies where it was written. `delegate` picks the noun for
-    what gets re-emitted. `wording` holds the sentences that guess in words,
-    keyed by kind. `standing` holds the lines a block already sent back once,
+    what gets re-emitted. `standing` holds the lines a block already sent back once,
     which a later pass found still marked and not yet opened on, keyed by
     mark. `mentions` holds the lines naming a mark rather than claiming
     under it, which ride in the message so the model reads them with it.
@@ -241,11 +153,11 @@ def build_findings(
     """
     verb = "report" if delegate else "reply"
     if mode is Mode.NOTICE:
-        parts = [_wording_sections(wording, WORDING_CARRY)] if wording else []
+        parts = []
         if lines_by_mark:
             parts.append(f"{SURVIVING_HEADING}\n\n" + _sections(lines_by_mark, MARK_CARRY))
     else:
-        parts = _resolving(lines_by_mark, wording)
+        parts = _resolving(lines_by_mark)
     if routes:
         parts.insert(0, _denied_route_part(routes))
     if standing:
@@ -262,7 +174,7 @@ def build_findings(
     return lead + "\n\n".join(parts)
 
 
-def build_context(lines_by_mark, wording=None) -> str:
+def build_context(lines_by_mark) -> str:
     """The additionalContext the batch pass hands back mid-turn.
 
     Stated as a finding followed by its act, since additionalContext framed as
@@ -272,18 +184,5 @@ def build_context(lines_by_mark, wording=None) -> str:
     return (
         "Text written earlier in this turn carries unchecked claims. Act on each "
         "group below before your next step, and build nothing on them until then.\n\n"
-        + "\n\n".join(_resolving(lines_by_mark, wording))
-    )
-
-
-def build_denial(wording) -> str:
-    """The reason a spawn call is denied when its prompt guesses in words.
-
-    A delegate reads a prompt as its ground truth, so a guess there is acted
-    on as a finding. A marked claim travels: the mark tells the delegate what
-    is unverified.
-    """
-    return (
-        "This prompt hands a delegate a guess as a finding. Act on each group "
-        "below, then send the prompt again.\n\n" + _wording_sections(wording, WORDING_RESOLVE)
+        + "\n\n".join(_resolving(lines_by_mark))
     )
