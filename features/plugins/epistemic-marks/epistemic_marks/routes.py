@@ -14,7 +14,7 @@ transcript and never matches DENIAL, so no finding sends a writer around it.
 
 import re
 
-from .marks import NEEDS_CITATION, NEEDS_VERIFICATION, VOCABULARY
+from .marks import SOURCE_MARKS
 from .scan import marked_lines, text_blocks
 
 # The tool-result text of a call a permission check denied. The auto mode
@@ -30,12 +30,6 @@ FETCH_TOOL = re.compile(r"fetch|extract|scrape|crawl|browse", re.IGNORECASE)
 
 # A shell command that reads from the network.
 FETCH_COMMAND = re.compile(r"\b(?:curl|wget|tvly)\b|https?://")
-
-# The marks a claim takes in place of its source. A decision mark asks a
-# question rather than standing in for a source, so it never counts here.
-SOURCE_MARKS = tuple(
-    mark.token for mark in VOCABULARY if mark.label in {NEEDS_CITATION, NEEDS_VERIFICATION}
-)
 
 LABEL_LENGTH = 200
 

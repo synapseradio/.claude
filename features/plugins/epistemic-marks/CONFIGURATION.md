@@ -5,6 +5,7 @@ One setting configures the plugin: the environment variable `VERIFY_MARKS_STATE_
 ## The record
 
 - Contents: a SHA-256 fingerprint of each line the hooks have shown Claude, never the line's text, and the number of times the current turn's reply has been sent back.
+- Also kept, in the same directory: the answers to cited web pages, under a hash of each address and never the address, and a log of lines one check ran on without acting, holding fingerprints and transcript locations and never text.
 - Lifetime: a record file left unused for a day is deleted at the next round of tool use.
 
 ## Where it lives

@@ -43,7 +43,9 @@ The checks run on your computer, read the session's conversation there, and call
 
 - **Checking takes extra time.** A reply can go back up to two times in a turn, and each rewrite is one more response from Claude. After the second, the plugin shows its findings to you and to Claude without sending the reply back.
 - **A mark in code formatting is no claim.** When Claude writes a mark between backticks to talk about it, the reply is not sent back. The line is listed in a notice to you and to Claude instead.
-- **The check reads marks only.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up. A source Claude names is not checked against what it says.
+- **Sources are checked for existing.** A file and line Claude cites must exist on your computer, and a web page it cites must answer; a reply with a citation that points at nothing goes back to Claude. A page that cannot be reached counts as missing, and a page behind a login or bot wall (401, 403, 407, 429, 451) passes. The plugin does not check that a source says what Claude claims.
+- **The check reads marks, plus those sources.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up.
+- **Cited web pages are requested from your computer.** Only addresses on the public internet are requested, with no cookies or credentials.
 - **First use downloads Python.** Where your computer lacks them, the plugin downloads uv, a tool that installs Python, and Python 3.14 into its own data folder, which needs an internet connection once. If that fails, the plugin runs without instructions or checks and tells you so.
 
 ## Install

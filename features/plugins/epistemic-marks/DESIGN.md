@@ -125,14 +125,16 @@ on a machine whose toolset this plugin cannot know, so no generated line names
 a tool, and every line phrases the act to perform rather than the call to
 make.
 
-## Marks only
+## Marks and citations
 
-The plugin checks mark tokens and nothing else. `epistemic_marks/scan.py`
-finds each mark and each line that names a mark in words, and every hook pass
-acts on what it finds. The rule text governs a claim that carries no mark.
-Detecting a claim by word presence would deny sound text and pass a flat claim
-with no source, because whether a claim rests on evidence is a fact about the
-writer's session, and the page does not show it.
+The plugin checks mark tokens, and whether a cited source exists. Nothing
+else. `epistemic_marks/scan.py` finds each mark and each line that names a
+mark in words, and every hook pass acts on what it finds. The rule text
+governs a claim that carries no mark. Detecting a claim by word presence
+would deny sound text and pass a flat claim with no source, because whether a
+claim rests on evidence is a fact about the writer's session, and the page
+does not show it. The citation checks below read the tokens a reply cites as
+sources, which the page does show.
 
 ### Where each case is held
 
@@ -224,15 +226,136 @@ alone, with the same record and the same cap.
 - Without a state directory that can be written, a handback pass cannot count
   its denials, so it never denies. It allows the report and carries the
   findings as context.
-- The pass reads the transcript for nothing, and it checks no denied fetch,
-  since the report is the whole text it judges.
+- The pass checks no denied fetch, since the report is the whole text it
+  judges. On a later pass it reads the subagent's transcript for the report
+  the previous call sent (check 1 below), which `turn_drafts` takes from the
+  `message` of each earlier `SubagentHandback` call.
+- A report allowed at the cap with a citation finding still standing opens on
+  that finding: the pass returns `permissionDecision: "allow"` with
+  `updatedInput` holding the whole input and `message` led by the finding, so
+  the report's reader receives it flagged. Whether `updatedInput` takes effect
+  on `SubagentHandback` is not stated in
+  <https://code.claude.com/docs/en/hooks>, so the same findings also ride as
+  `additionalContext`.
 
-## Why citations are not checked here
+## What the citation checks read
 
-The plugin does not match `path:line` citations in a reply against the tool
-calls in the session transcript. Whether a sentence carries weight, and
-whether a delegate owed citations at all, are judgments. The rule text carries
-that obligation.
+Three checks join the findings of the Stop, SubagentStop and handback
+passes. `findings_for` in `hooks/verify-marks.py` computes them with the mark
+findings, so all three passes share one message and one block cap. They check
+that a cited source exists. They do not check that the writer read it, or
+that it backs the claim. Whether a sentence carries weight, and whether a
+delegate owed citations at all, stay judgments the rule text carries.
+
+1. **A source line keeps a source or its mark.** A line a block sent back for
+   a source mark may not return with the mark gone and no source beside it.
+2. **A path citation names a file holding the line.**
+3. **A URL citation answers from a public host with anything but 404 or 410.**
+
+Every pass reads its final text from `last_assistant_message`, or from
+`tool_input.message` on handback, since the transcript may lag the in-memory
+conversation (<https://code.claude.com/docs/en/hooks>). Checks 2 and 3 run on
+every pass, the first included, so a first block carries every finding in one
+message and the two-block budget is spent once. Citation findings are never
+recorded as sent: a dead citation stays owed while it stands, as a denied
+route does, and the cap ends the loop.
+
+### Check 1
+
+A later pass recovers the blocked draft from the transcript, since the record
+holds fingerprints and no text. It keeps each draft line under a source mark
+whose fingerprint the record lists and which the final text no longer marks.
+`epistemic_marks/answers.py` then finds each line's answer in the final text:
+the reply line holding at least half of the line's word bigrams, after marks,
+citation tokens, code ticks and emphasis are removed. Containment keeps a
+claim the writer hedged or folded into a longer line, where a symmetric ratio
+drops it. An answer with no mark and no citation is bare.
+
+- A line no reply line reaches half of counts as cut and passes, since the
+  mark's own act tells the writer to remove a claim the evidence contradicts.
+- A draft the transcript has not yet recorded recovers nothing, and its lines
+  pass.
+- A claim reworded below half its bigrams passes.
+
+Check 1 is shadowed: `CHECK_ONE_BLOCKS` in `hooks/verify-marks.py` is False,
+so the check runs and blocks nothing. For each bare line it appends a record
+to `<session or agent id>-shadow.jsonl` in the state directory: the line's
+fingerprint, its mark, the transcript path, and the uuids of the transcript
+entries that held the sent-back lines. A record holds no conversation text, so
+a reviewer reads the lines in the transcript. Setting the constant to True
+turns the same findings into a block group.
+
+### Extraction
+
+`epistemic_marks/citations.py` is the grammar. A code span counts only where
+it holds one citation and nothing else, because nearly every path a reply
+cites sits in a code span; the span is then blanked, so a path inside a longer
+span, such as a grep command, is no citation. Fenced lines, block-quoted
+lines and quotations are skipped. A path needs a `/` or a dot after its first
+character and is not a bare number, so times, addresses and `localhost:3000`
+are no citation. A line is `:N`, `:N-M`, `:N:C` or `#LN`, and a line 0 or a
+range ending before it starts is a `BadRange`. A URL keeps its balanced
+parentheses, loses trailing punctuation and its fragment, and is no citation
+under a reserved example host (RFC 2606, RFC 6761). A span holding a program
+that `shutil.which` finds, with arguments, is a command, which satisfies check
+1 and is checked no further.
+
+A host and port written bare, such as `example.com:443`, reads as a path, and
+so does an example path with a line; the block's act tells the writer to move
+either into a fenced block.
+
+### Check 2
+
+`epistemic_marks/paths.py` expands `~` and `$HOME/` under the inherited
+`HOME`, takes an absolute path as written, and tries a relative path under
+each base in order: `cwd`, the repository above it, `CLAUDE_PROJECT_DIR`, and
+the repository above that. A path missing under every base is looked up by
+suffix in `git ls-files` of each repository, run once per pass under a
+2-second limit. A file counts as holding the line when it has that many lines,
+a last line without a newline included; a file read past 64 MiB counts as
+holding it, and a file the hook may not read passes.
+
+A path the pass cannot locate blocks, and the act asks for a path from the
+repository root or in full: a reader cannot open what the hook cannot find.
+It lets through a relative path that exists under a base while the claim
+concerned another, and a line that exists but does not back the claim.
+
+### Check 3
+
+`epistemic_marks/urls.py` sends HEAD, and retries as a one-byte GET on 403,
+404, 405 and 501, with no cookies, credentials or body.
+
+| Answer | Outcome |
+| --- | --- |
+| 404, 410 | missing, blocks |
+| no answer: DNS, connect, TLS or timeout | unreachable, blocks |
+| 401, 403, 407, 429, 451 | walled, passes |
+| any other status, 5xx included | exists, passes |
+| non-public address, past the per-pass cap, past the deadline | skipped, passes |
+
+An unreachable URL blocks because no source the hook cannot reach could have
+been confirmed by the writer either. A wall passes, since real pages answer
+403 to a client that is no browser. A host that answers 200 for a missing page
+passes.
+
+A hook's request bypasses the permission system, and a cited URL can come from
+text a fetched page planted. So every hop, the first and each redirect,
+resolves its host and connects only to an address `ipaddress` calls global and
+not multicast, and the connection goes to the address checked, not to a second
+lookup. Intranet pages go unchecked and pass.
+
+A pass runs one 4-second deadline over the URL phase, on at most 8 threads and
+20 uncached URLs; URLs beyond that are skipped. Lookups run in daemon threads
+joined against the deadline, since a DNS lookup ignores the socket timeout,
+and the process exits without joining them. A thread pool would join its
+workers at exit. The Stop, SubagentStop and handback hook entries carry a
+`timeout` of 30 seconds, so a stuck pass cannot hold a turn for the default
+600.
+
+Answers are cached in `<session id>-urls.json`, keyed by the hash of the URL so
+the file holds no URL text. A page found or walled holds for the session. A
+missing or unreachable page holds only for the prompt that found it, so a fix
+or a recovered network shows on the next prompt.
 
 ## A denied fetch
 

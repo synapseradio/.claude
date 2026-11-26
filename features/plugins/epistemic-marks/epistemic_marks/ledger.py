@@ -58,7 +58,7 @@ def prepare(directory) -> bool:
 
 
 def prune(directory, now) -> None:
-    for path in directory.glob("*.json"):
+    for path in (*directory.glob("*.json"), *directory.glob("*.jsonl")):
         try:
             if now - path.stat().st_mtime > STALE_SECONDS:
                 path.unlink()
@@ -123,5 +123,64 @@ def forget_turn(path) -> None:
     """Remove a turn's record, so the turn's next pass starts it over."""
     try:
         path.unlink(missing_ok=True)
+    except OSError:
+        return
+
+
+# sha256(url) -> {"outcome": str, "prompt_id": str | None, "status": int | None}.
+# The key carries no URL text, so the file stores none.
+UrlCache = dict[str, dict]
+
+
+def url_cache_path(directory, session_id) -> Path:
+    """Where a session's URL answers live, shared by the session's subagents."""
+    return state_path(directory, f"{session_id}-urls")
+
+
+def _is_cache_entry(entry) -> bool:
+    return (
+        isinstance(entry, dict)
+        and isinstance(entry.get("outcome"), str)
+        and (entry.get("prompt_id") is None or isinstance(entry.get("prompt_id"), str))
+        and (entry.get("status") is None or isinstance(entry.get("status"), int))
+    )
+
+
+def read_url_cache(path) -> UrlCache:
+    """The cache stored at `path`, without any entry of a shape another process could not have written."""
+    stored = _read_json(path)
+    if not isinstance(stored, dict):
+        return {}
+    return {key: entry for key, entry in stored.items() if _is_cache_entry(entry)}
+
+
+def write_url_cache(path, cache) -> None:
+    """Store the cache through a temporary file, so a concurrent reader never reads half of one.
+
+    Where subagents write at once the last write wins, which costs a refetch.
+    """
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", dir=path.parent, prefix=f"{path.name}.", suffix=".tmp", delete=False
+        ) as handle:
+            json.dump(cache, handle)
+        os.replace(handle.name, path)
+    except OSError:
+        return
+
+
+def shadow_path(directory, key) -> Path:
+    """Where the lines a shadowed check would have blocked are logged, one JSON object per line."""
+    safe = "".join(c for c in key if c.isalnum() or c in "-_")
+    return directory / f"{safe or 'session'}-shadow.jsonl"
+
+
+def append_shadow(path, records) -> None:
+    """Append each record as a line. A record holds fingerprints and transcript locations, never text."""
+    if not records:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.writelines(json.dumps(record, sort_keys=True) + "\n" for record in records)
     except OSError:
         return

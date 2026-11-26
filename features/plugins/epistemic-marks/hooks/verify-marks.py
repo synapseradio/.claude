@@ -10,8 +10,13 @@ the report a subagent in auto mode delivers through that tool and denies it
 in place of a SubagentStop block. With --batch from PostToolBatch, which
 never blocks and reports a line once per session.
 
-Every pass reads for marks alone, and stays silent only about lines the model
-was already sent.
+Every pass reads for marks and for citations, and stays silent only about
+lines the model was already sent. Three checks on citations join the
+findings of every pass, under the same block cap. A source-mark line a block
+sent back may not return with its mark gone and no source beside it
+(check 1, shadowed until CHECK_ONE_BLOCKS is set). A `path:line` citation
+must name a file holding the line (check 2). A URL citation must answer from
+a public host with anything but 404 or 410 (check 3).
 
 Once a turn holds BLOCK_CAP blocks, a Stop, SubagentStop or handback pass
 that would block returns the same findings as `additionalContext` and never
@@ -23,30 +28,49 @@ retry from a first call without that record, so it never denies there.
 """
 
 import json
+import os
 import sys
+import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from epistemic_marks import urls
+from epistemic_marks.answers import unanswered
+from epistemic_marks.citations import BadRange, PathCitation, UrlCitation, extract
 from epistemic_marks.ledger import (
+    UrlCache,
+    append_shadow,
     fingerprint,
     forget_turn,
     prepare,
     prune,
     read_reported,
     read_turn,
+    read_url_cache,
+    shadow_path,
     state_dir,
     state_key,
     state_path,
     unrecorded,
+    url_cache_path,
     write_reported,
     write_turn,
+    write_url_cache,
 )
-from epistemic_marks.marks import RELAY_MARKS
-from epistemic_marks.messages import Mode, build_context, build_findings
-from epistemic_marks.output import block, context, deny
+from epistemic_marks.marks import RELAY_MARKS, SOURCE_MARKS
+from epistemic_marks.messages import (
+    DeadCitation,
+    DeadReason,
+    Mode,
+    build_context,
+    build_findings,
+    build_report_flag,
+)
+from epistemic_marks.output import allow_with_input, block, context, deny
+from epistemic_marks.paths import PathOutcome, check_paths, roots_from
 from epistemic_marks.routes import denied_routes
 from epistemic_marks.scan import (
     batch_transcript,
@@ -54,7 +78,9 @@ from epistemic_marks.scan import (
     last_turn_entries,
     last_turn_text,
     marked_lines,
+    prose_lines,
     text_blocks,
+    turn_drafts,
 )
 
 # The most blocks one turn draws from this hook. The harness overrides the
@@ -69,6 +95,10 @@ BLOCK_CAP = 2
 # Without a state directory no count survives a pass. The first pass blocks,
 # and a pass arriving with stop_hook_active set counts as following that block.
 UNRECORDED_CAP = 1
+
+# Whether check 1 blocks. While it is False the check runs and logs each line
+# it would block to the session's shadow log, and blocks nothing.
+CHECK_ONE_BLOCKS = False
 
 
 def emit(output) -> None:
@@ -128,10 +158,16 @@ class Findings:
     relay: dict[str, list[str]]
     standing: dict[str, list[str]]
     routes: list[str]
+    unmarked: dict[str, list[str]] = field(default_factory=dict)
+    dead: tuple[DeadCitation, ...] = ()
+    # What check 1 would have blocked while it is shadowed, as shadow log records.
+    shadowed: tuple[dict, ...] = ()
+    # The URL cache after this pass, where it gained an answer.
+    cache: UrlCache | None = None
 
     @property
     def owed(self) -> bool:
-        return bool(self.fresh or self.standing or self.routes)
+        return bool(self.fresh or self.standing or self.routes or self.unmarked or self.dead)
 
     @property
     def newly(self) -> list[str]:
@@ -214,6 +250,150 @@ def record(turn, found) -> bool:
     return True
 
 
+def recover_sent(drafts, sent, own) -> tuple[dict[str, list[str]], list[str]]:
+    """The source-mark lines a block sent back, with their text, and the transcript entries that held them.
+
+    A line counts where a draft of the turn holds it under a source mark, the
+    turn record lists its fingerprint, and the final text's own marked lines
+    lack it. A draft the transcript has not yet recorded recovers nothing,
+    and its lines pass.
+    """
+    recovered: dict[str, list[str]] = {}
+    origins: list[str] = []
+    for draft in drafts:
+        lines, _ = marked_lines([draft.text])
+        for mark in SOURCE_MARKS:
+            for line in lines.get(mark, []):
+                kept = recovered.setdefault(mark, [])
+                if fingerprint(line) in sent and line not in own.get(mark, []) and line not in kept:
+                    kept.append(line)
+                    if draft.entry and draft.entry not in origins:
+                        origins.append(draft.entry)
+    return {mark: lines for mark, lines in recovered.items() if lines}, origins
+
+
+def dead_citations(
+    reply, payload, cache, *, opener=None
+) -> tuple[list[DeadCitation], UrlCache | None]:
+    """The citations in `reply` that name no source, and the URL cache where this pass added to it.
+
+    The URL threads start before the path checks, so local work overlaps the
+    network wait. The join is bounded, so a pass whose URL phase fails to
+    return reports no URL findings and goes on.
+    """
+    cites = list(dict.fromkeys(extract(reply)))
+    cited_paths = [cite for cite in cites if isinstance(cite, PathCitation)]
+    cited_urls = [cite for cite in cites if isinstance(cite, UrlCitation)]
+    box: dict[str, urls.UrlChecks] = {}
+
+    def fetch() -> None:
+        box["checks"] = urls.check_urls(cited_urls, cache, payload.get("prompt_id"), opener=opener)
+
+    fetching = threading.Thread(target=fetch, daemon=True)
+    if cited_urls:
+        fetching.start()
+    on_disk = check_paths(cited_paths, roots_from(payload, os.environ)) if cited_paths else {}
+    if cited_urls:
+        fetching.join(urls.DEADLINE + 2)
+    checks = box.get("checks")
+
+    dead = []
+    for cite in cites:
+        if isinstance(cite, BadRange):
+            dead.append(DeadCitation(cite.token, DeadReason.BAD_RANGE, ""))
+        elif isinstance(cite, PathCitation):
+            outcome, detail = on_disk[cite]
+            reason = {
+                PathOutcome.NOT_FOUND: DeadReason.NO_FILE,
+                PathOutcome.NOT_A_FILE: DeadReason.NOT_A_FILE,
+                PathOutcome.SHORT: DeadReason.SHORT,
+            }.get(outcome)
+            if reason:
+                dead.append(DeadCitation(cite.token, reason, detail))
+        elif isinstance(cite, UrlCitation) and checks:
+            result = checks.results[cite.url]
+            if result.outcome is urls.UrlOutcome.MISSING:
+                dead.append(
+                    DeadCitation(cite.token, DeadReason.PAGE_MISSING, f"answers {result.status}")
+                )
+            elif result.outcome is urls.UrlOutcome.UNREACHABLE:
+                dead.append(DeadCitation(cite.token, DeadReason.UNREACHABLE, ""))
+    return dead, checks.cache if checks and checks.cache != cache else None
+
+
+def findings_for(
+    reply,
+    payload,
+    turn,
+    *,
+    delegate,
+    texts=None,
+    entries=(),
+    routes=(),
+    transcript="",
+    opener=None,
+) -> Findings:
+    """Everything a pass owes the model for its final text: marks, routes, and the three citation checks.
+
+    `texts` holds every message the marks are read from, the final text alone
+    where it is omitted. `entries` holds the turn's transcript entries, which
+    check 1 reads the blocked draft from on a later pass. Stop, SubagentStop
+    and the handback pass all call this, so one cap governs every check.
+    """
+    lines_by_mark, mentions = marked_lines(texts if texts is not None else [reply])
+    carried = split_relay(lines_by_mark, delegate)
+    found = assess(turn, reply, lines_by_mark, mentions, carried, list(routes))
+
+    unmarked, shadowed = {}, ()
+    if turn.again:
+        sent, origins = recover_sent(turn_drafts(entries), turn.sent, lines_by_mark)
+        bare = unanswered(sent, prose_lines(reply))
+        if CHECK_ONE_BLOCKS:
+            unmarked = bare
+        else:
+            shadowed = tuple(
+                {
+                    "fingerprint": fingerprint(line),
+                    "mark": mark,
+                    "transcript": transcript,
+                    "entries": origins,
+                }
+                for mark, lines in bare.items()
+                for line in lines
+            )
+
+    cache = read_url_cache(url_cache_path(turn.directory, payload.get("session_id") or "session"))
+    dead, updated = dead_citations(reply, payload, cache, opener=opener)
+    return replace(found, unmarked=unmarked, dead=tuple(dead), shadowed=shadowed, cache=updated)
+
+
+def persist(turn, payload, found) -> None:
+    """Write what a pass learned beyond the turn record: the URL cache and the shadow log."""
+    if not (found.cache is not None or found.shadowed):
+        return
+    if not prepare(turn.directory):
+        return
+    if found.cache is not None:
+        write_url_cache(
+            url_cache_path(turn.directory, payload.get("session_id") or "session"), found.cache
+        )
+    append_shadow(shadow_path(turn.directory, state_key(payload)), found.shadowed)
+
+
+def message_for(mode, found, delegate) -> str:
+    return build_findings(
+        mode,
+        found.fresh,
+        found.relay,
+        delegate,
+        found.standing,
+        found.mentions,
+        found.routes,
+        found.unmarked,
+        found.dead,
+    )
+
+
 def split_relay(lines_by_mark, delegate) -> dict[str, list[str]]:
     """The marks a delegate carries upward, taken out of `lines_by_mark`, as a second group."""
     if not delegate:
@@ -248,19 +428,25 @@ def run_stop(payload, delegate) -> None:
     # route tried, blocks on every pass while it holds: trying a second route
     # is the one act that ends it, and the turn's block cap bounds the rest.
     routes = denied_routes(entries, reply, drafts=not again)
-    lines_by_mark, mentions = marked_lines(texts)
-    carried = split_relay(lines_by_mark, delegate)
 
     turn = open_turn(payload, again)
-    found = assess(turn, reply, lines_by_mark, mentions, carried, routes)
+    found = findings_for(
+        reply,
+        payload,
+        turn,
+        delegate=delegate,
+        texts=texts,
+        entries=entries,
+        routes=routes,
+        transcript=transcript,
+    )
     record(turn, found)
+    persist(turn, payload, found)
 
     event = "SubagentStop" if delegate else "Stop"
     if found.owed:
         mode = Mode.CAPPED if turn.capped else Mode.BLOCK
-        message = build_findings(
-            mode, found.fresh, found.relay, delegate, found.standing, found.mentions, found.routes
-        )
+        message = message_for(mode, found, delegate)
         emit(context(event, message) if turn.capped else block(message))
     # A mention claims nothing and a relayed line is the caller's to settle,
     # so neither blocks. additionalContext still hands each one to the model
@@ -284,24 +470,40 @@ def run_handback(payload) -> None:
     the turn's block cap like a SubagentStop block, and a pass at the cap, or
     one that cannot record its denial, allows the handback with its findings
     as context, so a report is delivered on the third try at the latest.
+    Where citation findings still stand at that point, the allowed report
+    also opens on them, through `updatedInput`.
     """
     tool_input = payload.get("tool_input")
     message = tool_input.get("message") if isinstance(tool_input, dict) else None
     if not isinstance(message, str):
         sys.exit(0)
-    lines_by_mark, mentions = marked_lines([message])
-    carried = split_relay(lines_by_mark, delegate=True)
-
     turn = open_turn(payload, None)
-    found = assess(turn, message, lines_by_mark, mentions, carried, [])
+    transcript = batch_transcript(payload)
+    entries = (
+        last_turn_entries(transcript)
+        if turn.again and transcript and Path(transcript).exists()
+        else []
+    )
+    found = findings_for(
+        message, payload, turn, delegate=True, entries=entries, transcript=transcript
+    )
     counted = record(turn, found)
+    persist(turn, payload, found)
 
     event = "PreToolUse"
     if found.owed:
         denying = not turn.capped and counted
-        mode = Mode.BLOCK if denying else Mode.CAPPED
-        text = build_findings(mode, found.fresh, found.relay, True, found.standing, found.mentions)
-        emit(deny(text) if denying else context(event, text))
+        text = message_for(Mode.BLOCK if denying else Mode.CAPPED, found, True)
+        if denying:
+            emit(deny(text))
+        if found.dead or found.unmarked:
+            # The report goes through, so its reader gets the findings with
+            # it. Whether updatedInput takes effect on SubagentHandback is
+            # unconfirmed, so the findings also ride as context, per
+            # https://code.claude.com/docs/en/hooks
+            flag = build_report_flag(found.dead, found.unmarked)
+            emit(allow_with_input({**tool_input, "message": f"{flag}\n\n{message}"}, text))
+        emit(context(event, text))
     if found.mentions or found.relay:
         emit(
             context(

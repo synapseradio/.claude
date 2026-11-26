@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from .ledger import prepare, state_dir
@@ -252,6 +253,24 @@ def _blank_quotation(match: re.Match[str]) -> str:
     return NOT_A_LINE_END.sub(BLANK, quoted)
 
 
+def blank_quotations(prose) -> list[str]:
+    """The lines with each quotation blanked at equal length, found across the wrapped lines of one paragraph.
+
+    A paragraph is a run of lines that hold anything; a blank line ends it.
+    """
+    blanked = list(prose)
+    number = 0
+    while number < len(blanked):
+        end = number
+        while end < len(blanked) and blanked[end]:
+            end += 1
+        if end > number:
+            paragraph = QUOTED.sub(_blank_quotation, "\n".join(blanked[number:end]))
+            blanked[number:end] = paragraph.split("\n")
+        number = end + 1
+    return blanked
+
+
 def claim_lines(lines) -> list[tuple[str, set[str]]]:
     """Per line, the prose a claim can sit in and the marks the line only mentions.
 
@@ -268,17 +287,8 @@ def claim_lines(lines) -> list[tuple[str, set[str]]]:
         else _read_line(line)
         for number, line in enumerate(lines)
     ]
-    number = 0
-    while number < len(read):
-        end = number
-        while end < len(read) and read[end][0]:
-            end += 1
-        paragraph = "\n".join(prose for prose, _ in read[number:end])
-        for offset, prose in enumerate(QUOTED.sub(_blank_quotation, paragraph).split("\n")):
-            if end > number:
-                read[number + offset] = (prose, read[number + offset][1])
-        number = end + 1
-    return read
+    prose = blank_quotations([text for text, _ in read])
+    return [(text, mentioned) for text, (_, mentioned) in zip(prose, read, strict=True)]
 
 
 def marked_lines(blocks) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
@@ -305,6 +315,52 @@ def marked_lines(blocks) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
         {mark: hits for mark, hits in found.items() if hits},
         {mark: hits for mark, hits in named.items() if hits},
     )
+
+
+def prose_lines(text) -> list[str]:
+    """The lines of `text` that can hold a claim: not fenced, not block-quoted, not blank."""
+    lines = text.splitlines()
+    fenced = fenced_line_numbers(lines)
+    return [
+        claim_text(line)
+        for number, line in enumerate(lines)
+        if number not in fenced and not BLOCKQUOTE.match(line) and line.strip()
+    ]
+
+
+@dataclass(frozen=True)
+class Draft:
+    """A message the model wrote earlier in the turn, and where the transcript holds it."""
+
+    text: str
+    entry: str | None
+
+
+def turn_drafts(entries) -> list[Draft]:
+    """The assistant text blocks of the turn, and each SubagentHandback report, in order.
+
+    A report a handback denied reaches the transcript as the `message` of
+    its tool call, so it counts as the draft the next call answers.
+    """
+    drafts = []
+    for entry in entries:
+        if entry.get("type") != "assistant":
+            continue
+        message = entry.get("message", {})
+        identity = entry.get("uuid") if isinstance(entry.get("uuid"), str) else None
+        drafts.extend(Draft(text, identity) for text in text_blocks(message))
+        content = message.get("content")
+        for block in content if isinstance(content, list) else []:
+            if not isinstance(block, dict) or block.get("name") != "SubagentHandback":
+                continue
+            report = (
+                block.get("input", {}).get("message")
+                if isinstance(block.get("input"), dict)
+                else None
+            )
+            if isinstance(report, str):
+                drafts.append(Draft(report, identity))
+    return drafts
 
 
 def batch_transcript(payload) -> str:
