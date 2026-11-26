@@ -160,6 +160,14 @@ mark, and the Stop pass lists it in a notice so the exemption stays visible.
 A glyph in quotes of its own, or straight after its own name, on a line that
 names the mark, reads as pointing at the mark.
 
+**A mark in code formatting is never a claim.** Every inline code span is
+blanked from the prose a claim can sit in, whatever it holds. A span follows
+the CommonMark rule: a run of backticks closes at the next run of the same
+length on the line (<https://spec.commonmark.org/0.31.2/#code-spans>), so a
+double-backtick span can hold a single-backtick mark. A span holding a mark
+alone makes its line a mention of that mark, listed in the notice the way a
+named mark is, and never blocks.
+
 **A mark blocks until the reply opens on it.** A mark may stand after its
 pass, because the check it waits on can be out of reach, and the rule text
 tells the writer to open the reply on it. The loop ends when the reply does
@@ -178,7 +186,7 @@ reports as continued sends its findings as context.
 **A quotation holds no claim.** A block-quoted line and quoted text are
 skipped by the mark scan, since the rule text keeps both forms for words
 someone else wrote. Quotes around a mark alone still leave
-it a claim, as backticks do. A double-quoted run is followed across the
+it a claim. A double-quoted run is followed across the
 wrapped lines of one paragraph, up to 600 characters and never past a blank
 line; a single quote pairs within its line, because it also writes an
 apostrophe.

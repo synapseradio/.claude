@@ -12,7 +12,10 @@ from .marks import MARK_NAMES, MARKS
 
 SCAN_STATE_SUFFIX = ".scan-offset.json"
 
-INLINE_CODE = re.compile(r"`[^`\n]*`")
+# A code span (https://spec.commonmark.org/0.31.2/#code-spans): a run of
+# backticks, then text, then the next run of exactly as many. Runs of any
+# other length inside the text are part of it. Pairs within one line.
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
 
 # What blanked text is filled with, so an offset into the raw line survives.
 BLANK = "\x00"
@@ -176,8 +179,12 @@ def fenced_line_numbers(lines) -> set[int]:
 
 
 def _span_token(span) -> str:
-    """The mark a code span holds alone, or nothing where it holds anything else."""
-    token = span.strip("`").strip()
+    """The mark a code span holds alone, or nothing where it holds anything else.
+
+    Backticks and spaces around the mark are dropped, so a double-backtick
+    span can show a single-backtick mark.
+    """
+    token = span.strip("` ")
     return token if token in MARKS else ""
 
 
@@ -212,11 +219,11 @@ def _read_line(line) -> tuple[str, set[str]]:
 
     The prose is the line with its inline code and its mentioned glyphs
     blanked at equal length, so an offset into one is an offset into the
-    other. A span holding a mark alone stays in the prose, so backticks
-    around a mark leave it a claim. A glyph drops out only where the same
-    line calls that mark by name and writes the glyph in a span of its own,
-    in quotes of its own, or straight after the name, which reads as
-    documenting the mark rather than claiming under it.
+    other. A code span never claims, and one holding a mark alone makes
+    the line mention that mark. Outside code, a glyph drops out only where
+    the same line calls that mark by name and writes the glyph in quotes of
+    its own or straight after the name, which reads as documenting the mark
+    rather than claiming under it.
     """
     named = {mark for mark in MARKS if names_in_words(line, mark)}
     mentioned = set()
@@ -227,8 +234,6 @@ def _read_line(line) -> tuple[str, set[str]]:
 
     for span in INLINE_CODE.finditer(line):
         token = _span_token(span.group(0))
-        if token and token not in named:
-            continue
         if token:
             mentioned.add(token)
         blank(*span.span())
@@ -244,7 +249,7 @@ def _read_line(line) -> tuple[str, set[str]]:
 def _blank_quotation(match: re.Match[str]) -> str:
     """The quotation blanked at equal length, unless it holds a mark alone.
 
-    Quotes around a bare mark leave it a claim, as backticks do.
+    Quotes around a bare mark leave it a claim.
     """
     quoted = match.group(0)
     if quoted[1:-1].strip() in MARKS:

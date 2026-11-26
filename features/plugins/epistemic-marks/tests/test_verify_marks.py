@@ -82,7 +82,7 @@ class AReplyEndingOnAMarkIsSentBack(HookCase):
 
 
 class AMarkThatIsCodeOrTalkAboutAMarkDoesNotBlock(HookCase):
-    """README.md: fenced code, a longer code span, and a line naming the mark do not count."""
+    """README.md: fenced code, any code span, and a line naming the mark do not count."""
 
     def test_which_marks_count(self) -> None:
         in_words = "The unsourced mark, `[?]`, says no source is on file"
@@ -132,16 +132,16 @@ class AMarkThatIsCodeOrTalkAboutAMarkDoesNotBlock(HookCase):
                 False,
             ),
             (
-                "a glyph in a code span on a line that names no mark",
-                "That count came back from the background agent at 146 test files `[.?]`.",
-                True,
+                "a glyph in a double-backtick span on a line that names no mark",
+                "That count came back from the background agent at 146 test files `` `[.?]` ``.",
                 False,
+                True,
             ),
             (
                 "a glyph in a code span beside a different mark's name",
                 "Unlike the unsourced mark, this count came back from a delegate `[.?]`.",
-                True,
                 False,
+                True,
             ),
             (
                 "a bare mark on a line documenting the same mark",

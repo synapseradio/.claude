@@ -42,6 +42,7 @@ The checks run on your computer, read the session's conversation there, and call
 ## Good to know
 
 - **Checking takes extra time.** A reply can go back up to five times in a turn, and each rewrite is one more response from Claude. After the fifth, the plugin shows its findings to you and to Claude without sending the reply back.
+- **A mark in code formatting is no claim.** When Claude writes a mark between backticks to talk about it, the reply is not sent back. The line is listed in a notice to you and to Claude instead.
 - **The check reads marks only.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up. A source Claude names is not checked against what it says.
 - **First use downloads Python.** Where your computer lacks them, the plugin downloads uv, a tool that installs Python, and Python 3.14 into its own data folder, which needs an internet connection once. If that fails, the plugin runs without instructions or checks and tells you so.
 
