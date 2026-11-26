@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 # A label names what the mark asks for. It is the class: nothing groups the
 # marks above this, since each one carries its own two acts.
-NEEDS_CITATION = "needs_citation"
+NEEDS_SOURCE = "needs_source"
 NEEDS_VERIFICATION = "needs_verification"
 ESCALATE_DECISION = "escalate_decision"
 ASK_USER = "ask_user"
@@ -39,16 +39,12 @@ class Mark:
     name: str
     resolve: str
     carry: str
-    # The act when a reply drops the mark and puts no source in its place.
-    # Empty for a mark that takes no source. `{verb}` names what the writer
-    # re-emits.
-    cite: str = ""
 
 
 VOCABULARY = (
     Mark(
         token="[?]",
-        label=NEEDS_CITATION,
+        label=NEEDS_SOURCE,
         name="the unsourced mark",
         resolve=(
             "Resolve each claim below now with the cheapest check that settles "
@@ -59,12 +55,6 @@ VOCABULARY = (
         carry=(
             "After the marked lines, state the evidence each claim waits on, and "
             "each route to it you tried and how it failed."
-        ),
-        cite=(
-            "Put beside each claim below the source that backs it: a path with "
-            "its line, a URL, or the command whose output shows it. Where no "
-            "source backs it, put the mark back and open your {verb} on the "
-            "line. Where the evidence contradicts it, remove the claim."
         ),
     ),
     Mark(
@@ -79,13 +69,6 @@ VOCABULARY = (
         carry=(
             "After the marked lines, say in the first person what you did about "
             "each claim and why, and name the source that would settle it."
-        ),
-        cite=(
-            "Put beside each claim below the citation it arrived with, or the "
-            "source you found: a path with its line, a URL, or the command "
-            "whose output shows it. Where no source backs it, put the mark back "
-            "and open your {verb} on the line. Where the source contradicts it, "
-            "remove the claim."
         ),
     ),
     Mark(
@@ -120,17 +103,6 @@ VOCABULARY = (
 )
 
 MARKS = tuple(mark.token for mark in VOCABULARY)
-
-# The marks a claim takes in place of its source. A decision mark asks a
-# question rather than standing in for a source, so it never counts here.
-SOURCE_MARKS = tuple(
-    mark.token for mark in VOCABULARY if mark.label in {NEEDS_CITATION, NEEDS_VERIFICATION}
-)
-
-# The mark a claim takes where no source backs it.
-UNSOURCED_MARK = next(mark.token for mark in VOCABULARY if mark.label == NEEDS_CITATION)
-
-MARK_CITE = {mark.token: mark.cite for mark in VOCABULARY if mark.cite}
 
 MARK_NAMES = {mark.token: mark.name for mark in VOCABULARY}
 

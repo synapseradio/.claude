@@ -316,43 +316,6 @@ def marked_lines(blocks) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     )
 
 
-def prose_lines(text) -> list[str]:
-    """The lines of `text` that can hold a claim: not fenced, not block-quoted, not blank."""
-    lines = text.splitlines()
-    fenced = fenced_line_numbers(lines)
-    return [
-        claim_text(line)
-        for number, line in enumerate(lines)
-        if number not in fenced and not BLOCKQUOTE.match(line) and line.strip()
-    ]
-
-
-def turn_drafts(entries) -> list[str]:
-    """The assistant text blocks of the turn, and each SubagentHandback report, in order.
-
-    A report a handback denied reaches the transcript as the `message` of
-    its tool call, so it counts as the draft the next call answers.
-    """
-    drafts = []
-    for entry in entries:
-        if entry.get("type") != "assistant":
-            continue
-        message = entry.get("message", {})
-        drafts.extend(text_blocks(message))
-        content = message.get("content")
-        for block in content if isinstance(content, list) else []:
-            if not isinstance(block, dict) or block.get("name") != "SubagentHandback":
-                continue
-            report = (
-                block.get("input", {}).get("message")
-                if isinstance(block.get("input"), dict)
-                else None
-            )
-            if isinstance(report, str):
-                drafts.append(report)
-    return drafts
-
-
 def batch_transcript(payload) -> str:
     """The transcript holding text the agent this batch belongs to wrote.
 

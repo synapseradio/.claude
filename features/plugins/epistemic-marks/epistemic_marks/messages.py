@@ -5,10 +5,9 @@ cannot know, so no generated line names a tool. Each line phrases the act to
 perform rather than the call to make.
 """
 
-from dataclasses import dataclass
 from enum import StrEnum
 
-from .marks import MARK_CARRY, MARK_CITE, MARK_RESOLVE, RELAY_MARKS, UNSOURCED_MARK
+from .marks import MARK_CARRY, MARK_RESOLVE, RELAY_MARKS
 
 # A group heading the marks cannot carry, since only the hook knows this pass
 # is a delegate's and that these lines reach no further from here.
@@ -48,30 +47,6 @@ MENTION_HEADING = (
     "Naming a mark in code or beside its name rather than claiming under it, so left unchecked:"
 )
 
-DENIED_ROUTE_HEADING = (
-    "A fetch for a source was denied, and a mark followed with no other route tried:"
-)
-DENIED_ROUTE_ACT = (
-    "Reach the source behind the fetch below by every other route in reach "
-    "now, and put that source in place of the mark."
-)
-
-UNMARKED_HEADING = "Each line below lost its mark with no source put in its place."
-
-DEAD_HEADING = "These citations point at no source."
-DEAD_ACT = (
-    "Open the source each claim rests on and correct its citation to the path "
-    "and line, or the URL, that holds it. Write a path a reader can open: from "
-    "the repository root or in full. Where the token names no source, such as "
-    "an example or a host and port, move it into a fenced code block. Where no "
-    "source backs the claim, end its clause with the mark for an unsourced "
-    "claim, " + UNSOURCED_MARK + "."
-)
-
-# The head of a handback report let through with citations still dead, which
-# the report's reader sees in place of the finding the writer could not clear.
-REPORT_FLAG_HEADING = "This report left citations that point at no source:"
-
 # The act for a mention, which no mark record can carry: a mention is exempt
 # by its form, and only the writer knows whether the line also claims.
 MENTION_ACT = "Check each line below now. Where it states a claim of its own, resolve that claim."
@@ -101,57 +76,6 @@ def _mention_part(mentions) -> str:
     return f"{MENTION_HEADING}\n{MENTION_ACT}\n\n" + _listing(mentions)
 
 
-def _denied_route_part(routes) -> str:
-    return f"{DENIED_ROUTE_HEADING}\n{DENIED_ROUTE_ACT}\n" + "\n".join(
-        f"- {route}" for route in routes
-    )
-
-
-class DeadReason(StrEnum):
-    NO_FILE = "no file at that path"
-    NOT_A_FILE = "that path is not a file"
-    SHORT = "the file"
-    BAD_RANGE = "the line range is not valid"
-    PAGE_MISSING = "the page"
-    UNREACHABLE = "the page cannot be reached"
-
-
-@dataclass(frozen=True)
-class DeadCitation:
-    """A citation that names no source, and what the check found."""
-
-    token: str
-    reason: DeadReason
-    detail: str  # a phrase that follows the reason, such as "holds 120 lines" or "answers 404"
-
-
-def _dead_item(dead) -> str:
-    found = f"{dead.reason.value} {dead.detail}".rstrip()
-    return f"- `{dead.token}`: {found}"
-
-
-def _unmarked_part(unmarked, verb) -> str:
-    return f"{UNMARKED_HEADING}\n\n" + "\n\n".join(
-        f"{mark}\n{MARK_CITE[mark].format(verb=verb)}\n" + "\n".join(f"- {line}" for line in lines)
-        for mark, lines in unmarked.items()
-    )
-
-
-def _dead_part(dead) -> str:
-    return f"{DEAD_HEADING}\n{DEAD_ACT}\n" + "\n".join(_dead_item(item) for item in dead)
-
-
-def build_report_flag(dead, unmarked) -> str:
-    """The lines that lead a handback report let through with citation findings standing.
-
-    The reader of the report never saw the block messages, so this lists the
-    findings alone, without an act for the writer.
-    """
-    items = [_dead_item(item) for item in dead]
-    items += [f"- {line}" for lines in unmarked.values() for line in lines]
-    return f"{REPORT_FLAG_HEADING}\n" + "\n".join(items)
-
-
 class Mode(StrEnum):
     """What a pass does with its findings: block on them, carry them past the cap, or report them."""
 
@@ -167,9 +91,6 @@ def build_findings(
     delegate=False,
     standing=None,
     mentions=None,
-    routes=None,
-    unmarked=None,
-    dead=None,
 ) -> str:
     """The message a Stop pass returns for what it found.
 
@@ -190,23 +111,10 @@ def build_findings(
     which a later pass found still marked and not yet opened on, keyed by
     mark. `mentions` holds the lines naming a mark rather than claiming
     under it, which ride in the message so the model reads them with it.
-    `routes` holds each fetch a permission check denied where a mark followed
-    with no other route tried, and leads the message, since the mark it sits
-    over waits on that route. `unmarked` holds the reply lines that answer a
-    line a block sent back for its source mark and carry neither that mark
-    nor a source, keyed by the mark the sent line carried. `dead` holds each
-    citation that points at no source. Both sit beside the marks they concern
-    and ride only in a block or a capped notice.
     """
     verb = "report" if delegate else "reply"
     resolving = lines_by_mark and mode is not Mode.NOTICE
     parts = [_sections(lines_by_mark, MARK_RESOLVE)] if resolving else []
-    if unmarked and mode is not Mode.NOTICE:
-        parts.append(_unmarked_part(unmarked, verb))
-    if dead and mode is not Mode.NOTICE:
-        parts.append(_dead_part(dead))
-    if routes:
-        parts.insert(0, _denied_route_part(routes))
     if standing:
         parts.append(STANDING_HEADING.format(verb=verb) + "\n\n" + _sections(standing, MARK_CARRY))
     if carried:

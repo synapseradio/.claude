@@ -43,7 +43,7 @@
 					{
 						"type": "command",
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/with-python.sh\" \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-marks.py\" --handback",
-						"timeout": 30,
+						"timeout": 10,
 						"statusMessage": "Scanning handback report for unverified marks"
 					}
 				]
@@ -55,7 +55,7 @@
 					{
 						"type": "command",
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/with-python.sh\" \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-marks.py\"",
-						"timeout": 30,
+						"timeout": 10,
 						"statusMessage": "Scanning reply for unverified marks"
 					}
 				]
@@ -67,7 +67,7 @@
 					{
 						"type": "command",
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/with-python.sh\" \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-marks.py\" --delegate",
-						"timeout": 30,
+						"timeout": 10,
 						"statusMessage": "Scanning delegate report for unverified marks"
 					}
 				]

@@ -13,7 +13,6 @@ It suits anyone who acts on what Claude tells them: a diagnosis, an answer from 
 - **Open questions up front.** Whatever Claude could not settle sits at the top of the reply, ahead of everything else.
 - **Your decisions stay yours.** A choice only you can make comes to you as a question.
 - **Helpers held to the same standard.** Claude can hand part of a task to a helper agent, a second Claude it starts. Each helper gets the same instructions, and its report is checked before it comes back, whether the helper ends with a closing message or hands the report back through Claude Code's handback tool.
-- **Another route before giving up.** Where a permission check stops Claude from opening a web page, Claude tries another way to reach it before marking the statement. Where you refuse a tool yourself, Claude asks you before trying another way.
 
 ## What a reply looks like
 
@@ -43,9 +42,7 @@ The checks run on your computer, read the session's conversation there, and call
 
 - **Checking takes extra time.** A reply can go back up to two times in a turn, and each rewrite is one more response from Claude. After the second, the plugin shows its findings to you and to Claude without sending the reply back.
 - **A mark in code formatting is no claim.** When Claude writes a mark between backticks to talk about it, the reply is not sent back. The line is listed in a notice to you and to Claude instead.
-- **Sources are checked for existing.** A file and line Claude cites must exist on your computer, and a bare line such as `:17` counts as a line of the file the reply named last before it, by its directory or with a line. A web page it cites must answer; a reply with a citation that points at nothing goes back to Claude. A page that cannot be reached counts as missing, and a page behind a login or bot wall (401, 403, 407, 429, 451) passes. The plugin does not check that a source says what Claude claims.
-- **The check reads marks, plus those sources.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up.
-- **Cited web pages are requested from your computer.** Only addresses on the public internet are requested, with no cookies or credentials.
+- **The check reads marks only.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up.
 - **First use downloads Python.** Where your computer lacks them, the plugin downloads uv, a tool that installs Python, and Python 3.14 into its own data folder, which needs an internet connection once. If that fails, the plugin runs without instructions or checks and tells you so.
 
 ## Install
@@ -75,6 +72,6 @@ Then reload, as after installing. `claude plugin enable epistemic-marks@claude-r
 
 ## More detail
 
-- [DESIGN.md](DESIGN.md): how each check works, why it works that way, and its measured limits.
+- [DESIGN.md](DESIGN.md): how the checks work and why.
 - [CONFIGURATION.md](CONFIGURATION.md): where the plugin keeps its record, and the setting that moves it.
 - [rule-text/epistemic-marks.md](rule-text/epistemic-marks.md): the instructions Claude receives, word for word.

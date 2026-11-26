@@ -35,20 +35,3 @@ def deny(reason) -> dict:
         },
         "systemMessage": reason,
     }
-
-
-def allow_with_input(updated_input, text) -> dict:
-    """A PreToolUse `allow` that replaces the tool's input and hands `text` to the model as context.
-
-    `updatedInput` replaces the whole input object, so it carries every
-    field the call held, per https://code.claude.com/docs/en/hooks
-    """
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "allow",
-            "updatedInput": updated_input,
-            "additionalContext": text,
-        },
-        "systemMessage": text,
-    }
