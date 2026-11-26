@@ -23,3 +23,15 @@ def context(event, text) -> dict:
 def model_only_context(event, text) -> dict:
     """Output handing `text` to the model as `additionalContext`, hidden from the user."""
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
+
+
+def deny(reason) -> dict:
+    """A PreToolUse denial whose `reason` the model reads, per https://code.claude.com/docs/en/hooks."""
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        },
+        "systemMessage": reason,
+    }

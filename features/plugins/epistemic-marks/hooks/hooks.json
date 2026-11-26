@@ -36,6 +36,18 @@
 				]
 			}
 		],
+		"PreToolUse": [
+			{
+				"matcher": "SubagentHandback",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/with-python.sh\" \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-marks.py\" --handback",
+						"statusMessage": "Scanning handback report for unverified marks"
+					}
+				]
+			}
+		],
 		"Stop": [
 			{
 				"hooks": [

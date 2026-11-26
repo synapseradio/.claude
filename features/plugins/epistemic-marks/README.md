@@ -12,7 +12,7 @@ It suits anyone who acts on what Claude tells them: a diagnosis, an answer from 
 - **Guesses in plain sight.** A statement Claude has not confirmed carries a mark, so you can tell a guess from a finding.
 - **Open questions up front.** Whatever Claude could not settle sits at the top of the reply, ahead of everything else.
 - **Your decisions stay yours.** A choice only you can make comes to you as a question.
-- **Helpers held to the same standard.** Claude can hand part of a task to a helper agent, a second Claude it starts. Each helper gets the same instructions, and its report is checked before it comes back.
+- **Helpers held to the same standard.** Claude can hand part of a task to a helper agent, a second Claude it starts. Each helper gets the same instructions, and its report is checked before it comes back, whether the helper ends with a closing message or hands the report back through Claude Code's handback tool.
 - **Another route before giving up.** Where a permission check stops Claude from opening a web page, Claude tries another way to reach it before marking the statement. Where you refuse a tool yourself, Claude asks you before trying another way.
 
 ## What a reply looks like
@@ -41,7 +41,7 @@ The checks run on your computer, read the session's conversation there, and call
 
 ## Good to know
 
-- **Checking takes extra time.** A reply can go back up to five times in a turn, and each rewrite is one more response from Claude. After the fifth, the plugin shows its findings to you and to Claude without sending the reply back.
+- **Checking takes extra time.** A reply can go back up to two times in a turn, and each rewrite is one more response from Claude. After the second, the plugin shows its findings to you and to Claude without sending the reply back.
 - **A mark in code formatting is no claim.** When Claude writes a mark between backticks to talk about it, the reply is not sent back. The line is listed in a notice to you and to Claude instead.
 - **The check reads marks only.** It cannot see a guess written as plain fact or in words such as "probably"; the instructions ask Claude to mark those, and no check backs that up. A source Claude names is not checked against what it says.
 - **First use downloads Python.** Where your computer lacks them, the plugin downloads uv, a tool that installs Python, and Python 3.14 into its own data folder, which needs an internet connection once. If that fails, the plugin runs without instructions or checks and tells you so.

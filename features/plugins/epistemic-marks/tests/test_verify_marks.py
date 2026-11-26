@@ -210,6 +210,42 @@ class ADelegateReportCarriesRelayedMarksUp(HookCase):
         assert result is None, "a delegate was handed a mark the orchestrator wrote"
 
 
+class AHandbackReportIsCheckedBeforeItIsDelivered(HookCase):
+    MARKED = "The endpoint has no other callers [?]."
+    CALLER = "I read the request as covering staging only [^?]."
+
+    def handback(self, message, *, key="agent-one") -> dict | None:
+        payload = {
+            "hook_event_name": "PreToolUse",
+            "tool_name": "SubagentHandback",
+            "tool_input": {"message": message},
+            "agent_id": key,
+        }
+        return self.run_pass(payload, "--handback")
+
+    def test_a_report_carrying_an_unsourced_mark_is_denied_with_that_line(self) -> None:
+        result = required(self.handback(f"Findings:\n{self.MARKED}"))
+        specific = result["hookSpecificOutput"]
+        assert specific["permissionDecision"] == "deny"
+        assert self.MARKED in specific["permissionDecisionReason"]
+
+    def test_after_two_blocks_in_the_turn_the_report_is_allowed(self) -> None:
+        buried = f"Here is what I found.\n{self.MARKED}"
+        for attempt in range(2):
+            denied = required(self.handback(buried))
+            assert denied["hookSpecificOutput"]["permissionDecision"] == "deny", attempt
+        result = required(self.handback(buried))
+        specific = result["hookSpecificOutput"]
+        assert "permissionDecision" not in specific, "a third denial strands the subagent"
+        assert self.MARKED in specific["additionalContext"]
+
+    def test_a_report_whose_only_marks_relay_is_allowed_and_lists_them(self) -> None:
+        result = required(self.handback(self.CALLER))
+        specific = result["hookSpecificOutput"]
+        assert "permissionDecision" not in specific
+        assert self.CALLER in specific["additionalContext"]
+
+
 class ABatchShowsEachMarkedLineOnceAndNeverBlocks(HookCase):
     def batch(self, transcript, session_id="session-one", **extra) -> dict | None:
         payload = {

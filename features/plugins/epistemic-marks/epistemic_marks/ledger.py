@@ -74,11 +74,13 @@ def _read_json(path) -> object:
         return None
 
 
-def _write_json(path, value) -> None:
+def _write_json(path, value) -> bool:
+    """Store `value` at `path`, reporting whether it was written."""
     try:
         path.write_text(json.dumps(value))
     except OSError:
-        return
+        return False
+    return True
 
 
 def unrecorded(groups, seen) -> dict[str, list[str]]:
@@ -112,8 +114,9 @@ def read_turn(path) -> tuple[list, int]:
     )
 
 
-def write_turn(path, sent, blocks) -> None:
-    _write_json(path, {"sent": sent, "blocks": blocks})
+def write_turn(path, sent, blocks) -> bool:
+    """Store a turn's record, reporting whether it was written."""
+    return _write_json(path, {"sent": sent, "blocks": blocks})
 
 
 def forget_turn(path) -> None:

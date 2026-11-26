@@ -147,7 +147,8 @@ mark, that a sentence resting on a marked claim takes the mark, and that a
 step resting on a marked claim waits for the check.
 
 **The hooks hold what a token makes visible.** The Stop and SubagentStop
-passes block on a mark, and the PostToolBatch pass hands a mark back
+passes block on a mark, a PreToolUse pass on `SubagentHandback` denies a
+subagent's handed-back report that carries one, and the PostToolBatch pass hands a mark back
 mid-turn with its act. Inside a delegate (the payload carries an `agent_id`)
 that pass gives a relaying mark its carry act, as SubagentStop does, since a
 delegate reaches its caller only through its report. No pass reads a
@@ -183,9 +184,9 @@ that or resolves the mark. The only other end is the harness's own: after
 eight consecutive continuations it overrides the next block and ends the turn
 (<https://code.claude.com/docs/en/hooks>). No hook output prevents that
 override, so a block cannot be the only way a finding reaches the model.
-`BLOCK_CAP = 5` in `hooks/verify-marks.py` is the most blocks one turn draws,
-well short of the override. Once a turn holds that many, a Stop or
-SubagentStop pass that would block returns the same findings as
+`BLOCK_CAP = 2` in `hooks/verify-marks.py` is the most blocks one turn draws,
+well short of the override. Once a turn holds that many, a Stop,
+SubagentStop or handback pass that would block returns the same findings as
 `additionalContext`, with a `systemMessage` mirror, and never blocks again
 that turn. Where no state directory can be written, no count survives a pass,
 so the cap is one block: the first pass blocks, and any pass the harness
@@ -198,6 +199,33 @@ it a claim. A double-quoted run is followed across the
 wrapped lines of one paragraph, up to 600 characters and never past a blank
 line; a single quote pairs within its line, because it also writes an
 apostrophe.
+
+## What a handback pass checks
+
+From Claude Code v2.1.271, a subagent in auto mode delivers its report
+through a `SubagentHandback` tool call, and the report is the call's
+`tool_input.message`. `last_assistant_message` at SubagentStop then holds
+only the subagent's closing text
+(<https://code.claude.com/docs/en/hooks>). `hooks/hooks.json` matches
+`verify-marks.py --handback` as a PreToolUse hook on `SubagentHandback`, and
+the pass runs the delegate check of the SubagentStop pass on that message
+alone, with the same record and the same cap.
+
+- A finding that blocks at SubagentStop is a `permissionDecision: "deny"`
+  here, with the SubagentStop block's message as the reason. Claude Code
+  tells the subagent its report was not delivered and to call the tool
+  again, up to three times, after which the subagent ends with no report.
+- A relaying mark does not deny. Its line travels as `additionalContext`
+  on the PreToolUse output, as it does at SubagentStop.
+- A deny counts as a block in the turn's record, keyed by the subagent's
+  `agent_id`. At the cap the pass allows the handback and carries the
+  findings as context, so a report is delivered on the third call at the
+  latest. The cap of two keeps every report inside the limit of three.
+- Without a state directory that can be written, a handback pass cannot count
+  its denials, so it never denies. It allows the report and carries the
+  findings as context.
+- The pass reads the transcript for nothing, and it checks no denied fetch,
+  since the report is the whole text it judges.
 
 ## Why citations are not checked here
 

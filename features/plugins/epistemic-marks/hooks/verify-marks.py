@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""The verification pass for epistemic marks, run from three hook events.
+"""The verification pass for epistemic marks, run from four hook events.
 
 Bare from Stop, blocking on a pass that finds a line still owed an act, up to
 BLOCK_CAP blocks in a turn.
 With --delegate from SubagentStop, where a relaying mark is left standing for
 the delegate's own report to carry, since nothing this hook returns reaches
-the caller. With --batch from PostToolBatch, which never blocks and reports a
-line once per session.
+the caller. With --handback from PreToolUse on SubagentHandback, which reads
+the report a subagent in auto mode delivers through that tool and denies it
+in place of a SubagentStop block. With --batch from PostToolBatch, which
+never blocks and reports a line once per session.
 
 Every pass reads for marks alone, and stays silent only about lines the model
 was already sent.
 
-Once a turn holds BLOCK_CAP blocks, a Stop or SubagentStop pass that would
-block returns the same findings as `additionalContext` and never blocks again
-that turn, which keeps the hook under the harness's override after eight
-consecutive continuations. Without a writable state directory the cap is one
-block: the first pass blocks, and any pass the harness reports as continued
-carries its findings as context.
+Once a turn holds BLOCK_CAP blocks, a Stop, SubagentStop or handback pass
+that would block returns the same findings as `additionalContext` and never
+blocks again that turn, which keeps the hook under the harness's override
+after eight consecutive continuations. Without a writable state directory
+the cap is one block: the first pass blocks, and any pass the harness reports
+as continued carries its findings as context. A handback pass cannot tell a
+retry from a first call without that record, so it never denies there.
 """
 
 import json
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -42,7 +46,7 @@ from epistemic_marks.ledger import (
 )
 from epistemic_marks.marks import RELAY_MARKS
 from epistemic_marks.messages import Mode, build_context, build_findings
-from epistemic_marks.output import block, context
+from epistemic_marks.output import block, context, deny
 from epistemic_marks.routes import denied_routes
 from epistemic_marks.scan import (
     batch_transcript,
@@ -56,7 +60,11 @@ from epistemic_marks.scan import (
 # The most blocks one turn draws from this hook. The harness overrides the
 # next block after eight consecutive continuations, per
 # https://code.claude.com/docs/en/hooks, so the hook stops blocking well short.
-BLOCK_CAP = 5
+# A handback denial counts as a block, and Claude Code ends a subagent whose
+# report is denied a fourth time with no report delivered, per
+# https://code.claude.com/docs/en/hooks, so the cap also keeps every report
+# within that limit.
+BLOCK_CAP = 2
 
 # Without a state directory no count survives a pass. The first pass blocks,
 # and a pass arriving with stop_hook_active set counts as following that block.
@@ -94,6 +102,125 @@ def opens_on(reply, standing_lines, marked) -> bool:
     return not wanted
 
 
+@dataclass(frozen=True)
+class Turn:
+    """What a turn's record holds when a pass opens it."""
+
+    directory: Path
+    path: Path
+    recordable: bool
+    again: bool
+    sent: frozenset[str]
+    issued: int
+    cap: int
+
+    @property
+    def capped(self) -> bool:
+        return self.issued >= self.cap
+
+
+@dataclass(frozen=True)
+class Findings:
+    """What a pass owes the model, split by the act each part asks."""
+
+    fresh: dict[str, list[str]]
+    mentions: dict[str, list[str]]
+    relay: dict[str, list[str]]
+    standing: dict[str, list[str]]
+    routes: list[str]
+
+    @property
+    def owed(self) -> bool:
+        return bool(self.fresh or self.standing or self.routes)
+
+    @property
+    def newly(self) -> list[str]:
+        return flat(self.fresh, self.mentions, self.relay)
+
+
+def open_turn(payload, again) -> Turn:
+    """Read the turn's record, which holds every line a pass sent the model and the blocks drawn.
+
+    The record starts a turn over at its first pass, which the harness
+    marks by leaving stop_hook_active unset: that field is set only while
+    it is "already continuing as a result of a stop hook", per
+    https://code.claude.com/docs/en/hooks. It says some hook continued the
+    turn, not that this one sent the model every line, so a line first
+    written after a block, or in a turn another plugin's Stop hook
+    continued, still goes out. Where no record can be kept, no line counts
+    as sent, so every pass sends every line, and UNRECORDED_CAP sets the
+    block count. A first pass has no record to read and draws no block yet,
+    so only a later pass asks whether the directory can be written.
+
+    `again` is None for a pass the harness gives no such field, a handback:
+    the pass is a later one where a record of the turn exists, and where
+    none can be kept it counts as one past the cap.
+    """
+    directory = state_dir()
+    path = state_path(directory, f"{state_key(payload)}-stop-sent")
+    recordable = False
+    recorded, issued, cap = [], 0, BLOCK_CAP
+    if again is not False:
+        recordable = prepare(directory)
+        if recordable:
+            recorded, issued = read_turn(path)
+        else:
+            issued, cap = 1, UNRECORDED_CAP
+    if again is None:
+        again = bool(recorded or issued) or not recordable
+    return Turn(directory, path, recordable, again, frozenset(recorded), issued, cap)
+
+
+def assess(turn, reply, lines_by_mark, mentions, carried, routes) -> Findings:
+    """What `reply` still owes after the lines the turn already sent."""
+    fresh = unrecorded(lines_by_mark, turn.sent)
+    # A marked line already sent back for its check may stand, since the
+    # check it waits on can be out of reach, but only at the head of the
+    # reply, where the rule text tells the writer to put it. So the loop ends
+    # when the reply does what the block asked; the harness's own end is its
+    # override after eight consecutive continuations, per
+    # https://code.claude.com/docs/en/hooks
+    standing = {}
+    if turn.again:
+        listed = {
+            mark: kept
+            for mark, lines in lines_by_mark.items()
+            if (kept := [line for line in lines if line not in fresh.get(mark, [])])
+        }
+        marked = set(flat(lines_by_mark, carried))
+        if not opens_on(reply, flat(listed), marked):
+            standing = listed
+    return Findings(
+        fresh,
+        unrecorded(mentions, turn.sent),
+        unrecorded(carried, turn.sent),
+        standing,
+        routes,
+    )
+
+
+def record(turn, found) -> bool:
+    """Write the turn's record after a pass, reporting whether it holds the pass's blocks."""
+    if found.newly or found.owed:
+        if turn.recordable or prepare(turn.directory):
+            return write_turn(
+                turn.path,
+                sorted(turn.sent | {fingerprint(line) for line in found.newly}),
+                turn.issued + int(found.owed and not turn.capped),
+            )
+        return False
+    if not turn.again:
+        forget_turn(turn.path)
+    return True
+
+
+def split_relay(lines_by_mark, delegate) -> dict[str, list[str]]:
+    """The marks a delegate carries upward, taken out of `lines_by_mark`, as a second group."""
+    if not delegate:
+        return {}
+    return {token: lines_by_mark.pop(token) for token in RELAY_MARKS if token in lines_by_mark}
+
+
 def run_stop(payload, delegate) -> None:
     # The harness flushes the turn's assistant entries after Stop hooks run,
     # so last_assistant_message carries the final reply and the transcript
@@ -122,81 +249,66 @@ def run_stop(payload, delegate) -> None:
     # is the one act that ends it, and the turn's block cap bounds the rest.
     routes = denied_routes(entries, reply, drafts=not again)
     lines_by_mark, mentions = marked_lines(texts)
-    carried = (
-        {token: lines_by_mark.pop(token) for token in RELAY_MARKS if token in lines_by_mark}
-        if delegate
-        else {}
-    )
+    carried = split_relay(lines_by_mark, delegate)
 
-    # The record holds every line a pass sent the model since the turn's
-    # first pass, which starts it over: the harness sets stop_hook_active
-    # only while it is "already continuing as a result of a stop hook", per
-    # https://code.claude.com/docs/en/hooks. stop_hook_active says some hook
-    # continued the turn, not that this one sent the model every line, so a
-    # line first written after a block, or in a turn another plugin's Stop
-    # hook continued, still goes out. The record also counts the blocks the
-    # turn has drawn. Where no record can be kept, no line counts as sent, so
-    # every pass sends every line, and UNRECORDED_CAP sets the block count.
-    # A first pass has no record to read and draws no block yet, so only a
-    # later pass asks whether the directory can be written.
-    directory = state_dir()
-    path = state_path(directory, f"{state_key(payload)}-stop-sent")
-    recordable = False
-    recorded, issued, cap = [], 0, BLOCK_CAP
-    if again:
-        recordable = prepare(directory)
-        if recordable:
-            recorded, issued = read_turn(path)
-        else:
-            issued, cap = 1, UNRECORDED_CAP
-    sent = set(recorded)
-    capped = issued >= cap
-
-    fresh = unrecorded(lines_by_mark, sent)
-    new_mentions = unrecorded(mentions, sent)
-    new_relay = unrecorded(carried, sent)
-    # A marked line already sent back for its check may stand, since the
-    # check it waits on can be out of reach, but only at the head of the
-    # reply, where the rule text tells the writer to put it. So the loop ends
-    # when the reply does what the block asked; the harness's own end is its
-    # override after eight consecutive continuations, per
-    # https://code.claude.com/docs/en/hooks
-    standing = {}
-    if again:
-        listed = {
-            mark: kept
-            for mark, lines in lines_by_mark.items()
-            if (kept := [line for line in lines if line not in fresh.get(mark, [])])
-        }
-        marked = set(flat(lines_by_mark, carried))
-        if not opens_on(reply, flat(listed), marked):
-            standing = listed
-
-    owed = bool(fresh or standing or routes)
-    newly = flat(fresh, new_mentions, new_relay)
-    if newly or owed:
-        if recordable or prepare(directory):
-            write_turn(
-                path,
-                sorted(sent | {fingerprint(line) for line in newly}),
-                issued + int(owed and not capped),
-            )
-    elif not again:
-        forget_turn(path)
+    turn = open_turn(payload, again)
+    found = assess(turn, reply, lines_by_mark, mentions, carried, routes)
+    record(turn, found)
 
     event = "SubagentStop" if delegate else "Stop"
-    if owed:
-        mode = Mode.CAPPED if capped else Mode.BLOCK
-        message = build_findings(mode, fresh, new_relay, delegate, standing, new_mentions, routes)
-        emit(context(event, message) if capped else block(message))
+    if found.owed:
+        mode = Mode.CAPPED if turn.capped else Mode.BLOCK
+        message = build_findings(
+            mode, found.fresh, found.relay, delegate, found.standing, found.mentions, found.routes
+        )
+        emit(context(event, message) if turn.capped else block(message))
     # A mention claims nothing and a relayed line is the caller's to settle,
     # so neither blocks. additionalContext still hands each one to the model
     # and continues it, the one way a Stop or SubagentStop hook has to do
     # that without a block, per https://code.claude.com/docs/en/hooks. The
     # record keeps a line it carried from going out twice.
-    if new_mentions or new_relay:
-        notice = build_findings(Mode.NOTICE, {}, new_relay, delegate, mentions=new_mentions)
+    if found.mentions or found.relay:
+        notice = build_findings(Mode.NOTICE, {}, found.relay, delegate, mentions=found.mentions)
         emit(context(event, notice))
+    sys.exit(0)
+
+
+def run_handback(payload) -> None:
+    """Check the report a subagent delivers through SubagentHandback, before it is delivered.
+
+    A PreToolUse hook matched on SubagentHandback receives the report as
+    `tool_input.message`, and a `deny` makes Claude Code tell the subagent
+    up to three times that its report was not delivered, after which the
+    subagent ends with no report, per
+    https://code.claude.com/docs/en/hooks. A deny therefore counts against
+    the turn's block cap like a SubagentStop block, and a pass at the cap, or
+    one that cannot record its denial, allows the handback with its findings
+    as context, so a report is delivered on the third try at the latest.
+    """
+    tool_input = payload.get("tool_input")
+    message = tool_input.get("message") if isinstance(tool_input, dict) else None
+    if not isinstance(message, str):
+        sys.exit(0)
+    lines_by_mark, mentions = marked_lines([message])
+    carried = split_relay(lines_by_mark, delegate=True)
+
+    turn = open_turn(payload, None)
+    found = assess(turn, message, lines_by_mark, mentions, carried, [])
+    counted = record(turn, found)
+
+    event = "PreToolUse"
+    if found.owed:
+        denying = not turn.capped and counted
+        mode = Mode.BLOCK if denying else Mode.CAPPED
+        text = build_findings(mode, found.fresh, found.relay, True, found.standing, found.mentions)
+        emit(deny(text) if denying else context(event, text))
+    if found.mentions or found.relay:
+        emit(
+            context(
+                event,
+                build_findings(Mode.NOTICE, {}, found.relay, True, mentions=found.mentions),
+            )
+        )
     sys.exit(0)
 
 
@@ -232,6 +344,8 @@ def main() -> None:
     args = sys.argv[1:]
     if "--batch" in args:
         run_batch(payload)
+    if "--handback" in args:
+        run_handback(payload)
     run_stop(payload, delegate="--delegate" in args)
 
 
