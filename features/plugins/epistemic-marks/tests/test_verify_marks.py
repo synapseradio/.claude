@@ -24,6 +24,8 @@ from support import (
     user_text,
 )
 
+from epistemic_marks.marks import MARK_CARRY, MARK_RESOLVE
+
 TOKENS = ("[?]", "[.?]", "[^?]", "[!?]")
 
 
@@ -265,3 +267,25 @@ class ABatchShowsEachMarkedLineOnceAndNeverBlocks(HookCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_a_delegate_is_told_to_carry_the_callers_mark_where_the_main_thread_is_told_to_ask(
+        self,
+    ) -> None:
+        caller = "I read the request as covering staging only [^?]."
+        settle = "The KV-cache holds every shard [?]."
+        subagents = self.root / "session" / "subagents"
+        subagents.mkdir(parents=True)
+        (subagents / "agent-two.jsonl").write_text(
+            "\n".join([user_text("do the KV-cache task"), assistant_text(f"{caller}\n{settle}")])
+            + "\n"
+        )
+        session = self.transcript(user_text("do the thing"), assistant_text(caller))
+
+        delegate = self.context_of(self.batch(session, agent_id="two"))
+        assert MARK_CARRY["[^?]"] in delegate, "a delegate cannot ask its caller mid-turn"
+        assert MARK_RESOLVE["[^?]"] not in delegate
+        assert MARK_RESOLVE["[?]"] in delegate, "a mark the delegate can settle is still resolved"
+
+        main = self.context_of(self.batch(session, "session-two"))
+        assert MARK_RESOLVE["[^?]"] in main
+        assert MARK_CARRY["[^?]"] not in main

@@ -7,19 +7,20 @@ perform rather than the call to make.
 
 from enum import StrEnum
 
-from .marks import MARK_CARRY, MARK_RESOLVE
+from .marks import MARK_CARRY, MARK_RESOLVE, RELAY_MARKS
 
 # A group heading the marks cannot carry, since only the hook knows this pass
 # is a delegate's and that these lines reach no further from here.
-RELAY_HEADING = "Someone above you settles these. Carry each one up in your report:"
+RELAY_HEADING = "Carry each one up in your report:"
 
 # The heading a later pass blocks under when a line already sent back once
 # still stands and the reply does not open on it.
 STANDING_HEADING = (
-    "Still marked after the verification pass. Open your {verb} on these lines: "
-    "put each one ahead of every line that carries no mark, with at most a "
-    "heading or a label ending in a colon above them. Copy each line without "
-    'the leading "- " this notice adds to list it.'
+    "Still marked after the verification pass. Resolve each line below where "
+    "a route to its check remains. Open your {verb} on each line whose every "
+    "route has failed: put each one ahead of every line that carries no mark, "
+    "with at most a heading or a label ending in a colon above them. Copy each "
+    'line without the leading "- " this notice adds to list it.'
 )
 
 # The heading a pass carries its findings under once the turn's blocks are
@@ -32,30 +33,24 @@ CAPPED_HEADING = (
 
 BLOCK_LEAD = (
     "Your {verb} carries unchecked claims. Act on each group below, then "
-    "re-emit the whole {verb}.\n\n"
+    "re-emit the whole {verb}, leaving every other sentence as it was.\n\n"
 )
 
-MENTION_HEADING = "Naming a mark in code rather than claiming under it, so left unchecked:"
+MENTION_HEADING = (
+    "Naming a mark in code or beside its name rather than claiming under it, so left unchecked:"
+)
 
 DENIED_ROUTE_HEADING = (
     "A fetch for a source was denied, and a mark followed with no other route tried:"
 )
 DENIED_ROUTE_ACT = (
-    "A denial closes the route below, not the source. Reach the same source now "
-    "by another route in reach, such as another fetch tool or another command "
-    "form, and put that source in place of the mark. A local or bundled copy is "
-    "a different source, never a stand-in for this one. Where every route in "
-    "reach fails, keep the mark and name beside it each route you tried and how "
-    "it failed."
+    "Reach the source behind the fetch below by every other route in reach "
+    "now, and put that source in place of the mark."
 )
 
 # The act for a mention, which no mark record can carry: a mention is exempt
 # by its form, and only the writer knows whether the line also claims.
-MENTION_ACT = (
-    "Check each line below now. Where it states a claim of its own, resolve "
-    "that claim. Where it only names the mark, say in the same sentence what "
-    "became of the mark."
-)
+MENTION_ACT = "Check each line below now. Where it states a claim of its own, resolve that claim."
 
 
 def _listing(lines_by_mark) -> str:
@@ -147,15 +142,25 @@ def build_findings(
     return lead + "\n\n".join(parts)
 
 
-def build_context(lines_by_mark) -> str:
+def build_context(lines_by_mark, delegate=False) -> str:
     """The additionalContext the batch pass hands back mid-turn.
+
+    A delegate reaches its caller only through its report, so with `delegate`
+    set each relaying mark rides up under RELAY_HEADING with its carry act, as
+    at SubagentStop, and every other mark keeps its resolve act.
 
     Stated as a finding followed by its act, since additionalContext framed as
     an out-of-band command can read as an injection, per
     https://code.claude.com/docs/en/hooks
     """
+    carried = {
+        mark: lines for mark, lines in lines_by_mark.items() if delegate and mark in RELAY_MARKS
+    }
+    resolving = {mark: lines for mark, lines in lines_by_mark.items() if mark not in carried}
+    parts = [_sections(resolving, MARK_RESOLVE)] if resolving else []
+    if carried:
+        parts.append(f"{RELAY_HEADING}\n\n" + _sections(carried, MARK_CARRY))
     return (
         "Text written earlier in this turn carries unchecked claims. Act on each "
-        "group below before your next step, and build nothing on them until then.\n\n"
-        + _sections(lines_by_mark, MARK_RESOLVE)
+        "group below before your next step.\n\n" + "\n\n".join(parts)
     )

@@ -97,6 +97,12 @@ means; an instruction says what to do about one. A sentence stating a mark's
 meaning in both places is a defect, because the two are then free to move
 apart and only one of them reaches a reader who can act.
 
+The rule keeps what each mark means, how to sort a claim and cite it,
+holding a step until its mark resolves, trying every route before a mark is
+written, and every act on a mark that arrives in a delegate's report or a
+prompt, since no pass reads those. The messages own the act on a mark a
+check found in the agent's own text. No instruction sits in both.
+
 A record therefore carries no gloss. It carries a per-mark instruction in two
 forms: `resolve` for the case where this pass can settle the mark, `carry` for
 the case where it cannot and the mark travels in the report instead. A block
@@ -142,7 +148,9 @@ step resting on a marked claim waits for the check.
 
 **The hooks hold what a token makes visible.** The Stop and SubagentStop
 passes block on a mark, and the PostToolBatch pass hands a mark back
-mid-turn with the instruction to build nothing on it. No pass reads a
+mid-turn with its act. Inside a delegate (the payload carries an `agent_id`)
+that pass gives a relaying mark its carry act, as SubagentStop does, since a
+delegate reaches its caller only through its report. No pass reads a
 delegate's prompt. A marked claim in a prompt is how the rule asks an
 unchecked observation to travel, and an unmarked one is the rule text's: it
 reaches every delegate as it starts, and its secondhand arm names the prompt
@@ -169,8 +177,8 @@ alone makes its line a mention of that mark, listed in the notice the way a
 named mark is, and never blocks.
 
 **A mark blocks until the reply opens on it.** A mark may stand after its
-pass, because the check it waits on can be out of reach, and the rule text
-tells the writer to open the reply on it. The loop ends when the reply does
+pass, because the check it waits on can be out of reach, and the block
+message tells the writer to open the reply on it. The loop ends when the reply does
 that or resolves the mark. The only other end is the harness's own: after
 eight consecutive continuations it overrides the next block and ends the turn
 (<https://code.claude.com/docs/en/hooks>). No hook output prevents that
@@ -257,8 +265,10 @@ here beyond cost, since each restart writes a new last message, and the last
 message is the report the caller receives.
 
 What a later pass blocks on follows from the same record. A mark already sent
-back for its check may stand, if the reply opens on it, as the rule text
-tells the writer to do.
+back for its check may stand, if the reply opens on it, as the block
+message asks. The check wants every line still marked ahead of every line
+that carries no mark, so the carry acts put the question's options after the
+marked lines.
 
 A second pass also reads only the reply rewritten after the block. The rest
 of the turn still holds the draft the block asked to rewrite, and a line only
@@ -369,8 +379,8 @@ are otherwise free. Running the tests after a change to either side keeps the
 two in step.
 
 A new mark takes a label, two instructions, and a place inside or outside
-`RELAYING`. `RELAYING` is the set a delegate's Stop pass leaves standing for
-the report rather than blocking on; a label nobody placed reads as
+`RELAYING`. `RELAYING` is the set a delegate's Stop and PostToolBatch passes leave
+standing for the report rather than resolving in place; a label nobody placed reads as
 non-relaying by default and strands a delegate on a question only someone
 above it can answer. The caller's mark and the standing question are two
 tokens because a caller receiving one token for both "my caller can settle

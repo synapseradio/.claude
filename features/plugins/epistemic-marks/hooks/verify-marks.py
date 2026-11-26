@@ -220,7 +220,7 @@ def run_batch(payload) -> None:
             seen.add(fp)
             reported.append(fp)
     write_reported(path, reported)
-    emit(context("PostToolBatch", build_context(fresh)))
+    emit(context("PostToolBatch", build_context(fresh, delegate=bool(payload.get("agent_id")))))
 
 
 def main() -> None:

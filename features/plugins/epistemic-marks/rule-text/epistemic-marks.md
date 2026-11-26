@@ -72,7 +72,7 @@ Sorted: The editor builds these files without that config [?]. That drops the No
 </example>
 
 Hold every step that rests on a [?] or [.?] claim until you resolve the mark, a delegated task or a recommendation included.
-Where every route to a check has failed, stop that line of work and open your reply or report on the marked claim, naming each route you tried and how it failed.
+Where every route to a check has failed, stop that line of work.
 
 ### Citing and relaying
 
@@ -88,22 +88,13 @@ In a report that returns work rather than findings, ask citations only for the f
 
 ### Resolving a mark
 
-Resolve a [?] or [.?] with the cheapest check that settles it, reading the source for a claim about local code and searching the live web for an external fact.
-Replace the mark in place with a citation from the highest source rung reached.
-Keep the wording the evidence backs, narrow what it narrows, and remove what it contradicts.
-Leave every other sentence as it was.
-
 decision mark
   | a [^?] arrives from a delegate and you hold the answer = answer it in place
   | a [!?] arrives from a delegate = put it through AskUserQuestion, and keep it out of any answer of your own
-  | the mark is [^?] or [!?] and you reach the user = put the question through AskUserQuestion, and let the answer replace the mark
-
-Where the answer stays missing, leave the mark and its line standing.
-Open your report on its unanswered element with the question and the options you would have offered -> what got done -> what remains undone with the answer each part needs.
 
 Hold every [.?] on a claim that reached you as yours to resolve, whoever wrote the mark.
 Resolve it before relaying it or choosing to use or drop it, unless the user told you to leave it.
-Say in the first person what you did about every [.?] you leave standing or drop and why, as in "I didn't check these, because none of them reach the page".
+Say in the first person what you did about every [.?] you drop and why, as in "I didn't check these, because none of them reach the page".
 Describe every unchecked claim in words naming its owner, in place of ownerless words such as "nobody checked".
 
 Where a sentence is about a mark rather than a claim under one, write the mark's name such as "the unsourced mark" with the token left out.

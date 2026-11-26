@@ -1,8 +1,8 @@
 """The epistemic-mark vocabulary these hooks enforce.
 
 Every other module reads the vocabulary from here and writes no mark token as
-a literal. tests/test_marks_vocabulary.py compares it against the rule text
-that teaches it.
+a literal. tests/test_delivery.py compares it against the rule text that
+teaches it.
 
 A mark's meaning lives in that rule text and nowhere here. What lives here is
 what to do about a mark, which is the plugin's half of the pair.
@@ -18,9 +18,8 @@ ESCALATE_DECISION = "escalate_decision"
 ASK_USER = "ask_user"
 
 # The labels whose answer sits outside the agent that wrote the mark, so a
-# delegate's Stop pass leaves them for the report rather than blocking on
-# them. A label placed in neither this set nor outside it strands a delegate,
-# and tests/test_marks_vocabulary.py fails on one.
+# delegate's Stop and PostToolBatch passes leave them for the report rather
+# than resolving them in place.
 RELAYING = frozenset({ESCALATE_DECISION, ASK_USER})
 
 
@@ -48,14 +47,14 @@ VOCABULARY = (
         label=NEEDS_CITATION,
         name="the unsourced mark",
         resolve=(
-            "Gather the evidence for each claim below now: read the code it "
-            "describes or fetch the page it rests on. Replace the mark in place "
-            "with that source, a path with its line or a URL. Narrow a claim the "
+            "Resolve each claim below now with the cheapest check that settles "
+            "it: read the code it describes or fetch the page it rests on. "
+            "Replace the mark in place with that source. Narrow a claim the "
             "evidence narrows. Remove a claim the evidence contradicts."
         ),
         carry=(
-            "Keep each claim below marked. Open your report on it, stating the "
-            "evidence it waits on, and each route to it you tried and how it failed."
+            "After the marked lines, state the evidence each claim waits on, and "
+            "each route to it you tried and how it failed."
         ),
     ),
     Mark(
@@ -63,15 +62,13 @@ VOCABULARY = (
         label=NEEDS_VERIFICATION,
         name="the secondhand mark",
         resolve=(
-            "Check each relayed claim below against its own source now. Where the "
-            "claim came with a citation, write that citation in place of the mark. "
-            "Where it came without one, ask the delegate that wrote it for the "
-            "source, or find the source yourself. Narrow or remove a claim the "
-            "source does not back."
+            "Check each claim below against its own source now, and put that "
+            "source in place of the mark. Narrow or remove a claim the source "
+            "does not back."
         ),
         carry=(
-            "Keep each claim below marked. Open your report on it, naming the "
-            "source that would settle it."
+            "After the marked lines, say in the first person what you did about "
+            "each claim and why, and name the source that would settle it."
         ),
     ),
     Mark(
@@ -84,8 +81,8 @@ VOCABULARY = (
         ),
         carry=(
             "Leave each line below exactly as it stands, copying it without the "
-            'leading "- " this notice adds to list it. Open your report on the '
-            "question it carries, with the options you would have offered."
+            'leading "- " this notice adds to list it. After the marked lines, '
+            "give the options you would have offered for each."
         ),
     ),
     Mark(
@@ -98,10 +95,9 @@ VOCABULARY = (
             "never answer it yourself."
         ),
         carry=(
-            "Leave each line below exactly as it stands, since only a person "
-            'answers it. Copy it without the leading "- " this notice adds to '
-            "list it. Open your report on the question it carries, with the "
-            "context a person needs to decide it."
+            "Leave each line below exactly as it stands, copying it without the "
+            'leading "- " this notice adds to list it. After the marked lines, '
+            "give the options you would have offered for each."
         ),
     ),
 )
