@@ -153,6 +153,15 @@ report_failure_to_model() {
       "${event}" "${text}"
     print_with_system_message "${fragment}" "${text}"
     ;;
+  PreToolUse)
+    # The block decision of the other arms maps to deny on PreToolUse, which
+    # would stop a subagent's report. allow lets the call proceed, and
+    # additionalContext tells the model.
+    # https://code.claude.com/docs/en/hooks#pretooluse-decision-control
+    printf -v fragment '"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","additionalContext":"%s"}' \
+      "${text}"
+    print_with_system_message "${fragment}" "${text}"
+    ;;
   Stop | SubagentStop)
     if ! printf '%s' "${payload}" |
       grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then

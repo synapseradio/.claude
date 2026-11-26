@@ -275,7 +275,15 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
         return model_text
 
     def test_each_event_gets_the_failure_in_the_form_it_reads(self) -> None:
-        for event in ("SessionStart", "SubagentStart", "PostToolBatch", "Stop", "SubagentStop"):
+        events = (
+            "SessionStart",
+            "SubagentStart",
+            "PostToolBatch",
+            "PreToolUse",
+            "Stop",
+            "SubagentStop",
+        )
+        for event in events:
             with self.subTest(event=event):
                 result = self.run_failing(event)
                 self.assert_model_and_user_both_told(result, event)
@@ -286,6 +294,8 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
                     assert "decision" not in output
                     specific = output["hookSpecificOutput"]
                     assert specific["hookEventName"] == event
+                    if event == "PreToolUse":
+                        assert specific["permissionDecision"] == "allow"
 
     def test_a_stop_already_continued_by_the_failure_says_nothing_more(self) -> None:
         for event in ("Stop", "SubagentStop"):
