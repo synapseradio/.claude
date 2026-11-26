@@ -106,7 +106,7 @@ plugin owns it. The rule text ships beside it as prose, and
 `hooks/deliver-rule.py` delivers it, so the enforced vocabulary is readable
 and checkable from here without reaching into anything outside the plugin.
 
-`tests/test_marks_vocabulary.py` binds the sides. Both artifacts ship in this
+`tests/test_delivery.py` (`test_the_shipped_rule_text_and_the_hooks_name_the_same_four_marks`, line 58) binds the sides. Both artifacts ship in this
 directory, so the comparison needs no path from anyone and takes no setting:
 it reads `rule-text/epistemic-marks.md`, scans it for anything mark-shaped,
 and compares that set against the tuple. A disagreement is this plugin's own
@@ -153,9 +153,8 @@ included, states the act for the agent.
 One constraint governs every generated string. The output is read by an agent
 on a machine whose toolset this plugin cannot know, so no generated line names
 a tool, and every line phrases the act to perform rather than the call to
-make. `tests/test_messages.py` asserts that over the builders' output rather
-than the module source, which is what catches a name reintroduced through an
-f-string.
+make. No test guards it; a name reintroduced through an f-string would
+reach the agent unnoticed.
 
 ## Marks only
 
@@ -415,7 +414,7 @@ whole with `HOME` pointed at an empty directory.
 
 **What it sacrifices.** This plugin ships and maintains its own copy of a rule
 written in the corpus prose form. The two can drift, with only
-`tests/test_marks_vocabulary.py` watching the half that lives here — and what
+`tests/test_delivery.py:58` watching the half that lives here — and what
 it compares is the token set, not the wording.
 
 ## What this leaves to whoever changes the plugin
@@ -429,8 +428,8 @@ A new mark takes a label, two instructions, and a place inside or outside
 `RELAYING`. `RELAYING` is the set a delegate's Stop pass leaves standing for
 the report rather than blocking on; a label nobody placed reads as
 non-relaying by default and strands a delegate on a question only someone
-above it can answer. `tests/test_marks_vocabulary.py` fails on a label nobody
-declared, naming the token, and on two marks handed the same act. The
+above it can answer. No test fails on a label nobody
+declared or on two marks handed the same act. The
 vocabulary opened at three tokens and stands at four: the escalation token
 split into a caller's mark and a standing question, because one token meant
 both "my caller can settle this" and "a person must", and a caller receiving
