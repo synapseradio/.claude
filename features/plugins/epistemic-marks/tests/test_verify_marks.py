@@ -264,10 +264,6 @@ class ABatchShowsEachMarkedLineOnceAndNeverBlocks(HookCase):
         assert orchestrator in main, "a delegate's batch must not use up the main thread's lines"
         assert delegate not in main
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_a_delegate_is_told_to_carry_the_callers_mark_where_the_main_thread_is_told_to_ask(
         self,
     ) -> None:
@@ -289,3 +285,7 @@ if __name__ == "__main__":
         main = self.context_of(self.batch(session, "session-two"))
         assert MARK_RESOLVE["[^?]"] in main
         assert MARK_CARRY["[^?]"] not in main
+
+
+if __name__ == "__main__":
+    unittest.main()
