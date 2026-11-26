@@ -3,35 +3,27 @@
 # Run one of this plugin's hook scripts under Python 3.14 through uv, passing
 # stdin and stdout through untouched.
 #
-# The hook commands name this rather than an interpreter, because `python3`
-# on one machine is a current release and on another is a system Python below
-# the floor, where the hook would exit before reading its payload and the
-# session would start with no user rules and no verification, silently.
+# The hooks run through this launcher rather than `python3`, because
+# `python3` on one machine is a current release and on another is a system
+# Python below 3.14, where the hook would exit before reading its payload and
+# the session would start with no user rules and no verification, silently.
 #
-# The floor is 3.14. uv provisions that interpreter where the system Python is
-# older, and the hook scripts use only the standard library, so nothing is
-# installed beside it. `--no-project` keeps the enclosing repository's
-# pyproject from influencing which interpreter uv resolves. It never falls back
-# to a system Python.
+# uv provisions a 3.14 interpreter where the system Python is older.
+# `--no-project` keeps the enclosing repository's pyproject from influencing
+# which interpreter uv resolves, and `--python 3.14` accepts no other
+# interpreter.
 #
 # Everything the launcher installs lands in the plugin's persistent data
 # directory, ${CLAUDE_PLUGIN_DATA}, which survives plugin updates and which the
-# harness exports to hooks; nothing is written under the home directory. The
-# subdirectories bin, python and uv-cache sit beside the plugin's own
-# verify-marks state. uv is resolved in this order: the uv on PATH, then
-# ${CLAUDE_PLUGIN_DATA}/bin/uv, then an install of uv into that bin directory.
-# A downloaded Python 3.14 and uv's cache go to python and uv-cache whichever uv
-# runs. Where CLAUDE_PLUGIN_DATA is unset or empty, as outside the harness, the
-# launcher fails before it resolves or installs anything. Data directory:
-# https://code.claude.com/docs/en/hooks
+# harness exports to hooks; nothing is written under the home directory.
+# Data directory: https://code.claude.com/docs/en/hooks
 #
 # Where no uv can be had, a hook's stderr reaches the user alone, so the
 # launcher reads the event from the payload and answers in the JSON that event
-# shows the model, with exit 0, and also writes one line to stderr. An event it
-# cannot read gets the one shape every event accepts without a hookEventName,
-# the universal continue, stopReason and systemMessage fields, because
-# hookSpecificOutput requires that name. Per-event output fields:
-# https://code.claude.com/docs/en/hooks
+# shows the model, with exit 0, and also writes one line to stderr. A payload
+# whose event is unreadable or unknown gets a top-level block decision, which
+# needs no hookEventName, where hookSpecificOutput requires that name.
+# Per-event output fields: https://code.claude.com/docs/en/hooks
 
 set -uo pipefail
 
@@ -89,9 +81,9 @@ download_installer() {
 # installer, leaving shell profiles alone.
 # Globals:
 #   CLAUDE_PLUGIN_DATA
+#   FAILURE_REASON
 # Outputs:
 #   Everything the download and the installer print, on STDERR.
-#   FAILURE_REASON
 # Returns:
 #   0 where the installer ran to completion; else 1, with FAILURE_REASON set.
 #######################################
