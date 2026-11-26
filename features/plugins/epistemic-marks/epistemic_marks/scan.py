@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import re
-from dataclasses import dataclass
 from pathlib import Path
 
 from .ledger import prepare, state_dir
@@ -328,15 +327,7 @@ def prose_lines(text) -> list[str]:
     ]
 
 
-@dataclass(frozen=True)
-class Draft:
-    """A message the model wrote earlier in the turn, and where the transcript holds it."""
-
-    text: str
-    entry: str | None
-
-
-def turn_drafts(entries) -> list[Draft]:
+def turn_drafts(entries) -> list[str]:
     """The assistant text blocks of the turn, and each SubagentHandback report, in order.
 
     A report a handback denied reaches the transcript as the `message` of
@@ -347,8 +338,7 @@ def turn_drafts(entries) -> list[Draft]:
         if entry.get("type") != "assistant":
             continue
         message = entry.get("message", {})
-        identity = entry.get("uuid") if isinstance(entry.get("uuid"), str) else None
-        drafts.extend(Draft(text, identity) for text in text_blocks(message))
+        drafts.extend(text_blocks(message))
         content = message.get("content")
         for block in content if isinstance(content, list) else []:
             if not isinstance(block, dict) or block.get("name") != "SubagentHandback":
@@ -359,7 +349,7 @@ def turn_drafts(entries) -> list[Draft]:
                 else None
             )
             if isinstance(report, str):
-                drafts.append(Draft(report, identity))
+                drafts.append(report)
     return drafts
 
 

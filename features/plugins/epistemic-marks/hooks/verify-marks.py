@@ -252,7 +252,7 @@ def recover_sent(drafts, sent, own) -> dict[str, list[str]]:
     """
     recovered: dict[str, list[str]] = {}
     for draft in drafts:
-        lines, _ = marked_lines([draft.text])
+        lines, _ = marked_lines([draft])
         for mark in SOURCE_MARKS:
             for line in lines.get(mark, []):
                 kept = recovered.setdefault(mark, [])
