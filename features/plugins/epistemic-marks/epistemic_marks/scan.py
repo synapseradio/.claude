@@ -111,13 +111,6 @@ def last_turn_entries(transcript_path) -> list[dict]:
     turn boundary, not the whole file. That boundary is a byte offset
     persisted in the per-session state directory, holding one integer and
     no conversation text.
-
-    The offset only ever advances to a position this function itself found
-    by parsing a real user entry there, so resuming the scan from it and
-    resuming from byte 0 replay the identical sequence of resets on
-    everything from that point forward and land on the same accumulator.
-    Nothing before the boundary can still affect the answer: the last reset
-    at or before it already discarded it.
     """
     try:
         size = os.path.getsize(transcript_path)
