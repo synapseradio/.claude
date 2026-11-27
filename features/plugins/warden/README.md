@@ -28,7 +28,7 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 | `deny-inplace-stream-edit` | Bash | Editing a file in place with `sed -i` or `awk -i inplace` |
 | `deny-remote-data-send` | Bash | A `curl` that sends data or a file, or uses a write method such as `POST`, to a host other than your own machine, or with no URL the guard can read |
 | `deny-unpinned-fetch-and-run` | Bash | Downloading a package or image and running it in one step with no version named: `npx`, `pnpx`, `bunx`, `bx`, `npm exec`, `npm create`, `pnpm dlx`, `yarn dlx`, `bun create`, `uvx`, `uv tool run`, `pipx run`, `docker run`, and `podman run`. A version, a tag such as `@latest`, an image digest, a binary the project already holds in `node_modules`, and a run that forbids fetching (`--no`, `--no-install`, `--offline`, `--pull never`) pass; the guard warns instead of refusing where it cannot be sure (see below) |
-| `deny-sleep` | Bash | Waiting on `sleep` |
+| `deny-sleep` | Bash | A `sleep` that waits more than 60 seconds, forever, or for a time the guard cannot read (a variable, a command substitution, or no operand); a total of 60 seconds or less runs with a warning (see below) |
 | `deny-rm` | Bash | An `rm` that would remove anything git cannot restore, or that follows another step of the same command |
 | `deny-bulk-home-search` | Bash, Grep, Glob | A file search starting at the disk root, at the folder holding every home directory, or at your home directory itself |
 | `deny-eval` | Bash | Running `eval` |
@@ -43,6 +43,8 @@ A refusal tells Claude Code why the guard refused and, where one exists, a safer
 The fetch-and-run guard refuses only a bare package or image name it parses with certainty. Where it cannot be sure the run is pinned, the command runs with a warning, the agent is told what to confirm, and you see the same message. The cases are a package or image word built from a variable (`docker run $IMAGE`), a version range in place of a pin (`npx cowsay@^1.0.0`, `uvx ruff>=0.8`), a git or GitHub source with no ref (`npx user/repo`), and an option the guard does not know ahead of the package or image (`docker run --weird alpine`), which may have taken the package word for its value.
 
 A command held back for a missing version runs once it names one: `npx cowsay@1.6.0`, `uvx ruff@0.8.0`, `pipx run cowsay==6.0`, or `docker run alpine:3.20`. The refusal holds when the command comes from a skill's instructions or a skill's script, so the agent pins the version itself.
+
+The sleep guard judges each `sleep` by its own duration. A literal that totals 60 seconds or less runs with a warning that quotes the sleep and points at `run_in_background`: a number with an optional decimal part and an optional `s`, `m`, `h`, or `d` suffix (`5`, `0.5`, `30s`, `1m`), or several operands, which `sleep` sums (`sleep 30 30` waits 60 seconds; `sleep 30 31` is refused). A short sleep in a loop body warns like any other. A command with several sleeps is refused when any one is refused. Anything else is refused: more than 60 seconds (`sleep 90`, `sleep 2m`), `infinity`, a variable or command substitution (`sleep $DELAY`), no operand, or an operand the guard cannot read.
 
 ## Add your own sensitive paths
 

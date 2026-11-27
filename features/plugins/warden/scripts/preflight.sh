@@ -268,7 +268,10 @@ main() {
   check deny-unpinned-fetch-and-run.sh allow 'forbids the fetch' \
     'npx --no cowsay'
 
-  check deny-sleep.sh deny 'waits on a timer' 'sleep 5 && gh run view'
+  check deny-sleep.sh deny 'waits on a long timer' 'sleep 90 && gh run view'
+  check deny-sleep.sh deny 'waits on a timer it cannot read' "sleep \$DELAY"
+  check_warning deny-sleep.sh 'waits on a short timer' \
+    'sleep 5 && gh run view'
   check deny-sleep.sh allow 'searches for a word' 'grep -rn sleepy src/'
 
   check deny-bulk-home-search.sh deny 'searches the whole disk' \

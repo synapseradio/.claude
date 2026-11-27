@@ -19,7 +19,11 @@
 # Uses only what /bin/bash 3.2 on macOS offers, and stays quiet under
 # `set -u`.
 #
-# Globals: CW_WORD, CW_IN_WORD, CW_SEGMENT, CW_DEPTH.
+# command_words::resolve_marked lists the same lines, with one more
+# placeholder: a command substitution ends the word that holds it in a mark,
+# so a caller reading a word's value sees that part of it is unknown.
+#
+# Globals: CW_WORD, CW_IN_WORD, CW_SEGMENT, CW_DEPTH, CW_MARK_SUBST.
 # Stdout:  the program lines.
 
 # Single quotes are intentional: `$(` is matched as literal text.
@@ -27,6 +31,11 @@
 # Stand in for a space or a newline inside a quoted word.
 CW_SPACE=$'\001'
 CW_NEWLINE=$'\005'
+
+# Stands in for a command substitution inside a word, under
+# command_words::resolve_marked. CW_MARK_SUBST is 1 while that call runs.
+CW_SUBST=$'\006'
+CW_MARK_SUBST=0
 
 # Depth of nested `sh -c` strings under inspection.
 CW_DEPTH=0
@@ -78,6 +87,20 @@ command_words::end_segment() {
   if [[ -n "${CW_SEGMENT}" ]]; then
     printf '%s\n' "${CW_SEGMENT}"
     CW_SEGMENT=''
+  fi
+}
+
+#######################################
+# Add the substitution mark to the word that holds a command substitution
+# just closed, under command_words::resolve_marked. A plain subshell closes
+# the same way and is marked too; it stands where no word continues.
+# Globals:
+#   CW_WORD, CW_IN_WORD, CW_SUBST, CW_MARK_SUBST
+#######################################
+command_words::mark_substitution() {
+  if ((CW_MARK_SUBST)); then
+    CW_WORD+="${CW_SUBST}"
+    CW_IN_WORD=1
   fi
 }
 
@@ -268,6 +291,7 @@ command_words::split() {
         CW_WORD="${entry%%$'\003'*}"
         CW_SEGMENT="${entry#*$'\003'}"
         stack="${stack%?}"
+        command_words::mark_substitution
       elif [[ "${char}" == '$' && "${pair}" != '$(' ]]; then
         command_words::add_char "${char}"
       else
@@ -293,6 +317,7 @@ command_words::split() {
         CW_WORD="${entry%%$'\003'*}"
         CW_SEGMENT="${entry#*$'\003'}"
         stack="${stack%?}"
+        command_words::mark_substitution
       fi
       ;;
     '&')
@@ -516,6 +541,26 @@ command_words::resolve() {
     parts+=("${line}")
   done < <(command_words::split "$1")
   command_words::resolve_parts ${parts[@]+"${parts[@]}"}
+}
+
+#######################################
+# Print each program the command text would run, as command_words::resolve
+# does, with a command substitution marked in the word that holds it.
+# `sleep 5$(cat f)` lists the word 5 followed by the mark, where resolve
+# lists 5.
+# Globals:
+#   CW_MARK_SUBST
+# Arguments:
+#   $1 - the command text.
+# Outputs:
+#   One line per program on stdout: its name, then its arguments.
+#######################################
+command_words::resolve_marked() {
+  local status=0
+  CW_MARK_SUBST=1
+  command_words::resolve "$1" || status=$?
+  CW_MARK_SUBST=0
+  return "${status}"
 }
 
 #######################################

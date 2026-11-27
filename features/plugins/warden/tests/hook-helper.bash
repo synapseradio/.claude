@@ -381,6 +381,20 @@ assert_main_prints() {
 }
 
 #######################################
+# Assert the guard's main, fed one envelope, printed a warning that names a
+# word and no permission decision.
+# Globals:
+#   HOOK_OUTPUT, HOOK_DECISION
+# Arguments:
+#   $1 - the word the warning must name.
+#   $2 - the PreToolUse envelope JSON.
+#######################################
+assert_main_warns() {
+  run_hook_envelope "$2"
+  assert_warning_output "$1" "$2"
+}
+
+#######################################
 # Assert the last decision's reason contains a string.
 # Globals:
 #   HOOK_REASON
