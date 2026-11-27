@@ -20,7 +20,6 @@ from datetime import datetime
 
 import pytest
 from verify_fixtures import FILES, RUN_TIMEOUT, VERIFY_DIR, Sandbox
-from verify_fixtures import make4 as make4
 from verify_stubs import (
     install_real_pytest,
     install_sleeper,

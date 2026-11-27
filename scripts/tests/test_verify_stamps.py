@@ -23,7 +23,6 @@ from typing import Any
 
 import pytest
 from verify_fixtures import GIT_LOCATORS, GITCONFIG
-from verify_fixtures import make4 as make4
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERIFY_DIR = ROOT / "scripts" / "verify"
