@@ -11,7 +11,7 @@ import pytest
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "verify" / "shellcheck_fix.py"
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("shellcheck") is None, reason="shellcheck comes from just tools"
+    shutil.which("shellcheck") is None, reason="shellcheck comes from make tools"
 )
 
 
@@ -54,7 +54,7 @@ def test_a_missing_shellcheck_exits_three_naming_the_recipe_that_provides_it(
     result = run(repo, "bin/greet.sh", path=str(empty))
 
     assert result.returncode == 3, result.stdout + result.stderr
-    assert "shellcheck" in result.stderr and "just tools" in result.stderr, result.stderr
+    assert "shellcheck" in result.stderr and "make tools" in result.stderr, result.stderr
 
 
 def test_a_finding_shellcheck_can_fix_is_rewritten_and_the_run_passes(repo) -> None:

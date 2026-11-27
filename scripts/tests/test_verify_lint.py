@@ -289,9 +289,9 @@ class TestLintVerdicts:
     @pytest.mark.parametrize(
         ("prog", "scope", "recipe"),
         [
-            ("taplo", "conf/b.toml", "just tools"),
-            ("biome", "web/app.ts", "just setup"),
-            ("tsc", "features/mods/context-gauge/src/gauge.ts", "just setup"),
+            ("taplo", "conf/b.toml", "make tools"),
+            ("biome", "web/app.ts", "make setup"),
+            ("tsc", "features/mods/context-gauge/src/gauge.ts", "make setup"),
         ],
     )
     def test_a_missing_program_exits_three_naming_the_recipe_that_provides_it(
@@ -304,5 +304,5 @@ class TestLintVerdicts:
         output = result.stdout + result.stderr
         assert prog in output, "the message names the missing program"
         assert recipe in output, (
-            f"PATH programs come from just tools, node_modules/.bin from just setup: {output}"
+            f"PATH programs come from make tools, node_modules/.bin from make setup: {output}"
         )

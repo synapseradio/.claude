@@ -14,7 +14,7 @@ MISSING = 3
 
 def main(paths: list[str]) -> int:
     if shutil.which("shellcheck") is None:
-        print("verify: shellcheck is not on PATH; run just tools to install it", file=sys.stderr)
+        print("verify: shellcheck is not on PATH; run make tools to install it", file=sys.stderr)
         return MISSING
     if subprocess.run(["shellcheck", *paths], capture_output=True).returncode == 0:
         return 0

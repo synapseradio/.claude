@@ -1,4 +1,4 @@
-"""What the person running `just test` sees: plain lines for pipes, live bars and a test tree for a terminal."""
+"""What the person running `make test` sees: plain lines for pipes, live bars and a test tree for a terminal."""
 
 from typing import Protocol, TextIO
 

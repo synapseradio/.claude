@@ -218,7 +218,7 @@ class TestExitCodes:
 
     @pytest.mark.parametrize(
         ("prog", "scope", "provider"),
-        [("bats", "shell", "just tools"), ("claude", "mod", "Claude Code")],
+        [("bats", "shell", "make tools"), ("claude", "mod", "Claude Code")],
     )
     def test_three_when_a_selected_runner_is_missing_naming_what_provides_it(
         self, sb, prog, scope, provider
@@ -231,7 +231,7 @@ class TestExitCodes:
         assert result.returncode == 3, f"exit {result.returncode}: {result.stderr}"
         assert prog in output, "the message names the missing program"
         assert provider in output, (
-            f"the Brewfile behind just tools installs bats; claude comes with Claude Code: {output}"
+            f"the Brewfile behind make tools installs bats; claude comes with Claude Code: {output}"
         )
 
 

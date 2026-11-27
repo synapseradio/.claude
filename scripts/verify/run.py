@@ -18,7 +18,6 @@ import events
 import progress
 from events import Event
 from slots import SlotPool, fair_shares
-
 from tasks import Task
 
 STOP_GRACE_SECONDS = 2.0
@@ -39,8 +38,8 @@ class Missing:
         if self.program in INSTALL_HINTS:
             return INSTALL_HINTS[self.program]
         if "/" in self.program:
-            return f"verify: {self.program} is missing; run just setup to install it"
-        return f"verify: {self.program} is not on PATH; run just tools to install it"
+            return f"verify: {self.program} is missing; run make setup to install it"
+        return f"verify: {self.program} is not on PATH; run make tools to install it"
 
 
 def missing(root: Path, programs: Iterable[str], env: dict[str, str]) -> list[Missing]:

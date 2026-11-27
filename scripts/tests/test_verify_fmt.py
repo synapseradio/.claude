@@ -129,7 +129,7 @@ class TestFmtScope:
 
         output = result.stdout + result.stderr
         assert prog in output, "the message names the missing program"
-        assert "just tools" in output, output
+        assert "make tools" in output, output
 
 
 class TestVerify:
