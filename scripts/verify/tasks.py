@@ -13,10 +13,30 @@ TEST_TIMEOUT_SECONDS = 10
 
 
 @dataclass(frozen=True)
+class TestFile:
+    """A pytest or bats test file, by its repository-relative POSIX path."""
+
+    __test__ = False  # pytest would otherwise try to collect it where a test module imports it
+
+    path: str
+
+
+@dataclass(frozen=True)
+class WholeSuite:
+    """A suite whose runner takes only its folder, by its manifest name."""
+
+    name: str
+
+
+type Subject = TestFile | WholeSuite
+
+
+@dataclass(frozen=True)
 class Task:
     """A suite or lint check ready to start, its command built from the workers it holds.
 
     `fixable` lists the repository-relative files a fixing command may rewrite.
+    `subjects` lists the stamp subjects the task runs whole.
     """
 
     name: str
@@ -26,6 +46,7 @@ class Task:
     skip_exits: frozenset[int] = field(default_factory=frozenset)
     fixable: tuple[str, ...] = ()
     command: list[str] | None = None
+    subjects: tuple[Subject, ...] = ()
 
     def argv(self, workers: int) -> list[str]:
         if self.command is not None:

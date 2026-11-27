@@ -7,8 +7,7 @@ from pathlib import PurePosixPath
 
 from manifest import Dirs, Files, Lint, Manifest, Once, Suite
 from repo import Changes, Repo, under
-
-from tasks import Task, bats_command, mod_command, pytest_command
+from tasks import Task, TestFile, WholeSuite, bats_command, mod_command, pytest_command
 
 
 @dataclass(frozen=True)
@@ -153,18 +152,38 @@ type Pick = Whole | Alone | Unselected
 
 def suite_task(repo: Repo, suite: Suite, pick: Whole | Alone, k: str | None) -> Task:
     if suite.runner == "mod":
-        return Task(suite.name, "mod", 1, partial(mod_command, suite.tests[0]))
+        return Task(
+            suite.name,
+            "mod",
+            1,
+            partial(mod_command, suite.tests[0]),
+            subjects=(WholeSuite(suite.name),),
+        )
     match pick:
         case Alone(paths):
             run, wants = list(paths), len(paths)
+            subjects = tuple(TestFile(path) for path in paths)
         case Whole():
             run, wants = list(suite.tests), count_test_files(repo, suite)
+            held = (
+                path for path in repo.files if suite.holds_test_file(path) and repo.exists(path)
+            )
+            subjects = tuple(TestFile(path) for path in sorted(held))
     if suite.runner == "bats":
-        return Task(suite.name, "bats", max(wants, 1), partial(bats_command, run, k))
+        return Task(
+            suite.name, "bats", max(wants, 1), partial(bats_command, run, k), subjects=subjects
+        )
     # pytest exits 5 when it collects no test, which under -k means no name matched.
     # https://docs.pytest.org/en/stable/reference/exit-codes.html
     skips = frozenset({5}) if k is not None else frozenset()
-    return Task(suite.name, "pytest", max(wants, 1), partial(pytest_command, run, k), skips)
+    return Task(
+        suite.name,
+        "pytest",
+        max(wants, 1),
+        partial(pytest_command, run, k),
+        skips,
+        subjects=subjects,
+    )
 
 
 def pick_for(repo: Repo, suite: Suite, scope: Scope, inscope: InScope) -> Pick:
