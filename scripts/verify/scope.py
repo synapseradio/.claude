@@ -120,6 +120,11 @@ def mod_names_hold(repo: Repo, suite: Suite, k: str) -> bool:
     return False
 
 
+def suite_test_files(repo: Repo, suite: Suite) -> list[str]:
+    """The suite's test files that exist, from the files git lists, sorted."""
+    return sorted(path for path in repo.files if suite.holds_test_file(path) and repo.exists(path))
+
+
 def count_test_files(repo: Repo, suite: Suite) -> int:
     found = set()
     for test in suite.tests:
@@ -165,10 +170,7 @@ def suite_task(repo: Repo, suite: Suite, pick: Whole | Alone, k: str | None) -> 
             subjects = tuple(TestFile(path) for path in paths)
         case Whole():
             run, wants = list(suite.tests), count_test_files(repo, suite)
-            held = (
-                path for path in repo.files if suite.holds_test_file(path) and repo.exists(path)
-            )
-            subjects = tuple(TestFile(path) for path in sorted(held))
+            subjects = tuple(TestFile(path) for path in suite_test_files(repo, suite))
     if suite.runner == "bats":
         return Task(
             suite.name, "bats", max(wants, 1), partial(bats_command, run, k), subjects=subjects

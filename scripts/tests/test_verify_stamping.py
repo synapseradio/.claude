@@ -8,9 +8,7 @@ through a `Sandbox` and reads a run's outcome from its report, the tasks the stu
 and the next run's shadow line, whose `fresh_subjects` is what the earlier runs recorded.
 """
 
-import importlib
 import json
-import os
 import pathlib
 import re
 import signal
@@ -21,7 +19,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import pytest
-from verify_fixtures import FILES, RUN_TIMEOUT, VERIFY_DIR, Sandbox, load_cli
+from verify_fixtures import FILES, RUN_TIMEOUT, VERIFY_DIR, Sandbox
+from verify_fixtures import make4 as make4
 from verify_stubs import (
     install_real_pytest,
     install_sleeper,
@@ -61,11 +60,6 @@ langs = ["py"]
 FAIL_SWITCH = "STAMPING_TEST_FAIL"
 
 
-# Stamps depend on every file git lists under a suite. A scratch repository that left pytest's
-# bytecode unignored would list it, and the bytecode is newer than the stamp its own run records.
-IGNORED = "node_modules/\n__pycache__/\n"
-
-
 def stamp_support_files() -> dict[str, str]:
     """The files every stamp depends on, copied from this repository into the scratch one."""
     copied = {}
@@ -79,7 +73,7 @@ def stamp_support_files() -> dict[str, str]:
 def unit_files(tests: dict[str, str]) -> dict[str, str]:
     """A scratch repository whose one pytest suite, `unit`, holds the given files under pkg/tests."""
     return {
-        ".gitignore": IGNORED,
+        ".gitignore": "node_modules/\n",
         "pyproject.toml": '[project]\nname = "proj"\n',
         "pkg/src/lib.py": "VALUE = 1\n",
         "scripts/verify/jobs.toml": UNIT_MANIFEST,
@@ -88,7 +82,7 @@ def unit_files(tests: dict[str, str]) -> dict[str, str]:
     }
 
 
-STAMPED_FILES = {**FILES, ".gitignore": IGNORED, **stamp_support_files()}
+STAMPED_FILES = {**FILES, ".gitignore": "node_modules/\n", **stamp_support_files()}
 
 
 @dataclass
@@ -149,16 +143,6 @@ def wait_for_stamps(sb: Sandbox, count: int, timeout: float = 10) -> None:
         if len(list((sb.repo / ".stamps").rglob("*.ok"))) >= count:
             return
         time.sleep(0.05)
-
-
-@pytest.fixture
-def make4() -> str:
-    load_cli()
-    stamps = importlib.import_module("stamps")
-    found = stamps.find_make(os.environ)
-    if isinstance(found, stamps.Off):
-        pytest.skip(f"needs GNU make 4; run make tools ({found.reason})")
-    return found
 
 
 @pytest.fixture

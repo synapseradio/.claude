@@ -13,7 +13,6 @@ Make-backed cases drive a real GNU make 4 and skip where `find_make` finds none.
 """
 
 import importlib
-import os
 import pathlib
 import re
 import subprocess
@@ -23,6 +22,8 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from verify_fixtures import GIT_LOCATORS, GITCONFIG
+from verify_fixtures import make4 as make4
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERIFY_DIR = ROOT / "scripts" / "verify"
@@ -84,13 +85,6 @@ GAMMA = WholeSuite("gamma")
 ALPHA = frozenset({ALPHA_ONE, ALPHA_TWO})
 EVERYTHING = frozenset({ALPHA_ONE, ALPHA_TWO, BETA_ONE, BETA_TWO, GAMMA})
 
-GITCONFIG = (
-    "[user]\n\tname = t\n\temail = t@t\n"
-    "[init]\n\tdefaultBranch = main\n"
-    "[commit]\n\tgpgsign = false\n"
-)
-GIT_LOCATORS = ("GIT_DIR", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_WORK_TREE", "GIT_COMMON_DIR")
-
 
 @pytest.fixture
 def stamps() -> ModuleType:
@@ -119,14 +113,6 @@ def isolated_home(tmp_path, monkeypatch) -> dict[str, str]:
     for key in GIT_LOCATORS:
         monkeypatch.delenv(key, raising=False)
     return env
-
-
-@pytest.fixture
-def make4(stamps) -> str:
-    found = stamps.find_make(os.environ)
-    if isinstance(found, stamps.Off):
-        pytest.skip(f"needs a GNU make 4; run make tools ({found.reason})")
-    return found
 
 
 class Scratch:

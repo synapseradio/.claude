@@ -4,7 +4,7 @@ import os
 import re
 import shutil
 import subprocess
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -13,6 +13,7 @@ from typing import Literal
 from events import TestEnded
 from manifest import Manifest, Suite
 from repo import Repo
+from scope import suite_test_files
 from tasks import Subject, Task, TestFile, WholeSuite
 
 type Mode = Literal["honor", "force", "narrowed"]
@@ -78,19 +79,32 @@ def stamp_path(subject: Subject) -> str:
             return f"{STAMPS_DIR}/suite/{name}.ok"
 
 
-def gnu_make_version(program: str, env: Mapping[str, str]) -> str | None:
-    """The version a program's `--version` first line reports, or None where it is no GNU make."""
+type RunFailure = OSError | subprocess.TimeoutExpired
+
+
+def run_captured(
+    argv: Sequence[str], env: Mapping[str, str], timeout: int, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str] | RunFailure:
+    """A finished program's captured output, or the error that kept it from finishing."""
     try:
-        done = subprocess.run(
-            [program, "--version"],
+        return subprocess.run(
+            argv,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             check=False,
             env=dict(env),
-            timeout=MAKE_VERSION_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
-    except OSError, subprocess.TimeoutExpired:
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return error
+
+
+def gnu_make_version(program: str, env: Mapping[str, str]) -> str | None:
+    """The version a program's `--version` first line reports, or None where it is no GNU make."""
+    done = run_captured([program, "--version"], env, MAKE_VERSION_TIMEOUT_SECONDS)
+    if isinstance(done, OSError | subprocess.TimeoutExpired):
         return None
     lines = done.stdout.splitlines()
     found = VERSION_LINE.match(lines[0]) if lines else None
@@ -120,9 +134,13 @@ def plan_stamps(repo: Repo, manifest: Manifest) -> Plan | Off:
     lines = [f"STAMP_GLOBAL := {' '.join(GLOBAL_PREREQUISITES)}"]
     files = {f"{STAMPS_DIR}/.gitignore": "*\n"}
     subjects: dict[str, Subject] = {}
-    existing = [PurePosixPath(path) for path in sorted(repo.files) if repo.exists(path)]
+    existing = [
+        PurePosixPath(path)
+        for path in sorted(repo.files)
+        if repo.exists(path) and not is_bytecode(path)
+    ]
     for suite in manifest.suites:
-        planned = plan_suite(existing, suite)
+        planned = plan_suite(repo, existing, suite)
         if isinstance(planned, Off):
             return planned
         listing, suite_lines, suite_subjects = planned
@@ -134,15 +152,22 @@ def plan_stamps(repo: Repo, manifest: Manifest) -> Plan | Off:
     return Plan(files, subjects)
 
 
+def is_bytecode(path: str) -> bool:
+    """Whether a path is Python bytecode, which a test run writes and no stamp should depend on."""
+    pure = PurePosixPath(path)
+    return "__pycache__" in pure.parts or pure.suffix == ".pyc"
+
+
 def plan_suite(
-    existing: Sequence[PurePosixPath], suite: Suite
+    repo: Repo, existing: Sequence[PurePosixPath], suite: Suite
 ) -> tuple[str, list[str], dict[str, Subject]] | Off:
     """A suite's list file text, its deps.mk lines, and the stamps those lines name, from the sorted files that exist."""
-    tests = [str(path) for path in existing if suite.holds_test_file(str(path))]
-    owned = [str(path) for path in existing if suite.owns(path)]
-    shared = [path for path in owned if not suite.holds_test_file(path)]
+    tests = suite_test_files(repo, suite)
+    shared = [
+        str(path) for path in existing if suite.owns(path) and not suite.holds_test_file(str(path))
+    ]
     if suite.runner == "mod":
-        shared = sorted({*owned, *tests})
+        shared = sorted({*shared, *tests})
     for word in (f"{STAMPS_DIR}/list/{suite.name}", *shared, *tests):
         if UNHOLDABLE.search(word):
             return Off(f"make cannot hold the path '{word}'")
@@ -176,19 +201,9 @@ def call_make(make: str, repo: Repo, env: Mapping[str, str], *args: str) -> str 
     """Make's stdout, or Off carrying the first line of its stderr where it exits non-zero."""
     clean = {key: value for key, value in env.items() if key not in MAKE_STATE}
     argv = [make, "-s", "-r", "-R", "--no-print-directory", "-f", MAKEFILE, *args]
-    try:
-        done = subprocess.run(
-            argv,
-            cwd=repo.root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=False,
-            env=clean,
-            timeout=MAKE_TIMEOUT_SECONDS,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return Off(f"{make}: {error}")
+    done = run_captured(argv, clean, MAKE_TIMEOUT_SECONDS, repo.root)
+    if isinstance(done, OSError | subprocess.TimeoutExpired):
+        return Off(f"{make}: {done}")
     if done.returncode != 0:
         first = next(iter(done.stderr.splitlines()), "")
         return Off(first or f"{make} exited {done.returncode}")
@@ -241,38 +256,59 @@ def fresh(policy: Policy) -> frozenset[Subject]:
             return frozenset()
 
 
-def forget(
-    repo: Repo, env: Mapping[str, str], make: str, subjects: Iterable[Subject]
+def sorted_stamps(repo: Repo, subjects: Iterable[Subject]) -> list[Path]:
+    return [repo.root / stamp for stamp in sorted(stamp_path(subject) for subject in subjects)]
+
+
+def change_stamps(
+    repo: Repo, subjects: Iterable[Subject], change: Callable[[list[Path]], None]
 ) -> Off | None:
-    stamps = sorted(stamp_path(subject) for subject in subjects)
+    """Apply `change` to the given subjects' stamp files, Off carrying the reason where the file system refuses."""
+    stamps = sorted_stamps(repo, subjects)
     if not stamps:
         return None
-    result = call_make(make, repo, env, "forget", f"FORGET={' '.join(stamps)}")
-    return result if isinstance(result, Off) else None
+    try:
+        change(stamps)
+    except OSError as error:
+        return Off(f"cannot update stamps: {error}")
+    return None
+
+
+def forget(repo: Repo, subjects: Iterable[Subject]) -> Off | None:
+    def unlink(stamps: list[Path]) -> None:
+        for stamp in stamps:
+            stamp.unlink(missing_ok=True)
+
+    return change_stamps(repo, subjects, unlink)
 
 
 def marker_path(repo: Repo) -> Path:
     return repo.root / STAMPS_DIR / "run" / str(os.getpid())
 
 
-def record(
-    repo: Repo, env: Mapping[str, str], make: str, subjects: Iterable[Subject]
-) -> Off | None:
-    stamps = sorted(stamp_path(subject) for subject in subjects)
-    if not stamps:
-        return None
-    started = marker_path(repo).relative_to(repo.root)
-    result = call_make(make, repo, env, "MODE=record", f"STARTED={started}", *stamps)
-    return result if isinstance(result, Off) else None
+def record(repo: Repo, subjects: Iterable[Subject]) -> Off | None:
+    """Create each stamp with the modification time of the run's marker."""
+
+    def create(stamps: list[Path]) -> None:
+        started = os.stat(marker_path(repo)).st_mtime_ns
+        for stamp in stamps:
+            os.makedirs(stamp.parent, exist_ok=True)
+            stamp.touch()
+            os.utime(stamp, ns=(started, started))
+
+    return change_stamps(repo, subjects, create)
 
 
 def before_run(
     repo: Repo, env: Mapping[str, str], policy: Policy, subjects: Iterable[Subject]
 ) -> Policy:
-    """Forget each subject's stamp, so a run that fails or dies leaves none behind."""
+    """Forget each subject's stamp, so a run that fails or dies leaves none behind.
+
+    Returns the policy, or Off where a stamp cannot be removed.
+    """
     match policy:
-        case Honor(make=make) | Force(make=make):
-            return forget(repo, env, make, subjects) or policy
+        case Honor() | Force():
+            return forget(repo, subjects) or policy
         case Narrowed() | Off():
             return policy
 
@@ -303,7 +339,7 @@ def verdict(task: Task, code: int, ended: Sequence[TestEnded]) -> Verdict:
             )
         case "pytest":
             return pytest_verdict(task.subjects, code, ended)
-        case "lint":
+        case _:
             return Verdict(frozenset(), frozenset())
 
 
@@ -323,11 +359,14 @@ def pytest_verdict(subjects: Iterable[Subject], code: int, ended: Iterable[TestE
 
 
 def settle(repo: Repo, env: Mapping[str, str], policy: Policy, outcome: Verdict) -> Policy:
-    """Record a finished task's passes, or under a narrowed run forget its failures."""
+    """Record a finished task's passes, or under a narrowed run forget its failures.
+
+    Returns the policy, or Off where a stamp cannot be written or removed.
+    """
     match policy:
-        case Honor(make=make) | Force(make=make):
-            return record(repo, env, make, outcome.passed) or policy
-        case Narrowed(make=make):
-            return forget(repo, env, make, outcome.failed) or policy
+        case Honor() | Force():
+            return record(repo, outcome.passed) or policy
+        case Narrowed():
+            return forget(repo, outcome.failed) or policy
         case Off():
             return policy

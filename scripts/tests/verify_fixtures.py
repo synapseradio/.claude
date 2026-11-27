@@ -28,6 +28,7 @@ import atexit
 import contextlib
 import fcntl
 import functools
+import importlib
 import io
 import itertools
 import json
@@ -45,6 +46,8 @@ import time
 import traceback
 import types
 from collections.abc import Iterator
+
+import pytest
 
 WORKTREE = pathlib.Path(__file__).resolve().parents[2]
 VERIFY_DIR = WORKTREE / "scripts" / "verify"
@@ -68,6 +71,9 @@ PROCESS_COMMANDS = ("fmt", "verify")
 HANDLED_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 
 PATH_PROGRAMS = ("uv", "bats", "claude", "treefmt", "taplo", "yamlfmt", "shfmt")
+# GNU make 3 is too old for the stamp layer, so a sandbox runs with stamps off whatever make the host has.
+OLD_MAKES = ("make", "gmake")
+OLD_MAKE = "#!/bin/sh\necho 'GNU Make 3.81'\n"
 REPO_PROGRAMS = ("biome", "tsc")
 
 MANIFEST = """\
@@ -382,6 +388,17 @@ def load_cli() -> types.ModuleType:
     return cli
 
 
+@pytest.fixture
+def make4() -> str:
+    """The GNU make 4 the host has; the test skips where it has none."""
+    load_cli()
+    stamps = importlib.import_module("stamps")
+    found = stamps.find_make(os.environ)
+    if isinstance(found, stamps.Off):
+        pytest.skip(f"needs GNU make 4; run make tools ({found.reason})")
+    return found
+
+
 class Sandbox:
     """One scratch repository `proj` on branch `work`, its stubs, and an environment confined to tmp_path."""
 
@@ -422,6 +439,9 @@ class Sandbox:
         self.build_repo(files)
         for prog in PATH_PROGRAMS:
             self.install_stub(self.stubs / prog)
+        for prog in OLD_MAKES:
+            (self.stubs / prog).write_text(OLD_MAKE)
+            (self.stubs / prog).chmod(0o755)
         for prog in REPO_PROGRAMS:
             self.install_stub(self.repo / "node_modules" / ".bin" / prog)
 

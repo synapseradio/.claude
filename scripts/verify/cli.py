@@ -15,9 +15,9 @@ import os
 import shlex
 import subprocess
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from contextlib import nullcontext
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cached_property
 from pathlib import Path
@@ -229,17 +229,16 @@ class Stamping:
 
 
 def stamping_for(
-    repo: Repo,
-    env: dict[str, str],
-    policy: stamps.Policy | None,
-    tasks: Iterable[Task],
-    announce: Callable[[str], None],
+    ctx: Context, selection: Selection | None, announce: Callable[[str], None]
 ) -> Stamping | None:
-    """The stamp bookkeeping of a run whose test part starts a task, and none for any other run."""
-    held = {task.name: task for task in tasks}
-    if policy is None or not held:
+    """The stamp bookkeeping of a run whose test part starts a task, and none for any other run.
+
+    The stamp policy is computed here, so a run that starts no test task writes no stamp files.
+    """
+    if selection is None or not selection.tasks:
         return None
-    return Stamping(repo, env, policy, held, announce)
+    held = {task.name: task for task in selection.tasks}
+    return Stamping(ctx.repo, ctx.env, stamp_policy(ctx), held, announce)
 
 
 def planned_rows(selection: Selection, shares: dict[str, int]) -> list[dict]:
@@ -271,13 +270,8 @@ def exit_if_missing(absent: list[Missing]) -> None:
         raise Exit(3, "\n".join(item.message() for item in absent))
 
 
-def run_parts(
-    ctx: Context, planned: dict[str, Selection | Nothing], policy: stamps.Policy | None
-) -> dict[str, Report]:
-    """Run every selected task of every part in one batch; returns one report per part.
-
-    `policy` is the run's stamp policy, and None for a run with no test part to stamp.
-    """
+def run_parts(ctx: Context, planned: dict[str, Selection | Nothing]) -> dict[str, Report]:
+    """Run every selected task of every part in one batch; returns one report per part."""
     reports: dict[str, Report] = {}
     parts: dict[str, Selection] = {}
     for part, selection in planned.items():
@@ -320,8 +314,9 @@ def run_parts(
         reports["test"].notes.append(note)
         screen.note(f"note: {note}")
 
-    test_tasks = parts["test"].tasks if "test" in parts else ()
-    stamping = stamping_for(ctx.repo, ctx.env, policy, test_tasks, note_late)
+    stamping = stamping_for(ctx, parts.get("test"), note_late)
+    if stamping is not None:
+        reports["test"].notes.extend(off_notes(stamping.policy))
 
     def done(finished: Finished) -> None:
         record(
@@ -371,9 +366,8 @@ def reject_k(ctx: Context, command: str) -> None:
         raise Exit(2, f"verify: {command} takes no -k; -k selects test cases by name")
 
 
-def plan_test(ctx: Context, policy: stamps.Policy) -> Selection | Nothing:
-    selection = select_tests(ctx.repo, ctx.manifest, ctx.scope, ctx.inscope)
-    return replace(selection, notes=(*selection.notes, *off_notes(policy)))
+def plan_test(ctx: Context) -> Selection | Nothing:
+    return select_tests(ctx.repo, ctx.manifest, ctx.scope, ctx.inscope)
 
 
 def plan_lint(ctx: Context) -> Selection | Nothing:
@@ -384,18 +378,14 @@ def plan_lint(ctx: Context) -> Selection | Nothing:
 PART_LABELS = {"lint": "lint job", "test": "suite"}
 
 
-def plan_parts(
-    ctx: Context, names: tuple[str, ...]
-) -> tuple[dict[str, Selection | Nothing], stamps.Policy | None]:
-    """Plan each named part in order, with the stamp policy a test part runs under."""
+def plan_parts(ctx: Context, names: tuple[str, ...]) -> dict[str, Selection | Nothing]:
+    """Plan each named part in order."""
     planned: dict[str, Selection | Nothing] = {}
-    policy = None
     if "lint" in names:
         planned["lint"] = plan_lint(ctx)
     if "test" in names:
-        policy = stamp_policy(ctx)
-        planned["test"] = plan_test(ctx, policy)
-    return planned, policy
+        planned["test"] = plan_test(ctx)
+    return planned
 
 
 def run_fmt(ctx: Context) -> tuple[int, list[str] | None]:
@@ -433,8 +423,7 @@ def run_fmt(ctx: Context) -> tuple[int, list[str] | None]:
 
 def verify(ctx: Context) -> int:
     fmt_exit, fmt_command = run_fmt(ctx)
-    planned, policy = plan_parts(ctx, ("lint", "test"))
-    reports = run_parts(ctx, planned, policy)
+    reports = run_parts(ctx, plan_parts(ctx, ("lint", "test")))
     code = worst([fmt_exit, reports["lint"].exit, reports["test"].exit])
     if ctx.args.json:
         emit_json(
@@ -449,8 +438,7 @@ def verify(ctx: Context) -> int:
 
 
 def single(ctx: Context, part: str) -> int:
-    planned, policy = plan_parts(ctx, (part,))
-    report = run_parts(ctx, planned, policy)[part]
+    report = run_parts(ctx, plan_parts(ctx, (part,)))[part]
     if ctx.args.json:
         emit_json(report.as_json())
     return report.exit
