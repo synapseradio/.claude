@@ -1,5 +1,5 @@
 # Reproduces the pre-commit formatting hooks in lefthook.yml, one formatter per
-# hook command, so `just fmt` and the hook leave a file the same way.
+# hook command, so `make fmt` and the hook leave a file the same way.
 # https://github.com/numtide/treefmt/blob/v2.6.0/docs/site/getting-started/configure.md
 
 on-unmatched = "debug"

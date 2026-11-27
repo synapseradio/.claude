@@ -58,6 +58,7 @@ name = "scripts-bats"
 kind = "bats"
 tests = ["scripts/setup/tests", "scripts/render/tests"]
 sources = [
+  "Makefile",
   "scripts/setup.sh",
   "scripts/setup/**",
   "scripts/render.sh",

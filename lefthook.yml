@@ -1,6 +1,6 @@
 ---
-# Each job calls a just recipe. The commands, the suites, and the source
-# globs that select them live in the justfile and scripts/verify/jobs.toml.
+# Each job calls a make target. The commands, the suites, and the source
+# globs that select them live in the Makefile and scripts/verify/jobs.toml.
 pre-commit:
   jobs:
     - name: verify
@@ -8,23 +8,26 @@ pre-commit:
         parallel: false
         jobs:
           # fmt and lint stage their fixes even when findings remain, then
-          # exit with the recipe's status. stage_fixed stages only after a
+          # exit with the target's status. stage_fixed stages only after a
           # zero exit:
           # https://github.com/evilmartians/lefthook/blob/v2.2.2/internal/run/controller/job.go#L146-L154
           # Lefthook hides the unstaged hunks of partially staged files
           # around the hook, so the git add takes only staged work:
           # https://github.com/evilmartians/lefthook/blob/v2.2.2/internal/run/controller/controller.go#L97
+          # Lefthook closes a double-quoted {staged_files} after the first
+          # path, so printf %q joins the paths into the one ARGS word that
+          # make passes on, each path escaped for the recipe's shell.
           - name: fmt
-            run: just fmt {staged_files}; code=$?; git add -- {staged_files}; exit $code
+            run: make fmt ARGS="$(printf '%q ' {staged_files})"; code=$?; git add -- {staged_files}; exit $code
 
           - name: lint
-            run: just lint {staged_files}; code=$?; git add -- {staged_files}; exit $code
+            run: make lint ARGS="$(printf '%q ' {staged_files})"; code=$?; git add -- {staged_files}; exit $code
 
           - name: render-rulesets
             glob:
               - "rulesets/config.yaml"
               - "rulesets/rules/**"
-            run: just render
+            run: make render
 
           # A staged test file runs alone; the mod runner takes only a
           # folder, so a staged context-gauge test runs that whole suite.
@@ -39,12 +42,12 @@ pre-commit:
               - "scripts/setup/tests/*.bats"
               - "scripts/render/tests/*.bats"
               - "features/mods/context-gauge/tests/*.test.{ts,tsx}"
-            run: just test {staged_files}
+            run: make test ARGS="$(printf '%q ' {staged_files})"
 
 commit-msg:
   jobs:
     - name: commit-msg
-      run: just commit-msg {1}
+      run: make commit-msg MSG={1}
 
 # A push runs the linters and the suites its commits touch.
 pre-push:
@@ -54,6 +57,6 @@ pre-push:
         parallel: true
         jobs:
           - name: lint
-            run: just lint --prepush
+            run: make lint ARGS=--prepush
           - name: test
-            run: just test --prepush
+            run: make test ARGS=--prepush
