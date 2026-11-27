@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run --frozen
-"""Entry point behind `just test`, `lint`, `fmt`, `verify`, and `suites`.
+"""Entry point behind `make test`, `lint`, `fmt`, `verify`, and `suites`.
 
     cli.py test|lint|fmt|verify [paths...] [--diff [BASE] | --prepush] [--lang L,...]
            [--file SUBSTR] [-k SUBSTR] [--list] [--json] [--jobs N] [--serial] [--verbose]
@@ -10,16 +10,21 @@ is missing, 5 an explicit scope selected nothing, 130 interrupted.
 """
 
 import argparse
+import json
 import os
 import shlex
 import subprocess
 import sys
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from contextlib import nullcontext
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from functools import cached_property
 from pathlib import Path
 
 import events
 import fmt
+import stamps
 from display import Display, QuietDisplay, display_for
 from manifest import LANGS, Manifest, ManifestError, load
 from repo import GitError, Repo, child_env
@@ -48,6 +53,7 @@ from scope import (
     select_tests,
 )
 from slots import SlotPool, default_dir
+from tasks import Subject, Task, TestFile, WholeSuite
 
 COMMANDS = ("test", "lint", "fmt", "verify", "list")
 
@@ -142,6 +148,100 @@ def log_root() -> Path:
     return Path(os.environ.get("VERIFY_LOG_DIR") or "/tmp/claude-verify")
 
 
+def local_now() -> datetime:
+    return datetime.now().astimezone()
+
+
+def subject_label(subject: Subject) -> str:
+    match subject:
+        case TestFile(path):
+            return path
+        case WholeSuite(name):
+            return f"suite:{name}"
+
+
+def shadow_entry(
+    at: datetime, scope: str, run: frozenset[Subject], fresh: frozenset[Subject]
+) -> dict[str, object]:
+    """One shadow-log line: how many of the subjects a run ran were fresh when it began."""
+    ran_fresh = run & fresh
+    return {
+        "at": at.isoformat(timespec="seconds"),
+        "scope": scope,
+        "run": len(run),
+        "fresh": len(ran_fresh),
+        "fresh_subjects": sorted(subject_label(subject) for subject in ran_fresh),
+    }
+
+
+def append_shadow(repo: Repo, entry: dict[str, object]) -> None:
+    with (repo.root / stamps.STAMPS_DIR / "shadow.jsonl").open("a", encoding="utf-8") as log:
+        log.write(json.dumps(entry) + "\n")
+
+
+def off_notes(policy: stamps.Policy) -> tuple[str, ...]:
+    """The note an `Off` policy owes the run, and none for any other policy."""
+    return (f"stamps off: {policy.reason}",) if isinstance(policy, stamps.Off) else ()
+
+
+def stamp_policy(ctx: Context) -> stamps.Policy:
+    mode: stamps.Mode = "narrowed" if ctx.scope.k is not None else "honor"
+    return stamps.policy_for(ctx.repo, ctx.manifest, ctx.env, mode)
+
+
+@dataclass
+class Stamping:
+    """One run's stamp bookkeeping: the policy it holds and each test task's finished tests.
+
+    The runner calls every method on the calling thread, so no lock guards either.
+    `announce` receives the note of a policy that turns `Off` once the run is under way.
+    """
+
+    repo: Repo
+    env: dict[str, str]
+    policy: stamps.Policy
+    tasks: dict[str, Task]
+    announce: Callable[[str], None]
+    ended: dict[str, list[events.TestEnded]] = field(default_factory=dict)
+
+    def adopt(self, policy: stamps.Policy) -> None:
+        if not isinstance(self.policy, stamps.Off):
+            for note in off_notes(policy):
+                self.announce(note)
+        self.policy = policy
+
+    def begin(self, scope: str, clock: Callable[[], datetime] = local_now) -> None:
+        """Forget every subject the run will run, then log how many were fresh."""
+        run = frozenset(subject for task in self.tasks.values() for subject in task.subjects)
+        self.adopt(stamps.before_run(self.repo, self.env, self.policy, run))
+        if isinstance(self.policy, stamps.Honor):
+            append_shadow(self.repo, shadow_entry(clock(), scope, run, self.policy.fresh))
+
+    def collect(self, event: events.Event) -> None:
+        if isinstance(event, events.TestEnded) and event.suite in self.tasks:
+            self.ended.setdefault(event.suite, []).append(event)
+
+    def settle(self, finished: Finished) -> None:
+        name = finished.task.name
+        if name in self.tasks:
+            outcome = stamps.verdict(finished.task, finished.exit, self.ended.get(name, []))
+            self.adopt(stamps.settle(self.repo, self.env, self.policy, outcome))
+
+
+def stamping_for(
+    repo: Repo,
+    env: dict[str, str],
+    policy: stamps.Policy | None,
+    tasks: Iterable[Task],
+    announce: Callable[[str], None],
+) -> Stamping | None:
+    """The stamp bookkeeping of a run whose test part starts a task, and none for any other run."""
+    held = {task.name: task for task in tasks}
+    if policy is None or not held:
+        return None
+    return Stamping(repo, env, policy, held, announce)
+
+
 def planned_rows(selection: Selection, shares: dict[str, int]) -> list[dict]:
     rows = [
         {"name": task.name, "runner": task.kind, "command": task.argv(shares[task.name])}
@@ -171,8 +271,13 @@ def exit_if_missing(absent: list[Missing]) -> None:
         raise Exit(3, "\n".join(item.message() for item in absent))
 
 
-def run_parts(ctx: Context, planned: dict[str, Selection | Nothing]) -> dict[str, Report]:
-    """Run every selected task of every part in one batch; returns one report per part."""
+def run_parts(
+    ctx: Context, planned: dict[str, Selection | Nothing], policy: stamps.Policy | None
+) -> dict[str, Report]:
+    """Run every selected task of every part in one batch; returns one report per part.
+
+    `policy` is the run's stamp policy, and None for a run with no test part to stamp.
+    """
     reports: dict[str, Report] = {}
     parts: dict[str, Selection] = {}
     for part, selection in planned.items():
@@ -211,14 +316,28 @@ def run_parts(ctx: Context, planned: dict[str, Selection | Nothing]) -> dict[str
         reports[part].outcomes.append(outcome)
         screen.handle(events.SuiteEnded(outcome.name, outcome.status, outcome.line()))
 
+    def note_late(note: str) -> None:
+        reports["test"].notes.append(note)
+        screen.note(f"note: {note}")
+
+    test_tasks = parts["test"].tasks if "test" in parts else ()
+    stamping = stamping_for(ctx.repo, ctx.env, policy, test_tasks, note_late)
+
     def done(finished: Finished) -> None:
         record(
             Outcome.of(finished, isinstance(ctx.scope.change, Prepush)), owner[finished.task.name]
         )
+        if stamping is not None:
+            stamping.settle(finished)
+
+    def on_event(event: events.Event) -> None:
+        if stamping is not None:
+            stamping.collect(event)
+        screen.handle(event)
 
     runner = Runner(ctx.repo.root, ctx.env, pool, logs, ctx.args.jobs, screen.shows_waits)
     sizes = [
-        counted(len(selection.tasks) + len(selection.skipped), PARTS[part][1])
+        counted(len(selection.tasks) + len(selection.skipped), PART_LABELS[part])
         for part, selection in parts.items()
     ]
     try:
@@ -229,7 +348,10 @@ def run_parts(ctx: Context, planned: dict[str, Selection | Nothing]) -> dict[str
         for part, selection in parts.items():
             for skip in selection.skipped:
                 record(Outcome.skipped(skip), part)
-        runner.run_all(tasks, ctx.args.serial, done, screen.handle)
+        if stamping is not None:
+            stamping.begin(ctx.scope.describe())
+        with nullcontext() if stamping is None else stamps.run_marker(ctx.repo, stamping.policy):
+            runner.run_all(tasks, ctx.args.serial, done, on_event)
         for part in parts:
             exit_policy(reports[part], ctx.scope.describe())
         screen.note(tally([outcome for part in parts for outcome in reports[part].outcomes]))
@@ -249,8 +371,9 @@ def reject_k(ctx: Context, command: str) -> None:
         raise Exit(2, f"verify: {command} takes no -k; -k selects test cases by name")
 
 
-def plan_test(ctx: Context) -> Selection | Nothing:
-    return select_tests(ctx.repo, ctx.manifest, ctx.scope, ctx.inscope)
+def plan_test(ctx: Context, policy: stamps.Policy) -> Selection | Nothing:
+    selection = select_tests(ctx.repo, ctx.manifest, ctx.scope, ctx.inscope)
+    return replace(selection, notes=(*selection.notes, *off_notes(policy)))
 
 
 def plan_lint(ctx: Context) -> Selection | Nothing:
@@ -258,7 +381,21 @@ def plan_lint(ctx: Context) -> Selection | Nothing:
     return select_lints(ctx.repo, ctx.manifest, ctx.scope, ctx.inscope)
 
 
-PARTS = {"lint": (plan_lint, "lint job"), "test": (plan_test, "suite")}
+PART_LABELS = {"lint": "lint job", "test": "suite"}
+
+
+def plan_parts(
+    ctx: Context, names: tuple[str, ...]
+) -> tuple[dict[str, Selection | Nothing], stamps.Policy | None]:
+    """Plan each named part in order, with the stamp policy a test part runs under."""
+    planned: dict[str, Selection | Nothing] = {}
+    policy = None
+    if "lint" in names:
+        planned["lint"] = plan_lint(ctx)
+    if "test" in names:
+        policy = stamp_policy(ctx)
+        planned["test"] = plan_test(ctx, policy)
+    return planned, policy
 
 
 def run_fmt(ctx: Context) -> tuple[int, list[str] | None]:
@@ -296,8 +433,8 @@ def run_fmt(ctx: Context) -> tuple[int, list[str] | None]:
 
 def verify(ctx: Context) -> int:
     fmt_exit, fmt_command = run_fmt(ctx)
-    planned = {part: plan(ctx) for part, (plan, _) in PARTS.items()}
-    reports = run_parts(ctx, planned)
+    planned, policy = plan_parts(ctx, ("lint", "test"))
+    reports = run_parts(ctx, planned, policy)
     code = worst([fmt_exit, reports["lint"].exit, reports["test"].exit])
     if ctx.args.json:
         emit_json(
@@ -312,7 +449,8 @@ def verify(ctx: Context) -> int:
 
 
 def single(ctx: Context, part: str) -> int:
-    report = run_parts(ctx, {part: PARTS[part][0](ctx)})[part]
+    planned, policy = plan_parts(ctx, (part,))
+    report = run_parts(ctx, planned, policy)[part]
     if ctx.args.json:
         emit_json(report.as_json())
     return report.exit
