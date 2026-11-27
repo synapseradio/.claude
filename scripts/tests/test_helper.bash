@@ -52,7 +52,9 @@ write_git_config() {
 #######################################
 # Write the one executable every stub in this file links to, and run it once.
 # It appends "<name> <args>" to CALL_LOG, then sources the body the case
-# wrote for the name it was called by. macOS scans each newly written
+# wrote for the name it was called by. Where STUB_LOG_ARGV is set, it logs the
+# name and then each argument on a line of its own instead, so that an argument
+# holding a space stays one line. macOS scans each newly written
 # executable on its first exec, about a quarter second each and slower still
 # while other processes queue for the same scan; a link to a file already run
 # skips it:
@@ -67,7 +69,11 @@ build_stub_once() {
   cat >"${STUB_EXEC}" <<'EOF'
 #!/bin/bash
 stub_name="${0##*/}"
-printf '%s\n' "${stub_name} $*" >>"${CALL_LOG}"
+if [[ -n "${STUB_LOG_ARGV:-}" ]]; then
+  printf '%s\n' "${stub_name}" "$@" >>"${CALL_LOG}"
+else
+  printf '%s\n' "${stub_name} $*" >>"${CALL_LOG}"
+fi
 # shellcheck source=/dev/null
 source "${STUB_BODIES}/${stub_name}"
 EOF
@@ -99,6 +105,23 @@ assert_logged() {
   if ! grep -Fxq -- "$1" "${CALL_LOG}"; then
     echo "expected call not logged: $1" >&2
     cat "${CALL_LOG}" >&2
+    return 1
+  fi
+}
+
+#######################################
+# Fail unless CALL_LOG holds exactly the given lines, in order. Prints the log
+# against the expected lines on failure.
+# Arguments:
+#   The lines, one word each.
+#######################################
+assert_calls() {
+  local expected actual
+  expected="$(printf '%s\n' "$@")"
+  actual="$(<"${CALL_LOG}")"
+  if [[ "${actual}" != "${expected}" ]]; then
+    printf 'calls differ\n--- actual\n%s\n--- expected\n%s\n' \
+      "${actual}" "${expected}" >&2
     return 1
   fi
 }
