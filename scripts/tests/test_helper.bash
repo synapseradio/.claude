@@ -3,6 +3,9 @@
 # Shared setup for the bats suites under scripts/: a sandboxed environment,
 # command stubs that log their calls, and fixture repositories.
 
+# The gauge types directory in a checkout, exported for stubs that read it.
+export GAUGE_TYPES='features/mods/context-gauge/.claude-plugin/types'
+
 #######################################
 # Move every location a script could read or write into BATS_TEST_TMPDIR.
 # Globals:
@@ -254,14 +257,16 @@ enter_linked_worktree() {
 }
 
 #######################################
-# Write the engine-generated gauge types into a checkout.
+# Write the gauge types a primary checkout holds: a claude-code/index.d.ts.
+# Globals:
+#   GAUGE_TYPES
 # Arguments:
 #   The checkout, then the file content.
 #######################################
 write_gauge_types() {
-  local types="$1/features/mods/context-gauge/.claude-plugin/types"
-  mkdir -p "${types}"
-  printf '%s\n' "$2" >"${types}/tsconfig.json"
+  local types="$1/${GAUGE_TYPES}"
+  mkdir -p "${types}/claude-code"
+  printf '%s\n' "$2" >"${types}/claude-code/index.d.ts"
 }
 
 #######################################
@@ -285,13 +290,14 @@ write_bundled_types() {
 
 #######################################
 # Write gauge types as the engine lays them into a checkout: claude-code/
-# index.d.ts naming its version, and the tsconfig.
+# index.d.ts naming its version.
+# Globals:
+#   GAUGE_TYPES
 # Arguments:
 #   The checkout, the version, then the file body.
 #######################################
 write_engine_gauge_types() {
-  local types="$1/features/mods/context-gauge/.claude-plugin/types"
+  local types="$1/${GAUGE_TYPES}"
   mkdir -p "${types}/claude-code"
   printf '// Written by Claude Code %s.\n%s\n' "$2" "$3" >"${types}/claude-code/index.d.ts"
-  printf 'engine tsconfig\n' >"${types}/tsconfig.json"
 }
