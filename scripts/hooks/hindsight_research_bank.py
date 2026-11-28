@@ -29,7 +29,7 @@ STRATEGY = {
 }
 
 
-def request(method, path, body=None):
+def request(method, path, body=None) -> dict:
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(
         API_URL + path, data=data, method=method, headers={"Content-Type": "application/json"}
@@ -38,7 +38,7 @@ def request(method, path, body=None):
         return json.load(response)
 
 
-def resolve_bank(cwd):
+def resolve_bank(cwd) -> str:
     result = subprocess.run(
         ["node", str(STATUS_SCRIPT), "--repo", cwd],
         capture_output=True,
@@ -49,7 +49,7 @@ def resolve_bank(cwd):
     return json.loads(result.stdout)["bank"]
 
 
-def ensure_strategy(bank):
+def ensure_strategy(bank) -> None:
     config = request("GET", f"/v1/default/banks/{bank}/config")
     strategies = (config.get("config") or config).get("retain_strategies") or {}
     if STRATEGY_NAME in strategies:
@@ -60,7 +60,7 @@ def ensure_strategy(bank):
     )
 
 
-def retain_report(cwd, repo, document_id, content, metadata):
+def retain_report(cwd, repo, document_id, content, metadata) -> str:
     """Queue a research report as one document in the bank resolved for cwd; returns the bank."""
     bank = resolve_bank(cwd)
     ensure_strategy(bank)

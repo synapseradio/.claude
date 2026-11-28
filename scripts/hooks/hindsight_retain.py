@@ -14,14 +14,14 @@ CONFIG = Path.home() / ".hindsight" / "coding-agent.json"
 DEFAULT_API = "http://localhost:8888"
 
 
-def api_url():
+def api_url() -> str:
     try:
         return json.loads(CONFIG.read_text()).get("apiUrl") or DEFAULT_API
     except OSError, ValueError:
         return DEFAULT_API
 
 
-def repo_name(cwd):
+def repo_name(cwd) -> str | None:
     """Basename of the main worktree holding cwd, or None outside a git repository."""
     try:
         common = subprocess.run(
@@ -36,7 +36,7 @@ def repo_name(cwd):
     return Path(common).parent.name or None
 
 
-def retain(bank, content, document_id, tags, context):
+def retain(bank, content, document_id, tags, context) -> None:
     """Queue one document for async extraction; the server answers before extracting."""
     body = json.dumps(
         {

@@ -7,7 +7,7 @@ DIVIDER = "---"
 RULE_BODY = Path(__file__).resolve().parent.parent / "rule-text" / "epistemic-marks.md"
 
 
-def after_divider(raw):
+def after_divider(raw) -> str:
     """Everything past the first divider line, or all of it without one."""
     lines = raw.splitlines()
     for number, line in enumerate(lines):
@@ -16,7 +16,7 @@ def after_divider(raw):
     return raw
 
 
-def rule_text(path=None):
+def rule_text(path=None) -> str:
     """The teaching half of the rule file, empty where it cannot be read."""
     try:
         raw = (path or RULE_BODY).read_text()
