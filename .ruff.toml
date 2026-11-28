@@ -168,3 +168,12 @@ select = [
   "W605",
 ]
 ignore = ["E501", "W191"]
+
+# Ruff resolves a module as first-party when the source root holds a directory
+# of that name, and the harness creates the gitignored tasks/ directory in the
+# primary checkout only, so the sibling module scripts/verify/tasks.py sorted
+# differently there than in a worktree. Naming it third-party puts it in the
+# section its sibling modules already use.
+# https://docs.astral.sh/ruff/settings/#lint_isort_known-third-party
+[lint.isort]
+known-third-party = ["tasks"]
