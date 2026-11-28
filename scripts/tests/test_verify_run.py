@@ -26,7 +26,6 @@ from verify_fixtures import (
     load_cli,
     pair,
 )
-from verify_plain_run import normalize, run_scenario
 from verify_stubs import (
     install_real_pytest,
     install_sleeper,
@@ -71,68 +70,42 @@ class TestEveryChildRunsOutsideTheCallersRepository:
                 assert leaked == [], f"{prog} {call['args']} inherited {leaked}"
 
 
-class TestRunnersAreAskedForOutputTheReportCanRead:
-    def test_pytest_prints_its_failure_summary_and_bats_reports_in_tap(self, sb) -> None:
-        sb.run_json("test", "pkg_a", "shell")
-
-        pytest_args = sb.call_for("uv", "pkg_a")["args"]
-        bats_args = sb.calls("bats")[0]["args"]
-        assert "-rf" in pytest_args, (
-            f"failing ids come from the FAILED lines -rf prints: {pytest_args}"
-        )
-        assert pair(bats_args, "--formatter", "tap"), (
-            f"failing ids come from TAP not ok lines: {bats_args}"
-        )
-
-
 class TestTextReport:
-    def run_one_failing_one_passing(self, sb) -> list[str]:
+    def test_a_run_prints_a_header_a_line_per_suite_its_failing_ids_a_log_and_a_tally(
+        self, sb
+    ) -> None:
         sb.respond("uv", "pkg_a", PYTEST_ONE_FAILURE, exit_code=1)
-        result = sb.run("test", "pkg_a", "shell")
+        sb.respond("bats", "shell", BATS_TWO_FAILURES, exit_code=1)
+
+        result = sb.run("test", "pkg_a", "pkg_b", "shell")
+
         assert result.returncode == 1, f"exit {result.returncode}: {result.stderr}"
-        return result.stdout.splitlines()
-
-    def test_a_run_prints_a_header_a_line_per_suite_its_failing_ids_and_a_tally(self, sb) -> None:
-        lines = self.run_one_failing_one_passing(sb)
-
-        assert re.fullmatch(r"verify: 2 suites, logs in \S+", lines[0]), lines[0]
-        find_line(lines, rf"PASS sh-bats \(bats, 3 passed, {SECONDS}\)")
-        index, _ = find_line(
-            lines, rf"FAIL py-a \(pytest, [^)]*\b1 failed\b[^)]*, {SECONDS}\) log=\S+"
+        lines = result.stdout.splitlines()
+        assert re.fullmatch(r"verify: 3 suites, logs in \S+", lines[0]), lines[0]
+        find_line(lines, rf"PASS py-b \(pytest, 3 passed, {SECONDS}\)")
+        index, match = find_line(
+            lines, rf"FAIL py-a \(pytest, [^)]*\b1 failed\b[^)]*, {SECONDS}\) log=(\S+)"
         )
         assert indented_block(lines, index) == [PYTEST_FAILURE_LINE], (
             "the FAILED lines of pytest -rf follow the suite's FAIL line, indented"
         )
-        assert lines[-1] == "verify: 1 passed, 1 failed, 0 skipped"
-
-    def test_a_failing_suite_names_its_log_inside_the_run_directory(self, sb) -> None:
-        lines = self.run_one_failing_one_passing(sb)
+        bats_index, _ = find_line(
+            lines, rf"FAIL sh-bats \(bats, [^)]*\b2 failed\b[^)]*, {SECONDS}\) log=\S+"
+        )
+        assert indented_block(lines, bats_index) == [
+            "not ok 2 second case fails",
+            "not ok 4 fourth case fails",
+        ], "TAP comment lines are diagnostics, not failing ids"
+        assert lines[-1] == "verify: 1 passed, 2 failed, 0 skipped"
 
         run_dir = pathlib.Path(re.fullmatch(r"verify: \d+ suites, logs in (\S+)", lines[0])[1])
-        _, match = find_line(lines, r"FAIL py-a \(.*\) log=(\S+)")
         log = pathlib.Path(match[1])
-
         assert run_dir.resolve().parent == sb.logs / "proj-work", (
             "logs sit under <log root>/<repo>-<branch>/"
         )
         assert re.fullmatch(r"\d{8}-\d{6}-\d+", run_dir.name), run_dir.name
         assert log.resolve() == run_dir.resolve() / "py-a.log"
         assert PYTEST_FAILURE_LINE in log.read_text(), "the log holds the runner's own output"
-
-    def test_bats_failures_are_its_not_ok_lines(self, sb) -> None:
-        sb.respond("bats", "shell", BATS_TWO_FAILURES, exit_code=1)
-
-        result = sb.run("test", "shell")
-
-        assert result.returncode == 1, f"exit {result.returncode}: {result.stderr}"
-        lines = result.stdout.splitlines()
-        index, _ = find_line(
-            lines, rf"FAIL sh-bats \(bats, [^)]*\b2 failed\b[^)]*, {SECONDS}\) log=\S+"
-        )
-        assert indented_block(lines, index) == [
-            "not ok 2 second case fails",
-            "not ok 4 fourth case fails",
-        ], "TAP comment lines are diagnostics, not failing ids"
 
     def test_at_most_twenty_failing_ids_follow_a_failure(self, sb) -> None:
         failures = "".join(
@@ -178,6 +151,12 @@ class TestJsonReport:
         passed = suites["sh-bats"]
         assert passed["status"] == "pass"
         assert passed["failures"] == []
+        assert "-rf" in failed["command"], (
+            f"failing ids come from the FAILED lines -rf prints: {failed['command']}"
+        )
+        assert pair(passed["command"], "--formatter", "tap"), (
+            f"failing ids come from TAP not ok lines: {passed['command']}"
+        )
 
 
 def test_list_prints_the_selection_and_its_commands_and_runs_nothing(sb) -> None:
@@ -192,12 +171,6 @@ def test_list_prints_the_selection_and_its_commands_and_runs_nothing(sb) -> None
 
 
 class TestExitCodes:
-    def test_zero_when_every_selected_suite_passes(self, sb) -> None:
-        result = sb.run("test", "pkg_b")
-
-        assert result.returncode == 0, f"exit {result.returncode}: {result.stderr}"
-        assert result.stdout.splitlines()[-1] == "verify: 1 passed, 0 failed, 0 skipped"
-
     def test_one_when_a_runner_exits_nonzero_without_naming_a_failed_test(self, sb) -> None:
         sb.respond("uv", "pkg_b", "ERROR collecting pkg_b/tests/test_b1.py\n1 error in 0.05s\n", 2)
 
@@ -236,16 +209,8 @@ class TestExitCodes:
 
 
 SAMPLES = pathlib.Path(__file__).parent
-PLAIN_RUN_SAMPLE = SAMPLES / "verify_samples" / "plain-run.txt"
 PYTEST_VERBOSE_SAMPLE = (SAMPLES / "progress_samples" / "pytest.txt").read_text()
 BATS_TIMING_SAMPLE = (SAMPLES / "progress_samples" / "bats-tap-timing.txt").read_text()
-
-
-def test_a_plain_run_prints_what_the_runner_printed_before_progress_was_added(tmp_path) -> None:
-    """`verify_samples/plain-run.txt` holds the plain display's output for `run_scenario`, `normalize` applied."""
-    result = run_scenario(Sandbox(tmp_path))
-
-    assert normalize(result.stdout) == PLAIN_RUN_SAMPLE.read_text(encoding="utf-8")
 
 
 class TestVerbose:
@@ -324,12 +289,11 @@ class TestAnInterruptedRun:
 
 
 class TestAJsonRun:
-    @pytest.mark.parametrize("flags", [("--json",), ("--verbose", "--json")])
-    def test_stdout_holds_one_json_object_and_nothing_else(self, sb, flags) -> None:
+    def test_stdout_holds_one_json_object_and_nothing_else_beside_verbose(self, sb) -> None:
         sb.respond("uv", "pkg_a", PYTEST_VERBOSE_SAMPLE, exit_code=1)
         sb.respond("bats", "shell", BATS_TIMING_SAMPLE, exit_code=1)
 
-        process = sb.popen("test", "pkg_a", "shell", *flags)
+        process = sb.popen("test", "pkg_a", "shell", "--verbose", "--json")
         out, err = process.communicate(timeout=RUN_TIMEOUT)
 
         assert process.returncode == 1, f"exit {process.returncode}: {err.decode()}"

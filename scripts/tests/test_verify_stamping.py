@@ -155,11 +155,12 @@ def stamped(tmp_path, make4) -> Callable[..., Stamped]:
     return build
 
 
-class TestTwoRunsWithNothingChanged:
-    def test_the_second_run_starts_the_same_tasks_and_counts_every_subject_fresh(
+class TestRunsOfTheSameTree:
+    def test_a_rerun_starts_the_same_tasks_and_counts_every_subject_fresh_but_a_rewritten_file(
         self, stamped
     ) -> None:
         st = stamped(STAMPED_FILES, real_pytest=True)
+        rewritten = "pkg_a/tests/test_a2.py"
 
         first = st.report("test")
         second = st.report("test")
@@ -181,20 +182,11 @@ class TestTwoRunsWithNothingChanged:
         )
         assert line["fresh_subjects"] == ALL_SUBJECTS
 
-
-class TestATestFileRewrittenBetweenRuns:
-    def test_it_is_the_one_subject_missing_from_fresh_and_selection_is_unchanged(
-        self, stamped
-    ) -> None:
-        st = stamped(STAMPED_FILES, real_pytest=True)
-        rewritten = "pkg_a/tests/test_a2.py"
-
-        first = st.report("test")
         st.sb.write(rewritten, "def test_two():\n    assert 1 + 1 == 2\n")
-        second = st.report("test")
+        third = st.report("test")
 
-        assert second["exit"] == 0, "the rewritten file still passes"
-        assert commands(second) == commands(first), (
+        assert third["exit"] == 0, "the rewritten file still passes"
+        assert commands(third) == commands(first), (
             "the run still starts every task the first did; shadow mode skips nothing"
         )
         line = st.shadow()[-1]
@@ -345,8 +337,8 @@ class TestAnInterruptedRun:
         )
 
 
-class TestAListRun:
-    def test_it_writes_no_shadow_line_and_changes_no_stamp(self, stamped) -> None:
+class TestRunsThatLeaveTheStampsAlone:
+    def test_list_lint_and_fmt_write_no_shadow_line_and_change_no_stamp(self, stamped) -> None:
         st = stamped(STAMPED_FILES)
 
         listed_first = st.run("test", "shell", "mod", "--list")
@@ -354,31 +346,17 @@ class TestAListRun:
         st.report("test", "shell", "mod")
         first_line = st.shadow()[-1]
         listed_again = st.run("test", "shell", "mod", "--list")
-        st.report("test", "shell", "mod")
-
-        assert (listed_first.returncode, listed_again.returncode) == (0, 0), "--list exits 0"
-        assert no_line_after_first_list == [], "--list on a fresh worktree writes no shadow line"
-        assert first_line["fresh_subjects"] == [], f"--list recorded a stamp: {first_line}"
-        lines = st.shadow()
-        assert len(lines) == 2, f"only the two real runs wrote a line: {lines}"
-        assert lines[-1]["fresh_subjects"] == sorted([*BATS_FILES, MOD_SUBJECT]), (
-            f"--list on stamped files forgot a stamp: {lines[-1]}"
-        )
-
-
-class TestLintAndFmtRuns:
-    def test_they_write_no_shadow_line_and_change_no_stamp(self, stamped) -> None:
-        st = stamped(STAMPED_FILES)
-        st.report("test", "shell", "mod")
-
         linted = st.run("lint")
         formatted = st.run("fmt")
         st.report("test", "shell", "mod")
 
+        assert (listed_first.returncode, listed_again.returncode) == (0, 0), "--list exits 0"
         assert linted.returncode == 0, f"lint exit {linted.returncode}: {linted.stderr}"
         assert formatted.returncode == 0, f"fmt exit {formatted.returncode}: {formatted.stderr}"
+        assert no_line_after_first_list == [], "--list on a fresh worktree writes no shadow line"
+        assert first_line["fresh_subjects"] == [], f"--list recorded a stamp: {first_line}"
         lines = st.shadow()
-        assert len(lines) == 2, f"only the two test runs wrote a line: {lines}"
+        assert len(lines) == 2, f"only the two real test runs wrote a line: {lines}"
         assert lines[-1]["fresh_subjects"] == sorted([*BATS_FILES, MOD_SUBJECT]), (
-            f"lint or fmt changed a stamp: {lines[-1]}"
+            f"--list, lint, or fmt changed a stamp: {lines[-1]}"
         )

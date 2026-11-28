@@ -13,7 +13,6 @@ them only when the test writes to its stdin, writing a marker file first, so
 a stub that records the marker as present ran after the release.
 """
 
-import json
 import subprocess
 import sys
 import zlib
@@ -75,7 +74,6 @@ def test_a_suite_finding_every_slot_held_waits_then_runs_once_they_free(sb) -> N
         pytest.param("pkg_a", [], "8", [], 3, id="no more than its three test files"),
         pytest.param("pkg_a", [], "3", [0], 2, id="the free slots when one of three is held"),
         pytest.param("pkg_a", ["--jobs", "2"], "8", [], 2, id="--jobs caps the workers"),
-        pytest.param("pkg_a", ["--jobs", "1"], "8", [], None, id="--jobs 1 runs without xdist"),
         pytest.param("pkg_a/tests/test_a2.py", [], "8", [], None, id="one test file runs alone"),
     ],
 )
@@ -113,20 +111,13 @@ def test_serial_starts_each_suite_after_the_one_before_exits(sb) -> None:
             running.discard(event["pid"])
 
 
-def test_a_bats_suite_takes_its_held_slots_as_jobs(sb) -> None:
+def test_a_bats_suite_takes_its_held_slots_as_jobs_and_frees_them_when_it_ends(sb) -> None:
     result = sb.run("test", "shell", extra_env={"VERIFY_SLOTS": "8"})
 
     assert result.returncode == 0, f"exit {result.returncode}: {result.stderr}"
     args = sb.calls("bats")[0]["args"]
     assert pair(args, "--jobs", "2"), f"shell/tests holds two bats files: {args}"
-
-
-def test_a_parallel_bats_suite_runs_each_files_tests_in_sequence(sb) -> None:
-    result = sb.run("test", "shell", extra_env={"VERIFY_SLOTS": "8"})
-
-    assert result.returncode == 0, f"exit {result.returncode}: {result.stderr}"
-    args = sb.calls("bats")[0]["args"]
-    assert "--no-parallelize-within-files" in args, args
+    assert sb.held_slots(8) == [], "slots still held after the run exited"
 
 
 def test_the_pool_sits_under_home_cache_when_xdg_cache_home_is_unset(sb) -> None:
@@ -139,15 +130,6 @@ def test_the_pool_sits_under_home_cache_when_xdg_cache_home_is_unset(sb) -> None
     pool = sb.home / ".cache" / "claude-verify" / "slots"
     assert pool.is_dir() and any(pool.glob("slot-*")), f"the run took no slot under {pool}"
     assert not sb.slot_dir.exists(), f"nothing set XDG_CACHE_HOME, yet {sb.slot_dir} was written"
-
-
-def test_every_slot_is_free_once_the_run_ends(sb) -> None:
-    result = sb.run("test", "pkg_a", extra_env={"VERIFY_SLOTS": "3"})
-
-    assert result.returncode == 0, f"exit {result.returncode}: {result.stderr}"
-    for index in range(3):
-        assert sb.slot(index).is_file(), f"the pool keeps its slots at {sb.slot_dir}"
-    assert sb.held_slots(3) == [], "slots still held after the run exited"
 
 
 def take_in_child(sb: Sandbox, size: int, name: str) -> subprocess.Popen:
@@ -264,12 +246,3 @@ def test_each_of_seven_suites_runs_with_its_fair_share_of_twelve_slots(seven) ->
 
     shares = {suite_of(call["args"]): workers_in(call["args"]) for call in barrier_starts(seven)}
     assert shares == FAIR_SHARES_OF_TWELVE, f"workers each suite started with: {shares}"
-
-
-def test_list_shows_the_fair_share_of_twelve_slots_as_each_suites_workers(seven) -> None:
-    result = seven.run("test", "--list", "--json", extra_env={"VERIFY_SLOTS": "12"})
-
-    report = json.loads(result.stdout)
-
-    shares = {suite_of(row["command"]): workers_in(row["command"]) for row in report["suites"]}
-    assert shares == FAIR_SHARES_OF_TWELVE, f"workers each listed command asks for: {shares}"

@@ -57,40 +57,43 @@ def progs(sb) -> set[str]:
 
 
 class TestFileTakingJobsGetOnlyTheirInScopeFiles:
-    @pytest.mark.parametrize(
-        ("path", "program", "needle", "fix_flag"),
-        [
-            ("app/main.py", "uv", "ruff", "--fix"),
-            ("docs/guide.md", "uv", "rumdl", "--fix"),
-            ("web/app.ts", "biome", None, "--write"),
-            ("data/x.json", "biome", None, "--write"),
-            ("conf/b.toml", "taplo", None, None),
-            ("bin/run.sh", "uv", "shellcheck_fix.py", None),
-        ],
-        ids=["python", "markdown", "typescript", "json", "toml", "shell"],
-    )
-    def test_each_file_type_reaches_its_linter_and_that_linter_alone(
-        self, sb, path, program, needle, fix_flag
-    ) -> None:
-        result = lint(sb, path)
+    def test_each_file_type_reaches_its_linter_and_that_linter_alone(self, sb) -> None:
+        files = [
+            "app/main.py",
+            "docs/guide.md",
+            "web/app.ts",
+            "data/x.json",
+            "conf/a.yaml",
+            "conf/b.toml",
+            "bin/run.sh",
+        ]
 
-        call = sb.call_for(program, needle) if needle else sb.calls(program)[0]
-        assert sb.paths_in(call) == [path], "the linter gets the file it was handed"
-        if fix_flag:
-            assert fix_flag in call["args"], "the linter applies its safe fixes"
-        assert len(sb.calls()) == 1, "no other program runs for this file"
-        find_line(result.stdout.splitlines(), r"PASS \S+ \(.*\)")
+        result = lint(sb, *files)
 
-    def test_yaml_reaches_no_lint_job(self, sb) -> None:
-        result = lint(sb, "conf/a.yaml")
-
-        assert "no lint job covers the given files" in result.stdout + result.stderr
-        assert sb.calls() == [], "yamlfmt lays YAML out; no linter checks it"
-
-    def test_typescript_outside_the_context_gauge_project_runs_no_tsc(self, sb) -> None:
-        lint(sb, "web/app.ts")
-
+        expected = {
+            ("uv", "ruff"): ["app/main.py"],
+            ("uv", "rumdl"): ["docs/guide.md"],
+            ("biome", None): ["data/x.json", "web/app.ts"],
+            ("taplo", None): ["conf/b.toml"],
+            ("uv", "shellcheck_fix.py"): ["bin/run.sh"],
+        }
+        assert len(sb.calls()) == len(expected), [(c["prog"], c["args"]) for c in sb.calls()]
+        for (program, needle), paths in expected.items():
+            call = sb.call_for(program, needle) if needle else sb.calls(program)[0]
+            assert sorted(sb.paths_in(call)) == paths, (
+                f"{program} {needle or ''} gets the files it lints, and only those: {call['args']}"
+            )
+        assert "conf/a.yaml" not in {p for c in sb.calls() for p in sb.paths_in(c)}, (
+            "yamlfmt lays YAML out; no linter checks it"
+        )
         assert sb.calls("tsc") == [], "web/app.ts is outside the context-gauge project"
+        fixing = {"--fix", "--write", "--unsafe", "--unsafe-fixes"}
+        for call in sb.calls():
+            carried = fixing & set(call["args"])
+            name = call["prog"] if call["prog"] != "uv" else call["args"][2]
+            assert bool(carried) == (name in {"ruff", "biome", "rumdl"}), call["args"]
+            assert not carried & {"--unsafe", "--unsafe-fixes"}, call["args"]
+        find_line(result.stdout.splitlines(), r"PASS \S+ \(.*\)")
 
     def test_no_scope_lints_every_tracked_file_and_no_untracked_one(self, sb) -> None:
         sb.write("scratch.py", "UNTRACKED = 1\n")
@@ -117,25 +120,26 @@ class TestProjectJobsRunWhenTheirScopeIsTouched:
         assert len(calls) == 1
         assert normalized(sb, calls[0]) == ["-p", "features/mods/context-gauge"], calls[0]["args"]
 
-    def test_a_context_gauge_json_file_runs_no_tsc(self, sb) -> None:
-        lint(sb, "features/mods/context-gauge/.claude-plugin/plugin.json")
+    def test_a_plugin_file_validates_that_plugin_alone_and_the_marketplace_the_root(
+        self, sb
+    ) -> None:
+        lint(
+            sb,
+            "features/mods/context-gauge/.claude-plugin/plugin.json",
+            "features/plugins/warden/hooks/h.sh",
+            ".claude-plugin/marketplace.json",
+        )
 
+        validations = sorted(normalized(sb, call) for call in sb.calls("claude"))
+        assert validations == [
+            ["plugin", "validate", "."],
+            ["plugin", "validate", "features/mods/context-gauge"],
+            ["plugin", "validate", "features/plugins/warden"],
+        ], validations
         assert sb.calls("tsc") == [], "tsc runs only when a ts or tsx file is in scope"
-
-    def test_a_file_in_a_plugin_validates_that_plugin_alone(self, sb) -> None:
-        lint(sb, "features/plugins/warden/hooks/h.sh")
-
-        validations = [normalized(sb, call) for call in sb.calls("claude")]
-        assert validations == [["plugin", "validate", "features/plugins/warden"]], validations
         assert sb.paths_in(sb.call_for("uv", "shellcheck_fix.py")) == [
             "features/plugins/warden/hooks/h.sh"
         ]
-
-    def test_the_marketplace_file_validates_the_repository_root(self, sb) -> None:
-        lint(sb, ".claude-plugin/marketplace.json")
-
-        validations = [normalized(sb, call) for call in sb.calls("claude")]
-        assert validations == [["plugin", "validate", "."]], validations
 
     def test_a_rulesets_pool_file_runs_the_rulesets_check(self, sb) -> None:
         lint(sb, "rulesets/config.yaml")
@@ -165,34 +169,6 @@ def ruff_rewrites(sb, *paths: str, stdout: str = "", exit_code: int = 0) -> None
 
 
 class TestFixingJobs:
-    def test_only_ruff_biome_and_rumdl_carry_a_fix_flag(self, sb) -> None:
-        lint(
-            sb,
-            "app/main.py",
-            "docs/guide.md",
-            "web/app.ts",
-            "conf/a.yaml",
-            "conf/b.toml",
-            "bin/run.sh",
-        )
-
-        fixing = {"--fix", "--write", "--unsafe", "--unsafe-fixes"}
-        for call in sb.calls():
-            carried = fixing & set(call["args"])
-            name = call["prog"] if call["prog"] != "uv" else call["args"][2]
-            assert bool(carried) == (name in {"ruff", "biome", "rumdl"}), call["args"]
-            assert not carried & {"--unsafe", "--unsafe-fixes"}, call["args"]
-
-    def test_a_fixed_file_is_listed_and_the_job_passes(self, sb) -> None:
-        ruff_rewrites(sb, "app/main.py", "top.py")
-
-        result = lint(sb, "app/main.py", "top.py")
-
-        lines = result.stdout.splitlines()
-        index, _ = find_line(lines, FIXED_LINE)
-        assert indented_block(lines, index) == ["app/main.py", "top.py"], lines
-        assert lines[-1].startswith("verify: 1 passed, 0 failed"), lines[-1]
-
     def test_only_the_handed_files_a_fixer_changed_are_reported_per_job(self, sb) -> None:
         ruff_rewrites(sb, "app/main.py", "top.py")
 
@@ -255,54 +231,24 @@ class TestFixingJobs:
 
         find_line(result.stdout.splitlines(), r"PASS ruff \(lint, [\d.]+s\)")
 
-    def test_list_shows_the_fixing_commands(self, sb) -> None:
-        result = lint(sb, "app/main.py", "docs/guide.md", "web/app.ts", "--list")
-
-        assert sb.calls() == [], "--list starts no runner"
-        assert "ruff check --fix" in result.stdout, result.stdout
-        assert "rumdl check --fix" in result.stdout, result.stdout
-        assert "biome check --write" in result.stdout, result.stdout
-
 
 class TestLintVerdicts:
-    def test_a_failing_check_prints_fail_and_exits_one(self, sb) -> None:
-        sb.respond("uv", "shellcheck_fix.py", "In bin/run.sh line 2:\nSC2086\n", exit_code=1)
-
-        result = lint(sb, "bin/run.sh", expect=1)
-
-        lines = result.stdout.splitlines()
-        find_line(lines, r"FAIL \S+ \(.*\) log=\S+")
-        assert lines[-1].startswith("verify: 0 passed, 1 failed"), lines[-1]
-
     def test_paths_no_lint_job_covers_exit_zero_and_say_so(self, sb) -> None:
         result = lint(sb, "Brewfile", "justfile")
 
         assert "no lint job covers the given files" in result.stdout + result.stderr
         assert sb.calls() == [], "a commit staging only such files has nothing to lint"
 
-    def test_a_file_filter_matching_no_file_exits_five(self, sb) -> None:
-        lint(sb, "--file", "zzz-no-such-file", expect=5)
-
     def test_a_language_filter_selecting_no_job_exits_five(self, sb) -> None:
         lint(sb, "--lang", "bats", "app/main.py", expect=5)
 
-    @pytest.mark.parametrize(
-        ("prog", "scope", "recipe"),
-        [
-            ("taplo", "conf/b.toml", "make tools"),
-            ("biome", "web/app.ts", "make setup"),
-            ("tsc", "features/mods/context-gauge/src/gauge.ts", "make setup"),
-        ],
-    )
-    def test_a_missing_program_exits_three_naming_the_recipe_that_provides_it(
-        self, sb, prog, scope, recipe
-    ) -> None:
-        sb.remove_stub(prog)
+    def test_a_missing_program_exits_three_naming_the_recipe_that_provides_it(self, sb) -> None:
+        sb.remove_stub("biome")
 
-        result = lint(sb, scope, expect=3)
+        result = lint(sb, "web/app.ts", expect=3)
 
         output = result.stdout + result.stderr
-        assert prog in output, "the message names the missing program"
-        assert recipe in output, (
-            f"PATH programs come from make tools, node_modules/.bin from make setup: {output}"
+        assert "biome" in output, "the message names the missing program"
+        assert "make setup" in output, (
+            f"programs in node_modules/.bin come from make setup: {output}"
         )

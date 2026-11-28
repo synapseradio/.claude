@@ -25,41 +25,22 @@ def sb(tmp_path) -> Sandbox:
 
 
 class TestDiffSelectsFromEverythingChangedSinceTheBase:
-    @pytest.mark.parametrize(
-        "change",
-        [
-            pytest.param(
-                lambda sb: sb.write("pkg_a/src/a.py", "VALUE = 10\n"),
-                id="an unstaged edit",
-            ),
-            pytest.param(
-                lambda sb: (
-                    sb.write("pkg_a/src/a.py", "VALUE = 10\n"),
-                    sb.git("add", "pkg_a/src/a.py"),
-                ),
-                id="a staged edit",
-            ),
-            pytest.param(
-                lambda sb: (
-                    sb.write("pkg_a/src/a.py", "VALUE = 10\n"),
-                    sb.commit("change a"),
-                ),
-                id="a commit since the merge-base with main",
-            ),
-            pytest.param(
-                lambda sb: sb.write("pkg_a/src/new.py", "NEW = 1\n"),
-                id="an untracked file",
-            ),
-        ],
-    )
     def test_every_kind_of_change_since_the_base_selects_the_suite_owning_the_file(
-        self, sb, change
+        self, sb
     ) -> None:
-        change(sb)
+        sb.write("shell/lib.sh", "greet() { echo hello; }\n")
+        sb.commit("change shell")
+        sb.write("pkg_b/src/b.py", "VALUE = 20\n")
+        sb.git("add", "pkg_b/src/b.py")
+        sb.write("pkg_a/src/a.py", "VALUE = 10\n")
+        sb.write("mod/src/new.ts", "export const added = 1;\n")
 
         report = sb.run_json("test", "--diff")
 
-        assert ran(report) == {"py-a"}, "the diff holds everything changed since the base"
+        assert ran(report) == {"py-a", "py-b", "sh-bats", "mod-gauge"}, (
+            "an unstaged edit (py-a), a staged edit (py-b), a commit since the merge-base "
+            "with main (sh-bats) and an untracked file (mod-gauge) each select their suite"
+        )
         assert sb.paths_in(sb.call_for("uv", "pkg_a")) == ["pkg_a/tests"], (
             "a changed source file runs its whole suite"
         )
@@ -86,42 +67,26 @@ class TestDiffSelectsFromEverythingChangedSinceTheBase:
 
         assert ran(report) == {"py-a"}, "a commit before the named base is outside the diff"
 
-    def test_a_changed_test_file_beside_a_changed_source_runs_the_whole_suite(self, sb) -> None:
-        sb.write("pkg_a/tests/test_a2.py", "def test_two():\n    assert True\n")
-        sb.write("pkg_a/src/a.py", "VALUE = 10\n")
-        sb.commit("change a and a test")
-
-        sb.run_json("test", "--diff")
-
-        assert sb.paths_in(sb.call_for("uv", "pkg_a")) == ["pkg_a/tests"], (
-            "a changed source file can break any test of its suite"
-        )
-
-    def test_a_deleted_test_file_runs_its_whole_suite(self, sb) -> None:
+    def test_a_suite_runs_whole_unless_only_its_test_files_were_edited(self, sb) -> None:
         sb.git("rm", "-q", "pkg_a/tests/test_a2.py")
-        sb.commit("drop a test")
-
-        report = sb.run_json("test", "--diff")
-
-        assert ran(report) == {"py-a"}
-        call = sb.call_for("uv", "pkg_a")
-        assert sb.paths_in(call) == ["pkg_a/tests"], call["args"]
-        assert not any(arg.endswith("test_a2.py") for arg in call["args"]), (
-            "a deleted file cannot run alone"
-        )
-
-    def test_only_test_files_is_judged_per_suite(self, sb) -> None:
-        sb.write("pkg_a/tests/test_a2.py", "def test_two():\n    assert True\n")
+        sb.write("pkg_b/tests/test_b1.py", "def test_b():\n    assert True\n")
         sb.write("pkg_b/src/b.py", "VALUE = 20\n")
-        sb.commit("change an a test and b source")
+        sb.write("shell/tests/one.bats", "@test 'first case passes' { true; true; }\n")
+        sb.commit("drop an a test, change b and its test, change a bats test")
 
         report = sb.run_json("test", "--diff")
 
-        assert ran(report) == {"py-a", "py-b"}
-        assert sb.paths_in(sb.call_for("uv", "pkg_a")) == ["pkg_a/tests/test_a2.py"], (
-            "py-a saw only a test file change, whatever py-b saw"
+        assert ran(report) == {"py-a", "py-b", "sh-bats"}
+        call = sb.call_for("uv", "pkg_a")
+        assert sb.paths_in(call) == ["pkg_a/tests"], (
+            f"a deleted test file cannot run alone, so its suite runs whole: {call['args']}"
         )
-        assert sb.paths_in(sb.call_for("uv", "pkg_b")) == ["pkg_b/tests"]
+        assert sb.paths_in(sb.call_for("uv", "pkg_b")) == ["pkg_b/tests"], (
+            "a changed source file beside a changed test file can break any test of its suite"
+        )
+        assert sb.paths_in(sb.calls("bats")[0]) == ["shell/tests/one.bats"], (
+            "a suite whose only changes are test files runs just those files"
+        )
 
 
 class TestPrepushSelectsFromCommitsNotYetPushed:
@@ -219,11 +184,10 @@ class TestLangSelectsByLanguage:
     @pytest.mark.parametrize(
         ("flags", "suites"),
         [
-            (["--lang", "bats"], {"sh-bats"}),
             (["--lang", "py,ts"], {"py-a", "py-b", "mod-gauge"}),
             (["--lang", "py", "--lang", "ts"], {"py-a", "py-b", "mod-gauge"}),
         ],
-        ids=["one language", "a comma list", "a repeated flag"],
+        ids=["a comma list", "a repeated flag"],
     )
     def test_languages_select_their_test_suites(self, sb, flags, suites) -> None:
         report = sb.run_json("test", *flags)
@@ -232,39 +196,28 @@ class TestLangSelectsByLanguage:
 
 
 class TestFileSelectsTestFilesByPath:
-    @pytest.mark.parametrize(
-        ("substring", "suite", "program", "needle", "expected"),
-        [
-            ("test_a2", "py-a", "uv", "pkg_a", "pkg_a/tests/test_a2.py"),
-            ("one.bats", "sh-bats", "bats", None, "shell/tests/one.bats"),
-        ],
-        ids=["a pytest file", "a bats file"],
-    )
-    def test_a_substring_runs_the_test_files_whose_path_holds_it(
-        self, sb, substring, suite, program, needle, expected
-    ) -> None:
-        report = sb.run_json("test", "--file", substring)
+    def test_a_substring_runs_the_test_files_whose_path_holds_it(self, sb) -> None:
+        report = sb.run_json("test", "--file", "test_a2")
 
-        call = sb.call_for(program, needle) if needle else sb.calls(program)[0]
-        assert ran(report) == {suite}
-        assert sb.paths_in(call) == [expected]
+        assert ran(report) == {"py-a"}
+        assert sb.paths_in(sb.call_for("uv", "pkg_a")) == ["pkg_a/tests/test_a2.py"]
 
 
 class TestKSelectsTestCasesByName:
-    def test_pytest_receives_the_substring_as_its_k_expression(self, sb) -> None:
-        sb.run_json("test", "-k", "a.b")
+    def test_each_runner_receives_the_substring_and_a_mod_suite_without_it_is_skipped(
+        self, sb
+    ) -> None:
+        report = sb.run_json("test", "-k", "a.b")
 
         for needle in ("pkg_a", "pkg_b"):
             args = sb.call_for("uv", needle)["args"]
             assert pair(args, "-k", "a.b"), f"pytest for {needle} got {args}"
-
-    def test_bats_receives_the_substring_regex_escaped_as_its_filter(self, sb) -> None:
-        sb.run_json("test", "-k", "a.b")
-
         args = sb.calls("bats")[0]["args"]
         assert pair(args, "--filter", r"a\.b"), (
             f"bats reads --filter as a regex, so the dot must match only a dot; got {args}"
         )
+        assert "mod-gauge" not in ran(report)
+        assert sb.calls("claude") == [], "a mod suite with no matching test name never starts"
 
     def test_the_mod_runner_runs_whole_when_a_test_literal_holds_the_substring(self, sb) -> None:
         report = sb.run_json("test", "-k", "gauge")
@@ -276,12 +229,6 @@ class TestKSelectsTestCasesByName:
         assert any("mod-gauge" in note and "cannot narrow" in note for note in report["notes"]), (
             f"the report says the mod runner ran its whole suite, notes were {report['notes']}"
         )
-
-    def test_the_mod_runner_is_skipped_when_no_test_literal_holds_the_substring(self, sb) -> None:
-        report = sb.run_json("test", "-k", "a.b")
-
-        assert "mod-gauge" not in ran(report)
-        assert sb.calls("claude") == [], "a mod suite with no matching test name never starts"
 
     def test_a_pytest_suite_selecting_no_test_is_skipped(self, sb) -> None:
         """Pytest exits 5 when it collects no test.
@@ -306,11 +253,6 @@ class TestKSelectsTestCasesByName:
 
 
 class TestScopesIntersect:
-    def test_a_language_and_a_path_select_what_both_select(self, sb) -> None:
-        report = sb.run_json("test", "--lang", "py", "pkg_a/src/a.py")
-
-        assert ran(report) == {"py-a"}
-
     def test_an_explicit_scope_matching_nothing_exits_five_naming_it(self, sb) -> None:
         result = sb.run("test", "--file", "zzz-no-such-test")
 

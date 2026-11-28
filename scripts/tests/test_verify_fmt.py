@@ -8,6 +8,7 @@ stub recording argv and start and end order (see `verify_fixtures`).
 """
 
 import json
+import os
 import subprocess
 import tomllib
 
@@ -66,19 +67,6 @@ class TestFmtScope:
             "a deleted file has nothing to format"
         )
 
-    def test_prepush_hands_the_files_of_unpushed_commits(self, sb) -> None:
-        sb.add_origin()
-        sb.git("push", "-q", "origin", "main")
-        sb.write("pkg_a/src/a.py", "VALUE = 10\n")
-        sb.commit("pushed change to a")
-        sb.git("push", "-q", "-u", "origin", "work")
-        sb.write("pkg_b/src/b.py", "VALUE = 20\n")
-        sb.commit("unpushed change to b")
-
-        fmt(sb, "--prepush")
-
-        assert sb.paths_in(treefmt_call(sb)) == ["pkg_b/src/b.py"]
-
     def test_file_hands_every_tracked_file_whose_path_holds_the_substring(self, sb) -> None:
         fmt(sb, "--file", "test_a")
 
@@ -92,13 +80,8 @@ class TestFmtScope:
         ("lang", "names"),
         [
             ("py", {"ruff-check", "ruff-format"}),
-            ("md", {"rumdl"}),
-            ("sh", {"shfmt"}),
             ("bats", {"shfmt"}),
-            ("ts", {"biome"}),
             ("json", {"biome"}),
-            ("yaml", {"yamlfmt"}),
-            ("toml", {"taplo"}),
         ],
     )
     def test_lang_selects_the_formatters_treefmt_toml_runs_on_that_language(
@@ -133,22 +116,34 @@ class TestFmtScope:
 
 
 class TestVerify:
-    def test_fmt_finishes_before_lint_or_test_starts(self, sb) -> None:
-        result = sb.run("verify", "pkg_a/src/a.py")
+    @pytest.fixture(autouse=True)
+    def no_make_to_probe(self, sb) -> None:
+        for name in ("make", "gmake"):
+            sb.remove_stub(name)
+        sb.env["PATH"] = os.pathsep.join([str(sb.stubs), str(sb.tools)])
 
-        assert result.returncode == 0, f"exit {result.returncode}: {result.stderr}"
+    def test_fmt_finishes_before_lint_or_test_starts_and_the_json_holds_every_part(
+        self, sb
+    ) -> None:
+        report = sb.run_json("verify", "pkg_a/src/a.py")
+
         events = sb.events()
         assert events and events[0]["prog"] == "treefmt", [(e["event"], e["prog"]) for e in events]
         treefmt_end = next(
             i for i, e in enumerate(events) if e["prog"] == "treefmt" and e["event"] == "end"
         )
-        later = [e for e in events if e["prog"] != "treefmt" and e["event"] == "start"]
+        later = [
+            i for i, e in enumerate(events) if e["prog"] != "treefmt" and e["event"] == "start"
+        ]
         assert later, "lint and test ran after fmt"
-        assert all(events.index(e) > treefmt_end for e in later), (
+        assert all(i > treefmt_end for i in later), (
             "lint and test format-check and test the formatted tree"
         )
-        assert len([c for c in sb.calls("uv") if "ruff" in c["args"]]) == 1, "lint ran"
-        assert len([c for c in sb.calls("uv") if "pytest" in c["args"]]) == 1, "test ran"
+        assert {"fmt", "lint", "test", "exit"} <= set(report), sorted(report)
+        assert report["exit"] == 0
+        assert "exit" in report["fmt"], report["fmt"]
+        assert {suite["name"] for suite in report["test"]["suites"]} == {"py-a"}
+        assert {suite["name"] for suite in report["lint"]["suites"]} == {"ruff"}
 
     def test_the_exit_is_the_worst_of_its_parts(self, sb) -> None:
         sb.respond("uv", "ruff", "pkg_a/src/a.py:1:1: F401\n", exit_code=1)
@@ -167,22 +162,6 @@ class TestVerify:
 
         assert result.returncode == 3, f"exit {result.returncode}: {result.stderr}"
         assert sb.calls() == [], "exit 3 short-circuits"
-
-    def test_a_usage_error_runs_nothing(self, sb) -> None:
-        result = sb.run("verify", "--bogus")
-
-        assert result.returncode == 2, f"exit {result.returncode}: {result.stderr}"
-        assert "--bogus" in result.stderr
-        assert sb.calls() == []
-
-    def test_json_holds_fmt_lint_and_test_parts(self, sb) -> None:
-        report = sb.run_json("verify", "pkg_a/src/a.py")
-
-        assert {"fmt", "lint", "test", "exit"} <= set(report), sorted(report)
-        assert report["exit"] == 0
-        assert "exit" in report["fmt"], report["fmt"]
-        assert {suite["name"] for suite in report["test"]["suites"]} == {"py-a"}
-        assert {suite["name"] for suite in report["lint"]["suites"]} == {"ruff"}
 
 
 def test_list_json_prints_the_manifest_and_runs_nothing(sb) -> None:

@@ -1,8 +1,0 @@
-verify: 4 suites, logs in <run-dir>
-note: stamps off: no GNU make 4 on PATH (found <stubs>/gmake 3.81, <stubs>/make 3.81); run make tools
-SKIP mod-gauge (mod, no test("...") name holds a.b)
-FAIL py-a (pytest, 1 failed, 2 passed, <seconds>s) log=<run-dir>/py-a.log
-  FAILED pkg_a/tests/test_a1.py::test_two - AssertionError: boom
-SKIP py-b (pytest, nothing selected)
-PASS sh-bats (bats, 3 passed, <seconds>s)
-verify: 1 passed, 1 failed, 2 skipped
