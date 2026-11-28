@@ -30,6 +30,7 @@
 
 !features/
 !features/**
+features/mods/*/.claude-plugin/types/
 
 !agents/
 !agents/**
