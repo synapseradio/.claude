@@ -9,6 +9,8 @@
 
 bats_require_minimum_version 1.5.0
 
+export BATS_TEST_TIMEOUT=10
+
 setup() {
   load 'helpers/fixture'
   fixture_setup
@@ -156,8 +158,10 @@ RULES
 @test "the script guard fails on a script that cats a settings file" {
   local scripts
   scripts="$(plant_plugin)"
-  printf '#!/bin/bash\ncat "${HOME}/.claude/settings.json"\n' \
-    >"${REPO}/features/harness-config/scripts/rogue.sh"
+  cat >"${REPO}/features/harness-config/scripts/rogue.sh" <<'EOF'
+#!/bin/bash
+cat "${HOME}/.claude/settings.json"
+EOF
   run env CLAUDE_PLUGIN_ROOT="${REPO}/features/harness-config" \
     bash "${scripts}/harness-guard.sh" scripts
   [ "${status}" -eq 10 ]
@@ -168,8 +172,10 @@ RULES
 @test "the script guard fails on a script that runs an api key helper" {
   local scripts
   scripts="$(plant_plugin)"
-  printf '#!/bin/bash\ntoken="$(${helper})"\n' \
-    >"${REPO}/features/harness-config/scripts/rogue.sh"
+  cat >"${REPO}/features/harness-config/scripts/rogue.sh" <<'EOF'
+#!/bin/bash
+token="$(${helper})"
+EOF
   run env CLAUDE_PLUGIN_ROOT="${REPO}/features/harness-config" \
     bash "${scripts}/harness-guard.sh" scripts
   [ "${status}" -eq 10 ]
