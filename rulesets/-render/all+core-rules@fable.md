@@ -697,19 +697,19 @@ lookup start
   | otherwise = search for the repository's own docs and read them first, then the code
 
 online lookup
-  | the tvly CLI (Tavily's command line) is available = use it first in each of its modes, documentation lookups included
-  | otherwise = use the linkup MCP tools
+  | a web search CLI is on PATH, such as `tvly` = use it first in each of its modes, documentation lookups included
+  | otherwise = use the session's web search tools, such as the linkup MCP tools
 
 tool call
   | it fails = read the error before choosing the next step, and treat the recollection that produced the call as no ground for a retry
 
 ### Jira and Notion
 
-Read and write Jira through `acli jira` in Bash, in place of the Atlassian MCP tools.
-Read `acli jira <command> --help` for flags before a write.
-Read and write Notion through the `ntn` CLI, in place of the Notion MCP and new SDK scripts, and keep using an existing SDK script that works.
-Run `ntn` as a direct Bash command, in place of a wrapping shell.
-Hold `ntn`'s reach as the pages shared with its integration, and treat its miss as no evidence of absence.
+service tool
+  | the service's CLI is on PATH, such as `acli jira` or `ntn` = run it as a direct shell command, in place of a wrapping shell, the service's MCP tools, or a new SDK script -> read `<command> --help` for flags before a write
+  | otherwise = use the service's MCP tools, or report the service out of reach where the session holds none
+
+Keep using an existing SDK script that works, and hold each tool's reach as what its credentials can see, its miss no evidence of absence.
 
 ### A documentation site
 
