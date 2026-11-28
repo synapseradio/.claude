@@ -24,6 +24,7 @@ from support import (
     user_text,
 )
 
+from epistemic_marks.ledger import fingerprint, state_path, write_turn
 from epistemic_marks.marks import MARK_CARRY, MARK_RESOLVE
 
 TOKENS = ("[?]", "[.?]", "[^?]", "[!?]")
@@ -306,6 +307,35 @@ class ABatchShowsEachMarkedLineOnceAndNeverBlocks(HookCase):
         main = self.context_of(self.batch(session, "session-two"))
         assert MARK_RESOLVE["[^?]"] in main
         assert MARK_CARRY["[^?]"] not in main
+
+    def test_a_line_the_turn_record_holds_is_not_sent_again(self) -> None:
+        line = "The endpoint has no other callers [?]."
+        transcript = self.transcript(user_text("do the thing"), assistant_text(line))
+        directory = self.root / "state"
+        directory.mkdir()
+        assert write_turn(state_path(directory, "session-three-stop-sent"), [fingerprint(line)], 1)
+
+        assert self.batch(transcript, "session-three") is None, "a block already listed the line"
+        assert line in self.context_of(self.batch(transcript, "session-four")), (
+            "another session's turn record holds nothing"
+        )
+
+    def test_the_notice_waits_for_a_batch_holding_a_write_call(self) -> None:
+        line = "The endpoint has no other callers [?]."
+        transcript = self.transcript(user_text("do the thing"), assistant_text(line))
+
+        def calls(*names) -> list:
+            return [{"tool_name": name, "tool_input": {}, "tool_use_id": name} for name in names]
+
+        reads = self.batch(transcript, "session-reads", tool_calls=calls("Read", "Bash"))
+        assert reads is None, "a batch of reads and commands draws no notice"
+        writes = self.batch(transcript, "session-writes", tool_calls=calls("Read", "Edit"))
+        assert line in self.context_of(writes)
+        sends = self.batch(transcript, "session-sends", tool_calls=calls("SendMessage"))
+        assert line in self.context_of(sends)
+        assert line in self.context_of(self.batch(transcript, "session-bare", tool_calls=None)), (
+            "a payload without the field runs the pass as before"
+        )
 
 
 class AStopChecksOnlyTheMarksNotYetHandedBack(HookCase):

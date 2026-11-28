@@ -8,7 +8,9 @@ the delegate's own report to carry, since nothing this hook returns reaches
 the caller. With --handback from PreToolUse on SubagentHandback, which reads
 the report a subagent in auto mode delivers through that tool and denies it
 in place of a SubagentStop block. With --batch from PostToolBatch, which
-never blocks and reports a line once per session.
+never blocks, reports a line once per session, speaks only after a batch
+holding a write call, and skips a line the turn's record shows a Stop,
+SubagentStop or handback pass already sent.
 
 Every pass reads the model's own text for marks alone, and stays silent
 about lines the model was already sent.
@@ -336,7 +338,22 @@ def run_handback(payload) -> None:
     sys.exit(0)
 
 
+# The tools whose calls can carry a claim out of the agent's hands. Bash and
+# MCP tools stay out, since their side effects cannot be told from the name.
+WRITE_TOOLS = frozenset({"Edit", "Write", "NotebookEdit", "Agent", "SendMessage"})
+
+
+def holds_write_call(payload) -> bool:
+    """Whether the batch holds a write call, true where the payload lists no calls."""
+    calls = payload.get("tool_calls")
+    if not isinstance(calls, list):
+        return True
+    return any(isinstance(call, dict) and call.get("tool_name") in WRITE_TOOLS for call in calls)
+
+
 def run_batch(payload) -> None:
+    if not holds_write_call(payload):
+        sys.exit(0)
     transcript = batch_transcript(payload)
     if not transcript or not Path(transcript).exists():
         sys.exit(0)
@@ -347,7 +364,8 @@ def run_batch(payload) -> None:
     prune(directory, time.time())
     path = state_path(directory, state_key(payload))
     reported = read_reported(path)
-    seen = set(reported)
+    sent, _ = read_turn(state_path(directory, f"{state_key(payload)}-stop-sent"))
+    seen = set(reported) | set(sent)
     fresh = unrecorded(lines_by_mark, seen)
     if not fresh:
         sys.exit(0)

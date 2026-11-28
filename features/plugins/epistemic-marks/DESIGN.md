@@ -149,7 +149,9 @@ step resting on a marked claim waits for the check.
 **The hooks hold what a token makes visible.** The Stop and SubagentStop
 passes block on a mark, a PreToolUse pass on `SubagentHandback` denies a
 subagent's handed-back report that carries one, and the PostToolBatch pass hands a mark back
-mid-turn with its act. Inside a delegate (the payload carries an `agent_id`)
+mid-turn with its act, only after a batch holding a write call (an edit, a file
+write, a spawn, or a message to another agent). A batch of reads, searches and
+commands stays silent, since the claim has not left the agent's hands. Inside a delegate (the payload carries an `agent_id`)
 that pass gives a relaying mark its carry act, as SubagentStop does, since a
 delegate reaches its caller only through its report. No pass reads a
 delegate's prompt. A marked claim in a prompt is how the rule asks an
@@ -269,6 +271,12 @@ sent the model the line. Every line of the final reply counts, including one
 an earlier message also carried, so a mark the reply holds still blocks. A
 line of an earlier message that the PostToolBatch pass never sent is checked
 as before.
+
+The skip runs both ways. The PostToolBatch pass reads the turn record and
+leaves out each line a Stop, SubagentStop or handback pass already sent, so a
+block's listing is not repeated by the next batch while the model runs the
+checks that resolve it. The batch record format stays as it is, and the pass
+still records each line it sends there.
 
 ## The uv launcher and where it installs
 

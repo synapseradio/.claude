@@ -29,7 +29,7 @@ class TheRecordHoldsNoTextOfAReportedLine(unittest.TestCase):
                 "hook_event_name": "PostToolBatch",
                 "session_id": "disclosure-case",
                 "transcript_path": str(transcript),
-                "tool_calls": [],
+                "tool_calls": [{"tool_name": "Edit", "tool_input": {}, "tool_use_id": "edit-one"}],
             }
             env = isolated_environment(root / "home", state_dir=state)
             code, out, err = run_hook(payload, "--batch", env=env)
