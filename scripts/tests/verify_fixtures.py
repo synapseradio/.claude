@@ -13,7 +13,9 @@ whether the release marker existed) to `calls.jsonl`, prints the canned output
 of the first response whose program matches and whose substring occurs in its
 argv, appends an end record, and exits with that response's code. A response
 may also name files to rewrite, which the stub does before printing, to
-simulate a fixer changing what it was handed.
+simulate a fixer changing what it was handed. Every stub is a symlink to one
+script written once per pytest process, which finds its sandbox's state
+directory and release marker through STUB_STATE and STUB_MARKER.
 
 The scratch repository is built once per pytest process and copied into each
 sandbox, so no test starts git to set one up and none can write into the
@@ -234,12 +236,12 @@ STUB = """\
 #!{python}
 import fcntl, json, os, pathlib, sys
 
-STATE = pathlib.Path({state!r})
-MARKER = pathlib.Path({marker!r})
-DEFAULT = {default!r}
+STATE = pathlib.Path(os.environ["STUB_STATE"])
+MARKER = pathlib.Path(os.environ["STUB_MARKER"])
 
 prog = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
+DEFAULT = {defaults!r}.get(prog, "")
 
 
 def record(entry):
@@ -317,6 +319,27 @@ def _template_root() -> pathlib.Path:
     root = pathlib.Path(tempfile.mkdtemp(prefix="verify-fixtures-")).resolve()
     atexit.register(shutil.rmtree, root, ignore_errors=True)
     return root
+
+
+@functools.cache
+def shared_executable(name: str, body: str) -> pathlib.Path:
+    """`body` as an executable under the per-process template root, written on the first call only.
+
+    macOS holds the first exec of each newly written executable for a malware
+    scan, about 0.15s each and one at a time across the machine, so a fresh
+    stub per sandbox pushes tests on parallel workers past their timeout.
+    """
+    path = _template_root() / "bin" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(body)
+    path.chmod(0o755)
+    return path
+
+
+def link_executable(path: pathlib.Path, target: pathlib.Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    path.symlink_to(target)
 
 
 def template_repo(files: dict[str, str]) -> pathlib.Path:
@@ -421,27 +444,23 @@ class Sandbox:
             "VERIFY_SLOTS": "8",
             "VERIFY_LOG_DIR": str(self.logs),
             "LANG": "C.UTF-8",
+            "STUB_STATE": str(self.state),
+            "STUB_MARKER": str(self.marker),
         }
         self.build_repo(files)
         for prog in PATH_PROGRAMS:
             self.install_stub(self.stubs / prog)
+        old_make = shared_executable("old-make", OLD_MAKE)
         for prog in OLD_MAKES:
-            (self.stubs / prog).write_text(OLD_MAKE)
-            (self.stubs / prog).chmod(0o755)
+            link_executable(self.stubs / prog, old_make)
         for prog in REPO_PROGRAMS:
             self.install_stub(self.repo / "node_modules" / ".bin" / prog)
 
     def install_stub(self, path: pathlib.Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            STUB.format(
-                python=sys.executable,
-                state=str(self.state),
-                marker=str(self.marker),
-                default=DEFAULT_OUTPUT.get(path.name, ""),
-            )
+        stub = shared_executable(
+            "stub", STUB.format(python=sys.executable, defaults=DEFAULT_OUTPUT)
         )
-        path.chmod(0o755)
+        link_executable(path, stub)
 
     def remove_stub(self, prog: str) -> None:
         """Remove a stub from PATH, or from node_modules/.bin for the repository's own tools."""

@@ -53,6 +53,7 @@ BARRIER_PATIENCE_SECONDS = 4
 
 def write_stub(sb: Sandbox, prog: str, body: str) -> None:
     path = sb.stubs / prog
+    path.unlink()
     path.write_text(body)
     path.chmod(0o755)
 
