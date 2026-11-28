@@ -151,6 +151,9 @@ git_guard::run_with_deadline() {
   kill -- "-${watcher}" >/dev/null 2>&1 || true
   # Reaping the killed watcher here keeps bash 3.2's job notice off stderr.
   wait "${watcher}" 2>/dev/null || true
+  # A sleep the watcher forked as the first kill landed missed that kill and
+  # outlives its parent, so signal the group again once the parent is gone.
+  kill -- "-${watcher}" >/dev/null 2>&1 || true
   ((monitor_was_on)) || set +m
   GG_DETAIL="$(<"${result_file}")"
   command rm -f "${result_file}"
