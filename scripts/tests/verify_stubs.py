@@ -11,27 +11,36 @@ import signal
 import sys
 import time
 
-from verify_fixtures import BATS_PASS, CLAUDE_PASS, PYTEST_PASS, RUN_TIMEOUT, Sandbox
+from verify_fixtures import (
+    BATS_PASS,
+    CLAUDE_PASS,
+    PYTEST_PASS,
+    RUN_TIMEOUT,
+    Sandbox,
+    link_executable,
+    shared_executable,
+)
 
 BARRIER = """\
 #!{python}
-import json, pathlib, sys, time
+import json, os, pathlib, sys, time
 
-state = pathlib.Path({state!r})
+prog = pathlib.Path(sys.argv[0]).name
+state = pathlib.Path(os.environ["STUB_STATE"])
 starts = state / "starts.jsonl"
 with open(starts, "a", encoding="utf-8") as log:
-    log.write(json.dumps({{"prog": pathlib.Path(sys.argv[0]).name, "args": sys.argv[1:]}}) + "\\n")
+    log.write(json.dumps({{"prog": prog, "args": sys.argv[1:]}}) + "\\n")
 deadline = time.monotonic() + {patience}
 while time.monotonic() < deadline and len(starts.read_text().splitlines()) < {expected}:
     time.sleep(0.02)
-sys.stdout.write({output!r})
+sys.stdout.write({outputs!r}[prog])
 """
 
 SLEEPER = """\
 #!{python}
 import os, pathlib, subprocess, time
 
-state = pathlib.Path({state!r})
+state = pathlib.Path(os.environ["STUB_STATE"])
 child = subprocess.Popen(["sleep", "30"])
 (state / "pids.tmp").write_text(f"{{os.getpid()}} {{child.pid}}")
 os.replace(state / "pids.tmp", state / "pids")
@@ -51,27 +60,21 @@ BARRIER_OUTPUT = {"uv": PYTEST_PASS, "bats": BATS_PASS, "claude": CLAUDE_PASS}
 BARRIER_PATIENCE_SECONDS = 4
 
 
-def write_stub(sb: Sandbox, prog: str, body: str) -> None:
-    path = sb.stubs / prog
-    path.unlink()
-    path.write_text(body)
-    path.chmod(0o755)
+def link_stub(sb: Sandbox, prog: str, name: str, body: str) -> None:
+    """Point `prog` on the sandbox's PATH at the shared script `name`, which holds `body`."""
+    link_executable(sb.stubs / prog, shared_executable(name, body))
 
 
 def install_barrier_stubs(sb: Sandbox, expected: int) -> None:
     """Make `uv`, `bats`, and `claude` log their argv, then wait until `expected` stubs have started before they print and exit."""
-    for prog, output in BARRIER_OUTPUT.items():
-        write_stub(
-            sb,
-            prog,
-            BARRIER.format(
-                python=sys.executable,
-                state=str(sb.state),
-                patience=BARRIER_PATIENCE_SECONDS,
-                expected=expected,
-                output=output,
-            ),
-        )
+    body = BARRIER.format(
+        python=sys.executable,
+        patience=BARRIER_PATIENCE_SECONDS,
+        expected=expected,
+        outputs=BARRIER_OUTPUT,
+    )
+    for prog in BARRIER_OUTPUT:
+        link_stub(sb, prog, f"barrier-{expected}", body)
 
 
 def barrier_starts(sb: Sandbox) -> list[dict]:
@@ -84,7 +87,7 @@ def barrier_starts(sb: Sandbox) -> list[dict]:
 
 def install_sleeper(sb: Sandbox, prog: str) -> None:
     """Make `prog` start a child `sleep`, record both process ids in `stub-state/pids`, and sleep."""
-    write_stub(sb, prog, SLEEPER.format(python=sys.executable, state=str(sb.state)))
+    link_stub(sb, prog, "sleeper", SLEEPER.format(python=sys.executable))
 
 
 def sleeper_pids(sb: Sandbox, timeout: float = RUN_TIMEOUT) -> list[int]:
@@ -99,7 +102,7 @@ def sleeper_pids(sb: Sandbox, timeout: float = RUN_TIMEOUT) -> list[int]:
 
 def install_real_pytest(sb: Sandbox) -> None:
     """Make `uv run --frozen pytest ...` run the interpreter's own pytest with the rest of the arguments."""
-    write_stub(sb, "uv", REAL_PYTEST.format(python=sys.executable))
+    link_stub(sb, "uv", "real-pytest", REAL_PYTEST.format(python=sys.executable))
 
 
 def is_alive(pid: int) -> bool:
