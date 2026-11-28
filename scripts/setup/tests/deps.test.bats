@@ -17,6 +17,7 @@ setup_file() {
 setup() {
   load '../../tests/test_helper'
   SETUP="${BATS_TEST_DIRNAME}/../../setup.sh"
+  export SETUP_CLAUDE_TMP_ROOT="${BATS_TEST_TMPDIR}/claude-tmp"
 }
 
 @test "the first setup deps runs bun install and uv sync" {
@@ -79,13 +80,83 @@ setup() {
   assert_logged 'bun install --frozen-lockfile'
 }
 
-@test "the primary checkout skips gauge types and keeps its own copy" {
+@test "the primary checkout with no bundled file skips gauge types and keeps its own copy" {
   enter_fixture_repo primary
   write_gauge_types "${BATS_TEST_TMPDIR}/primary" 'primary types'
   run bash "${SETUP}" deps
   [ "${status}" -eq 0 ]
-  [[ "${output}" == *"skip gauge-types (primary checkout)"* ]]
+  [[ "${output}" == *"skip gauge-types (no bundled claude-code.d.ts)"* ]]
   [ "$(cat features/mods/context-gauge/.claude-plugin/types/tsconfig.json)" = 'primary types' ]
+}
+
+@test "the primary checkout lays gauge types from a bundled file when it has none" {
+  enter_fixture_repo primary
+  write_bundled_types 2.1.332 aaa 'declare module "claude-code" {}'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"run gauge-types"* ]]
+  [ "$(cat "${GAUGE_TYPES}/claude-code/index.d.ts")" = "$(cat "${SETUP_CLAUDE_TMP_ROOT}/claude-test/bundled-skills/2.1.332/aaa/plugin-authoring/types/claude-code.d.ts")" ]
+  # tsc resolves an extended config's include from the config's own directory.
+  grep -Fq '"include": [".", "../../hooks", "../../types", "../../tests"]' "${GAUGE_TYPES}/tsconfig.json"
+  [ "$(ls "${GAUGE_TYPES%/*}")" = 'types' ]
+}
+
+@test "the primary checkout lays the highest bundled version, not the highest string" {
+  enter_fixture_repo primary
+  write_bundled_types 2.1.99 aaa 'ninety-nine'
+  write_bundled_types 2.1.316 bbb 'three sixteen'
+  write_bundled_types 2.1.314 ccc 'three fourteen'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  grep -Fxq 'three sixteen' "${GAUGE_TYPES}/claude-code/index.d.ts"
+}
+
+@test "the primary checkout lays the newest file within the highest bundled version" {
+  enter_fixture_repo primary
+  write_bundled_types 2.1.332 aaa 'older file' 202601010000
+  write_bundled_types 2.1.332 bbb 'newer file' 202602010000
+  write_bundled_types 2.1.332 ccc 'oldest file' 202501010000
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  grep -Fxq 'newer file' "${GAUGE_TYPES}/claude-code/index.d.ts"
+}
+
+@test "the primary checkout re-lays over engine-laid types when a higher version is bundled" {
+  enter_fixture_repo primary
+  write_engine_gauge_types "${PWD}" 2.1.316 'engine body'
+  write_bundled_types 2.1.332 aaa 'bundled body'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"run gauge-types"* ]]
+  grep -Fxq 'bundled body' "${GAUGE_TYPES}/claude-code/index.d.ts"
+  grep -Fq '"include"' "${GAUGE_TYPES}/tsconfig.json"
+}
+
+@test "the primary checkout keeps engine-laid types when the bundled version is equal or lower" {
+  enter_fixture_repo primary
+  write_engine_gauge_types "${PWD}" 2.1.316 'engine body'
+  write_bundled_types 2.1.316 aaa 'equal body'
+  write_bundled_types 2.1.99 bbb 'lower body'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"skip gauge-types"* ]]
+  grep -Fxq 'engine body' "${GAUGE_TYPES}/claude-code/index.d.ts"
+  [ "$(cat "${GAUGE_TYPES}/tsconfig.json")" = 'engine tsconfig' ]
+}
+
+@test "the primary checkout skips laying on the second run until a higher version is bundled" {
+  enter_fixture_repo primary
+  write_bundled_types 2.1.316 aaa 'first body'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"skip gauge-types"* ]]
+  write_bundled_types 2.1.332 bbb 'second body'
+  run bash "${SETUP}" deps
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"run gauge-types"* ]]
+  grep -Fxq 'second body' "${GAUGE_TYPES}/claude-code/index.d.ts"
 }
 
 @test "a linked worktree copies gauge types from the primary checkout" {

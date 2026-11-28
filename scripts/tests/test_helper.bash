@@ -263,3 +263,35 @@ write_gauge_types() {
   mkdir -p "${types}"
   printf '%s\n' "$2" >"${types}/tsconfig.json"
 }
+
+#######################################
+# Write a bundled claude-code.d.ts under SETUP_CLAUDE_TMP_ROOT, as Claude Code
+# writes one each time its plugin-authoring skill loads. The first line names
+# the version.
+# Globals:
+#   SETUP_CLAUDE_TMP_ROOT
+# Arguments:
+#   The version, the hash directory name, the file body, and optionally a
+#   modification time in touch -t form.
+#######################################
+write_bundled_types() {
+  local dir="${SETUP_CLAUDE_TMP_ROOT:?set SETUP_CLAUDE_TMP_ROOT}/claude-test/bundled-skills/$1/$2/plugin-authoring/types"
+  mkdir -p "${dir}"
+  printf '// Written by Claude Code %s.\n%s\n' "$1" "$3" >"${dir}/claude-code.d.ts"
+  if [[ -n "${4:-}" ]]; then
+    touch -t "$4" "${dir}/claude-code.d.ts"
+  fi
+}
+
+#######################################
+# Write gauge types as the engine lays them into a checkout: claude-code/
+# index.d.ts naming its version, and the tsconfig.
+# Arguments:
+#   The checkout, the version, then the file body.
+#######################################
+write_engine_gauge_types() {
+  local types="$1/features/mods/context-gauge/.claude-plugin/types"
+  mkdir -p "${types}/claude-code"
+  printf '// Written by Claude Code %s.\n%s\n' "$2" "$3" >"${types}/claude-code/index.d.ts"
+  printf 'engine tsconfig\n' >"${types}/tsconfig.json"
+}
