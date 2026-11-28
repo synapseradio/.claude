@@ -54,7 +54,11 @@ pre-push:
   jobs:
     - name: verify
       group:
-        parallel: true
+        # piped runs lint before test and skips test once lint fails. A
+        # parallel group waits on every job and cancels none on a failure:
+        # https://lefthook.dev/configuration/piped
+        # https://github.com/evilmartians/lefthook/blob/v2.2.4/internal/run/controller/controller.go#L133-L155
+        piped: true
         jobs:
           - name: lint
             run: make lint ARGS=--prepush
