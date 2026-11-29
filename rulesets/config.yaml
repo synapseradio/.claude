@@ -10,9 +10,9 @@ sets:
   git: git-commit
   dialogue: resolving-input inquiring asking-questions
   planning: writing-plans handoff persistent-memory
-  orchestration: agent-delegation delegate-prompt worktrees
+  orchestration: agent-delegation worktrees
   shell: writing-bash writing-bats
-  skill-pointers: writing-prose comments writing-tests delegate-prompt worktrees writing-bash writing-bats
+  skill-pointers: writing-prose comments writing-tests worktrees writing-bash writing-bats
   session: core.* orchestration.* skill-pointers.* lookup.*
 skills:
   writing-bash: bash-style
@@ -20,7 +20,6 @@ skills:
   writing-prose: prose
   comments: comments
   writing-tests: testing-software
-  delegate-prompt: delegate-prompt
   worktrees: worktrees
 
 model sonnet:
@@ -37,7 +36,7 @@ model haiku:
   # `kind any` lifts this block to agent rank, where its excludes beat every agent block's
   # includes; at model rank alone they would lose to them.
   kind any:
-    exclude: comments claims resolving-input unasked-asides delegate-prompt
+    exclude: comments claims resolving-input unasked-asides
 kind session:
   include: session.*
 kind delegate:
@@ -108,7 +107,7 @@ agent general-purpose:
   not model haiku:
     include: code.* dialogue.* writing-tests
   model sonnet:
-    include: delegate-prompt
+    include:
   model opus fable:
     include: orchestration.*
 
