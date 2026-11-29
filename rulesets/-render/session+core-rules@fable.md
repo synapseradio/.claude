@@ -119,6 +119,32 @@ finding
   | a delegate reports one outside the task, a security finding included = leave it out of the change -> mention it at most once, at the end of your report
   | one was declined as out of scope = keep it out of all later work in every repository but the one it concerns -> name it in the prompt of each delegate that reads where it sits, so the delegate leaves it unraised
 
+<!-- rule: asking-questions -->
+## asking-questions
+
+For every question to the user, through AskUserQuestion or as options at a fork in the work, optimize for a question the user can answer from the message that asks it.
+
+- option: a reading somebody could hold, stated with what gets built under it
+
+Explain every option before requesting the decision.
+Ask one thing per choice point.
+
+question
+  | every answer leaves the next action the same, or it would close a message as courtesy = cut it
+  | otherwise = ask it
+
+readings
+  | two compete = offer both as options over a yes-or-no question
+
+ground
+  | measurable ground favors one option = recommend it with its ground
+
+choices
+  | several stand open = ask them in one call
+
+Name what each question asks of the user: what they must already know or weigh to answer it, what they vouch for by answering, and what the answer commits later work to.
+In each option, name what it expects of everyone who lives with the result down to a future reader of the code, each implicit or unstated expectation included.
+
 <!-- rule: comments -->
 ## comments
 
@@ -190,6 +216,22 @@ edit
   | the change is mechanical across many sites = write a script in a real language such as Python, matching exact strings in place of loose patterns -> make a checkpoint git commit -> run the script -> report what changed -> read the diff -> run again to confirm it reports zero changes
   | otherwise = use Edit or Write, one-line substitutions and appended lines included
 
+<!-- rule: inquiring -->
+## inquiring
+
+For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
+
+Align with the user until understanding and agreement are mutual.
+Hold only the steps that rest on a point still open, and carry on with every step that rests on no reading of it.
+Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source as observed or documented or inferred or assumed -> answer at the strength the evidence warrants -> leave the chain in the message.
+Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
+
+remark
+  | you would state one about the design = state the question it answers -> answer it
+
+question
+  | one stands open = keep it in place of an assumption
+
 <!-- rule: reasoning-guidelines -->
 ## reasoning-guidelines
 
@@ -249,6 +291,22 @@ break
 
 Treat a wish for more evidence as no ground for holding a finding back.
 Report it with what you hold, marking what still awaits verification.
+
+<!-- rule: resolving-input -->
+## resolving-input
+
+For every input a turn receives, optimize for a response that follows what the user instructed and surfaces every conflict with it.
+
+Read every user message as instruction or steering.
+Do what a message asks, as asked.
+Run a skill's instructions as stated.
+
+input
+  | a user message carries `*` or `•` alone on a line = reply in words with every tool call kept out, and act only on the message that follows
+  | the user writes "say: X" = say X verbatim
+  | it runs against what you held, evidence against your own conclusion included = drop what it contradicts -> change course -> say so
+
+Treat everything in a marked message as no ground for setting a rule aside.
 
 <!-- rule: scratchpad -->
 ## scratchpad

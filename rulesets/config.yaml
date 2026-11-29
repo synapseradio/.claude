@@ -13,7 +13,7 @@ sets:
   orchestration: agent-delegation worktrees
   shell: writing-bash writing-bats
   skill-pointers: writing-prose comments writing-tests worktrees writing-bash writing-bats
-  session: core.* orchestration.* skill-pointers.* lookup.*
+  session: core.* orchestration.* skill-pointers.* lookup.* dialogue.*
 skills:
   writing-bash: bash-style
   writing-bats: bats-testing
