@@ -409,8 +409,6 @@
 			"Read(!/settings.json)",
 			"Read(**/settings.*.json)",
 			"Read(!settings.base.json)",
-			"Read(~/.claude/agents/**)",
-			"Read(**/.claude/agents/**)",
 			"Read(~/.claude/plugins/data/**)"
 		],
 		"ask": [

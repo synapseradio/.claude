@@ -114,8 +114,6 @@ them later.
       "Read(!/settings.json)",
       "Read(**/settings.*.json)",
       "Read(!settings.base.json)",
-      "Read(~/.claude/agents/**)",
-      "Read(**/.claude/agents/**)",
       "Read(~/.claude/plugins/data/**)"
     ]
   }
@@ -138,13 +136,10 @@ variants and nested `settings.json` files stay denied.
 The deny rules also cover Bash. Claude Code applies them to redirection targets
 and to file commands it recognizes, such as `cat`, `head`, `tail`, and `sed`.
 
-Agent definitions appear here because a custom agent carries its own settings
-and so may carry a key.
-
 The plugin data directory appears here because profile files name helper paths,
 which are private paths even though they are not credentials.
 
-**Catches:** the Read tool opening a settings file or an agent definition.
+**Catches:** the Read tool opening a settings file.
 
 **Where it fails:** Bash. A `cat` or a `jq .` through Bash never reaches the
 Read tool's permission check.

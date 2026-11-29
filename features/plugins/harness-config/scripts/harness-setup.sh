@@ -66,8 +66,6 @@ deny_fragment() {
   "Read(!/settings.json)",
   "Read(**/settings.*.json)",
   "Read(!settings.base.json)",
-  "Read(~/.claude/agents/**)",
-  "Read(**/.claude/agents/**)",
   "Read(~/.claude/plugins/data/**)"
 ]
 FRAGMENT
@@ -145,7 +143,7 @@ install_deny_rules() {
   ' -- "${base}")"
 
   if [[ "${added}" == "0" ]]; then
-    harness::report pass "deny-rules" "all seven already present"
+    harness::report pass "deny-rules" "all five already present"
     return 0
   fi
 
