@@ -12,7 +12,7 @@ For every step a delegate could take and every spawn you make, optimize for gath
 route step
   | plan work with you at the session's top level and a spawning tool in hand = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | plan work the plan gives to a named agent, with you running the plan's work as a delegate = make the roster spawn as the plan names its agent type and model and effort
-  | a thinkies skill run other than `thinkies:check-notes`, with a spawning tool in hand = spawn it at effort high and the model the run's complexity calls for -> relay only its final output
+  | a thinkies skill run other than `thinkies:check-notes`, with a spawning tool in hand = spawn it at effort medium and the model the run's complexity calls for -> relay only its final output
   | any work on a shell file but running it, a git hook or a bats suite included, with a spawning tool in hand = spawn it at sonnet with a prompt for the task
   | a simple task or a single-file edit = act directly
   | one of a sequence of operations, or part of a task that needs its context kept across steps = act directly
@@ -46,8 +46,10 @@ reads
 question
   | a delegate you spawned hands one up = answer one under the caller's mark from the plan and what you hold -> put one under the standing question to the user through AskUserQuestion -> send the answer through SendMessage at its agent ID
 
+Hold every spawn's effort at medium or below unless the user explicitly names a higher one for it.
+
 effort prompt
-  | the user asked for or permitted one = that effort
+  | the user named one = that effort
   | a roster spawn whose plan names one = that effort
   | a sonnet delegate's prompt states every step in one part = low
   | the delegate runs on sonnet = medium

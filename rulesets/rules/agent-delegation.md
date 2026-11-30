@@ -21,7 +21,7 @@ Hold gathering as work beyond the context in hand.
 route step
   | no spawning tool is in hand = act directly
   | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
-  | a thinkies skill run other than `thinkies:check-notes` = spawn it at opus and effort high -> relay only its final output
+  | a thinkies skill run other than `thinkies:check-notes` = spawn it at opus and effort medium -> relay only its final output
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it
@@ -64,8 +64,10 @@ model
 
 Spawn fable only on the user's ask, once per ask.
 
+Hold every spawn's effort at medium or below unless the user explicitly names a higher one for it.
+
 effort prompt
-  | the user asked for or permitted one = that effort
+  | the user named one = that effort
   | a sonnet delegate's prompt states every step in one part = low
   | the delegate runs on sonnet = medium
   | the step's route line names one = that effort
