@@ -1122,11 +1122,6 @@ Ship in a plugin the mechanism alone, with every credential, private path, accou
 Keep a plugin working for a stranger who brings a configuration of their own, customizable through the override points it documents, a user-owned file or an environment variable. Keep the user's own settings, rules, and files out of every plugin's reads and assumptions. Treat a plugin's covering a setting as no ground for dropping, loosening, or reshaping that setting, and a fit with one configuration as no ground for changing a plugin.
 Before editing a plugin or pruning a setting it overlaps, check whether the change behaves the same under another configuration -> where it differs, move the user-specific part into the user's own files or the plugin's override point.
 
-<!-- rule: writing-prose -->
-## writing-prose
-
-For all natural language you write or improve that a person or a model reads, in code too, optimize for prose written under the mandatory `prose` skill: before the first line of a message or reply, a report or summary, a pull request title or body, a commit message, a documentation page or README, a code comment or docstring, an error or log message, a ticket or chat note, a plan, or a prompt or instructions for another agent, load `prose` through the Skill tool once in this context, or read `~/.claude/skills/prose/SKILL.md` in full where the Skill tool is absent, and follow it in every line you write.
-
 <!-- rule: writing-skills -->
 ## writing-skills
 
@@ -1135,8 +1130,3 @@ For every skill file you write or change, optimize for a skill that carries inli
 Keep every name of another skill, a harness, a ruleset, a vendor, a product, a model, and a machine path out of a skill's files, writing each needed instruction inline. List abilities in a skill's `compatibility` field, with product names kept out. Before packaging a skill, search it for other skills' names and for vendor and model names.
 
 Keep authors, works, years, URLs, and attributed quotes out of a skill's files, README install and license links aside. Write each teaching example yourself as a contrast: the quality, an antipattern showing only the failure, a pattern showing only the target on the same content where possible, then what differs, what both keep, the one variable, and the signal to look for in a draft. Let a passage describing a target quality perform it. Keep a short "such as" list inside a question inline.
-
-<!-- rule: writing-tests -->
-## writing-tests
-
-For every test you touch or run or judge, optimize for work done under the mandatory `testing-software` skill: before writing, changing, trimming, running, or judging any test or test suite, a bats suite included, before reading what a test run reports, and before writing a prompt that asks a delegate for any of these, load `testing-software` through the Skill tool once in this context, or read `~/.claude/skills/testing-software/SKILL.md` in full where the Skill tool is absent, and follow it in every test you write, run, or judge.

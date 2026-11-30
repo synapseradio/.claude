@@ -8,7 +8,7 @@ description: >-
 
 For every test you touch or run or judge, optimize for a suite of few tests, each failing only when a behavior a person relies on breaks.
 
-This binds every test in any language or runner, a bats suite included, and every act on one: writing it, changing it, trimming it, running it, and judging it. A prompt that hands any of these to a delegate names `testing-software` for the delegate to load.
+This binds every test in any language or runner, and every act on one. A prompt that hands any of these to a delegate names `testing-software` for the delegate to load.
 
 ## Notation
 

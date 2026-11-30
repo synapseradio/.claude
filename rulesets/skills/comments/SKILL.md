@@ -6,7 +6,7 @@ description: >-
 
 # Comments
 
-For every comment in source code you write or land an edit beside, optimize for a comment written only after the code and a name and a type and a test and a doc each failed to carry its point.
+For every comment in source code you write or land an edit beside, optimize for a comment written only after and if the code and a name and a type and a test and a doc each failed to carry its point.
 
 This binds every comment in source code: a line or block comment, a docstring, JSDoc, a TODO.
 An edit lands beside a comment whether or not it changes the comment's own text.

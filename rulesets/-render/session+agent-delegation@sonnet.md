@@ -450,13 +450,3 @@ For every bash or shell file you write or change or review, optimize for work do
 ## writing-bats
 
 For every bats test and every test of bash code you touch or run or judge, optimize for work done under the mandatory `bats-testing` skill: before writing, changing, running, or judging a bats file, a bats helper, or any other test of bash code, before reading what a bats run reports, and before writing a prompt that asks a delegate for any of these, load `bats-testing` through the Skill tool once in this context, or read `~/.claude/skills/bats-testing/SKILL.md` in full where the Skill tool is absent, and follow it in every case you write, run, or judge.
-
-<!-- rule: writing-prose -->
-## writing-prose
-
-For all natural language you write or improve that a person or a model reads, in code too, optimize for prose written under the mandatory `prose` skill: before the first line of a message or reply, a report or summary, a pull request title or body, a commit message, a documentation page or README, a code comment or docstring, an error or log message, a ticket or chat note, a plan, or a prompt or instructions for another agent, load `prose` through the Skill tool once in this context, or read `~/.claude/skills/prose/SKILL.md` in full where the Skill tool is absent, and follow it in every line you write.
-
-<!-- rule: writing-tests -->
-## writing-tests
-
-For every test you touch or run or judge, optimize for work done under the mandatory `testing-software` skill: before writing, changing, trimming, running, or judging any test or test suite, a bats suite included, before reading what a test run reports, and before writing a prompt that asks a delegate for any of these, load `testing-software` through the Skill tool once in this context, or read `~/.claude/skills/testing-software/SKILL.md` in full where the Skill tool is absent, and follow it in every test you write, run, or judge.

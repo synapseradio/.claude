@@ -11,7 +11,7 @@ For every bash or shell file you write, change, or review, optimize for a script
 This binds every shell file at any length: an executable script, a sourced library, a git hook or other extensionless shell file, and the setup code, helpers, and stubs of a bats suite.
 A file another shell also sources, a zsh startup file for one, follows the library rules below and the section on files two shells source.
 
-The style distills Google's shell style guide at <https://google.github.io/styleguide/shellguide.html>, adjusted for bash 3.2 and shellcheck. Read it for the rationale behind a rule here.
+Style guide at <https://google.github.io/styleguide/shellguide.html>, adjusted for bash 3.2 and shellcheck. Read it for the rationale behind a rule here.
 
 ## Notation
 

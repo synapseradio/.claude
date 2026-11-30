@@ -1,14 +1,13 @@
 ---
 name: prose
 description: >-
-  Load this before you write any text a person or a model will read, your own reply included: an answer, a summary, a report, a message, a commit message, a comment, documentation, an error string, a plan, a prompt. Editing existing text counts, and so does a single sentence, however casual or routine. It holds the mandatory writing style: write for a reader who has only the page, put the point first, and cut each word the reader acts on nothing from.
+  Load this before you write any text a person or a model will read, your own reply included. It holds the mandatory writing style: write for a reader who has only the page, put the point first, and cut each word the reader acts on nothing from.
 ---
 
 # Prose
 
 For all natural language you write or improve, in code too, optimize for prose that brings the cold reader to their destination.
 
-This binds every text a person or a model reads, at any length: a message or reply, a report or summary, a pull request title or body, a commit message, a documentation page or README, a code comment or docstring, an error or log message, a ticket or chat note, a plan, and a prompt or instructions for another agent.
 Improving a text counts as writing it, so an edit, a rewrite, and a tightening each follow every group below.
 
 ## Notation
