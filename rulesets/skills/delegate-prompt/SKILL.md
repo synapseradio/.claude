@@ -1,7 +1,7 @@
 ---
 name: delegate-prompt
 description: >-
-  Load this before you write the prompt for any other agent, through any spawning tool: a sub-agent, a worker, a fork, a background agent, a workflow stage. A one-line prompt counts, as do a prompt for a read or a search and one you draft for someone else to send. It holds the mandatory prompt template and the rules for what to settle before the spawn, which files the delegate may change, how to state done, and how much to state for each model tier.
+  Load this before you write the prompt for any other agent, however short or routine, through any spawning tool: an Agent tool call of any agent type, a sub-agent, a worker, a fork, a background agent, a workflow stage. A one-line prompt counts, as do a prompt for a read or a search, a spawn whose task looks obvious, a spawn you make while running as a delegate yourself, and a prompt you draft for someone else to send. It holds the mandatory prompt template and the rules for what to settle before the spawn, which files the delegate may change, how to state done, and how much to state for each model tier.
 ---
 
 # Delegate prompt
