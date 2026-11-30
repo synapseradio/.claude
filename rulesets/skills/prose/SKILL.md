@@ -1,7 +1,7 @@
 ---
 name: prose
 description: >-
-  This skill should be used when writing any text a person or a model will read, however short, loaded before its first line. A reply to the user counts, as does saying what a file or command does, a summary or report, a commit message, a pull request title or body, a code comment, a docs page, a ticket or chat note, a plan, and a prompt for another agent. A one-sentence answer counts, and so does tightening text that already exists. A prompt that hands writing to another agent names this skill for that agent to load. It holds the mandatory writing style: write for a reader who has only the page, put the point first, and cut each word the reader acts on nothing from.
+  This skill should be used when writing any text a person or a model will read, loaded before its first line. A reply to the user counts, as does saying what a file or command does, a summary or report, a commit message, a pull request title or body, a code comment, a docs page, a ticket or chat note, a plan, a prompt for another agent, and tightening text that already exists. A prompt that hands writing to another agent names this skill for that agent to load. It holds the mandatory writing style: write for a reader who has only the page, put the point first, and cut each word the reader acts on nothing from.
 ---
 
 # Prose
