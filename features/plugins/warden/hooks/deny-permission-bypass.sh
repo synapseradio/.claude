@@ -10,9 +10,19 @@
 # A bypass token is the flag that skips every permission check, its allow
 # variant, or the bypass mode given to a permission-mode setting: the
 # --permission-mode option, or a permission_mode, permissionMode, or
-# defaultMode key. A launch shape is text that starts a Claude session: the
-# word claude (bare, or at the end of a path), the npm package that ships it,
-# or the Agent SDK in Python or TypeScript, including its query call.
+# defaultMode key.
+#
+# A launch shape is text that starts a Claude session. The word claude counts
+# only where a program name stands or a string literal holds it:
+#   - at the start of a line, after any VAR=value assignments and a prefix
+#     such as exec, nohup, env, command, or time;
+#   - right after one of ; && || | $( (, under the same prefixes;
+#   - right after a quote mark, as in ["claude", "-p"] or spawn('claude').
+# A path ending in /claude counts in each of those places. A backtick is not
+# a launch position, so claude inside inline markdown code, or in the middle
+# of a sentence, is no launch shape. The npm package that ships it and the
+# Agent SDK in Python or TypeScript, including its query call, count wherever
+# they appear.
 #
 # Bash is refused when a program the command would run is claude and its
 # arguments hold a bypass token, `--settings` JSON included, and when the
@@ -25,8 +35,9 @@
 # value is caught.
 #
 # Silent: a search for the words, claude with no bypass token or with another
-# permission mode, and text that names a token with no launch shape. A script
-# run straight from an interpreter's -c string is not read.
+# permission mode, text that names a token with no launch shape, and prose
+# that mentions claude beside a token. A script run straight from an
+# interpreter's -c string is not read.
 #
 # Globals: none exported.
 # Stdin:   PreToolUse hook JSON envelope.
@@ -50,7 +61,16 @@ source "${SCRIPT_DIR}/lib/decision.sh"
 readonly FLAG_WORD='dangerously-''skip-permissions'
 readonly MODE_VALUE='bypass''Permissions'
 readonly TOKEN_PATTERN="(--(allow-)?)?${FLAG_WORD}|(permission-mode|permissionMode|permission_mode|defaultMode)[^[:alnum:]]{1,8}${MODE_VALUE}"
-readonly LAUNCH_PATTERN='(^|[^[:alnum:]_.-])claude($|[^[:alnum:]_./-])|anthropic-ai/claude-code|claude_agent_sdk|claude-agent-sdk|ClaudeSDKClient|query\('
+# The pieces of LAUNCH_PATTERN. A program word is claude or a path ending in
+# /claude, followed by a character that does not extend the name. A command
+# start is where a program word may stand: the start of the text or of a line,
+# or right after an operator, past any assignments and prefix words. A quote
+# mark directly before the word opens a string literal that holds it.
+readonly CLAUDE_WORD='([^[:space:]"'"'"']*/)?claude($|[^[:alnum:]_./-])'
+readonly PREFIX_WORD='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|exec|nohup|env|command|time|sudo|nice)'
+readonly COMMAND_START='(^|'$'\n''|;|&&|\|\|?|\$\(|\()[[:space:]]*('"${PREFIX_WORD}"'[[:space:]]+)*'
+readonly SDK_NAMES='anthropic-ai/claude-code|claude_agent_sdk|claude-agent-sdk|ClaudeSDKClient|query\('
+readonly LAUNCH_PATTERN="${COMMAND_START}${CLAUDE_WORD}|[\"']${CLAUDE_WORD}|${SDK_NAMES}"
 # A redirect that discards output or duplicates a descriptor writes no file.
 readonly DISCARD_PATTERN='[0-9&]*>>?&?(/dev/null|[0-9]+|-)'
 readonly TEE_PATTERN='(^|[^[:alnum:]_.-])tee($|[^[:alnum:]_.-])'

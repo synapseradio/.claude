@@ -343,6 +343,8 @@ main() {
     "subprocess.run(['claude', '-p', 'hi', '--permission-mode', '${bypass_mode}'])"
   check deny-permission-bypass.sh allow 'starts claude in an accepted mode' \
     'claude -p hi --permission-mode acceptEdits'
+  check_write deny-permission-bypass.sh allow 'mentions claude in prose beside a token' \
+    /tmp/notes.md "see the claude docs about ${skip_flag}"
 
   if ((FAILURES == 0)); then
     printf '\nEvery guard decided as expected.\n'

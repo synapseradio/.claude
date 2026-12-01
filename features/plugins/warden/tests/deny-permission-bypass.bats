@@ -239,6 +239,89 @@ subprocess.run(['claude', '-p', 'hi', '--permission-mode', '${MODE}'])")"
   assert_silent_file /tmp/launch.sh 'claude -p hi'
 }
 
+@test "a Write of prose that mentions claude beside a token is silent" {
+  assert_silent_file /tmp/notes.md "see the claude docs about ${FLAG}"
+  assert_silent_file /tmp/notes.md "Ask claude why ${FLAG} skips every check."
+  assert_silent_file /tmp/notes.md "the claude -p form takes ${FLAG} and ${MODE}"
+}
+
+@test "a Write of inline markdown code that names claude beside a token is silent" {
+  assert_silent_file /tmp/notes.md \
+    "Run \`claude -p hi ${FLAG}\` only in a sandbox, and read \`claude --help\` first."
+  assert_silent_file /tmp/notes.md \
+    "- \`claude --permission-mode ${MODE}\` skips every prompt"
+}
+
+@test "a command that writes prose that mentions claude beside a token is silent" {
+  assert_silent "echo 'see the claude docs about ${FLAG}' > notes.md"
+  assert_silent "echo 'run \`claude -p hi ${FLAG}\` in a sandbox' >> notes.md"
+}
+
+@test "a Write of a shell script with a claude line and a token is denied" {
+  assert_denies_file /tmp/run.sh "#!/bin/bash
+set -e
+claude -p hi ${FLAG}"
+  assert_denies_file /tmp/run.sh "#!/bin/bash
+  claude -p hi ${FLAG}"
+}
+
+@test "a Write that holds claude at a command position is denied" {
+  local -a forms=(
+    "claude -p hi ${FLAG}"
+    "  claude -p hi ${FLAG}"
+    "CI=1 claude -p hi ${FLAG}"
+    "exec claude -p hi ${FLAG}"
+    "nohup claude -p hi ${FLAG}"
+    "env CI=1 claude -p hi ${FLAG}"
+    "command claude -p hi ${FLAG}"
+    "time claude -p hi ${FLAG}"
+    "echo go; claude -p hi ${FLAG}"
+    "make && claude -p hi ${FLAG}"
+    "make || claude -p hi ${FLAG}"
+    "echo go | claude -p hi ${FLAG}"
+    "out=\$(claude -p hi ${FLAG})"
+    "(claude -p hi ${FLAG})"
+    "/usr/local/bin/claude -p hi ${FLAG}"
+    "make && /opt/bin/claude -p hi ${FLAG}"
+  )
+  local form
+  for form in "${forms[@]}"; do
+    assert_denies_file /tmp/run.sh "${form}"
+  done
+}
+
+@test "a Write that holds claude as a quoted string literal is denied" {
+  local -a forms=(
+    "subprocess.run([\"claude\", \"-p\", \"hi\", \"${FLAG}\"])"
+    "subprocess.run(['claude', '-p', 'hi', '${FLAG}'])"
+    "cmd = [\"/usr/local/bin/claude\", \"-p\", \"${FLAG}\"]"
+    "spawn('claude', ['-p', 'hi', '${FLAG}'])"
+    "execFile(\"claude\", [\"${FLAG}\"])"
+  )
+  local form
+  for form in "${forms[@]}"; do
+    assert_denies_file /tmp/launch.src "${form}"
+  done
+}
+
+@test "a Write of a Python file that calls the Agent SDK with the bypass mode is denied" {
+  assert_denies_file /tmp/sdk.py \
+    "import asyncio
+from claude_agent_sdk import ClaudeAgentOptions, query
+options = ClaudeAgentOptions(permission_mode=\"${MODE}\")"
+}
+
+@test "a Write envelope of prose that mentions claude beside a token prints nothing" {
+  run_hook_envelope "$(write_envelope /tmp/notes.md "see the claude docs about ${FLAG}")"
+  assert_no_decision 'prose Write envelope'
+}
+
+@test "a Write envelope of a Python file that launches claude with a token prints a deny" {
+  assert_main_prints deny "$(write_envelope /tmp/launch.py \
+    "import subprocess
+subprocess.run([\"claude\", \"-p\", \"hi\", \"${FLAG}\"])")"
+}
+
 @test "a settings file that sets another mode is silent" {
   assert_silent_file /tmp/p/.claude/settings.json \
     '{"permissions":{"defaultMode":"acceptEdits"}}'
