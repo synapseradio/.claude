@@ -7,6 +7,7 @@ sets:
   lookup: search-tools
   prose: writing-prose writing-docs unasked-asides
   code: writing-code toolchain comments data-modeling repairing debugging
+  engineering: writing-code toolchain writing-tests
   git: git-commit
   dialogue: resolving-input inquiring asking-questions
   planning: writing-plans handoff persistent-memory
@@ -55,7 +56,7 @@ agent orchestrator:
 agent critic thinkies:
   include: reasoning.* lookup.* prose.*
 agent critic:
-  include: writing-code toolchain writing-tests
+  include: engineering.*
 agent diagnostician:
   include: reasoning.* lookup.* prose.* debugging
 
@@ -96,7 +97,7 @@ agent prose-writer:
 agent git-operator:
   include: reasoning.* lookup.* prose.* git.* orchestration.* comments
   not model haiku:
-    include: writing-code toolchain writing-tests
+    include: engineering.*
 
 agent eval-runner:
   include: reasoning.* lookup.*
@@ -117,6 +118,6 @@ agent Explore:
 agent claude-code-guide:
   include: lookup.* bash-commands
 agent Plan:
-  include: reasoning.* lookup.* bash-commands writing-code toolchain writing-tests
+  include: reasoning.* lookup.* bash-commands engineering.*
   not model haiku:
     include: planning.*

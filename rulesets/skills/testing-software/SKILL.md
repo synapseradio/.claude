@@ -1,7 +1,7 @@
 ---
 name: testing-software
 description: >-
-  This skill should be used when writing, changing, deleting, running, or judging any test, in any language or runner, loaded before the work begins. A prompt that hands this work to another agent names this skill. One added case, one changed assertion, and one run of an existing suite each count, as do a bats suite and reading what a test run reports. It holds the mandatory rules for which behaviors get a test and which get none, the questions a test answers before it is written, how to judge a test by reading it, and what a passing run does and does not let you claim.
+  This skill should be used when writing, changing, deleting, running, or judging any test, in any language or runner, loaded before the work begins. A prompt that hands this work to another agent names this skill. One added case, one changed assertion, and one run of an existing suite each count, as does reading what a test run reports. It holds the mandatory rules for which behaviors get a test, how to judge a test by reading it, and what a passing run lets you claim.
 ---
 
 # Tests
