@@ -69,6 +69,23 @@
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-unsafe-soft-reset.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking the command for a soft reset that could lose work"
+					},
+					{
+						"type": "command",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-permission-bypass.sh\"",
+						"timeout": 5,
+						"statusMessage": "Checking the command for a Claude session with permissions bypassed"
+					}
+				]
+			},
+			{
+				"matcher": "Write|Edit|MultiEdit",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-permission-bypass.sh\"",
+						"timeout": 5,
+						"statusMessage": "Checking the file for a launcher that bypasses permissions"
 					}
 				]
 			},

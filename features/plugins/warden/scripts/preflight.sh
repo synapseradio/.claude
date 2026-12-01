@@ -198,7 +198,29 @@ check_read() {
   report "$1" "$2" "$3"
 }
 
+#######################################
+# Put one proposed file write through one guard.
+# Arguments:
+#   $1 - the guard's file name.
+#   $2 - the expected decision.
+#   $3 - a label for the case.
+#   $4 - the path the Write tool would create.
+#   $5 - the content the Write tool would put there.
+#######################################
+check_write() {
+  local envelope
+  envelope="$(jq -nc --arg p "$4" --arg c "$5" \
+    '{tool_name:"Write",tool_input:{file_path:$p,content:$c}}')"
+  decide "$1" "${envelope}"
+  report "$1" "$2" "$3"
+}
+
 main() {
+  # The flag and the mode are joined from parts, so that this file holds no
+  # complete bypass token for the guard to refuse an edit of.
+  local skip_flag='--dangerously-'"skip-permissions"
+  local bypass_mode='bypass'"Permissions"
+
   # Single quotes are intentional: the guard has to receive the literal
   # characters of a variable reference, which is what it matches on. An
   # expanded value would carry no dollar sign for it to find.
@@ -313,6 +335,14 @@ main() {
     '{"prompt":"p","subagent_type":"general-purpose","model":"haiku"}'
   check_agent deny-unset-model.sh allow 'forks' \
     '{"prompt":"p","subagent_type":"fork"}'
+
+  check deny-permission-bypass.sh deny 'starts claude with permissions bypassed' \
+    "claude -p hi ${skip_flag}"
+  check_write deny-permission-bypass.sh deny 'writes a bypassing launcher' \
+    /tmp/launch-blind.py \
+    "subprocess.run(['claude', '-p', 'hi', '--permission-mode', '${bypass_mode}'])"
+  check deny-permission-bypass.sh allow 'starts claude in an accepted mode' \
+    'claude -p hi --permission-mode acceptEdits'
 
   if ((FAILURES == 0)); then
     printf '\nEvery guard decided as expected.\n'

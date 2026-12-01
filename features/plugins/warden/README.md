@@ -1,6 +1,6 @@
 # Warden
 
-Warden is a Claude Code plugin that checks each shell command, file read, file search, and subagent spawn before Claude Code makes it, and refuses the risky ones.
+Warden is a Claude Code plugin that checks each shell command, file read, file write, file search, and subagent spawn before Claude Code makes it, and refuses the risky ones.
 
 Each guard is a `PreToolUse` hook: a script Claude Code runs before a tool call, which can let the call through, refuse it, or let it through with a warning. A guard never asks you to confirm a call. A refused call never runs, and Claude Code receives the guard's reason. A call that no guard matches runs as it would without warden.
 
@@ -34,6 +34,7 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 | `deny-eval` | Bash | Running `eval` |
 | `deny-git-amend` | Bash | `git commit --amend`; make a new commit or a `git commit --fixup` instead |
 | `deny-unsafe-soft-reset` | Bash | A `git reset --soft` that could lose work or rewrite published history; one over unpushed commits on a feature branch, as the command's first step, passes |
+| `deny-permission-bypass` | Bash, Write, Edit, MultiEdit | Starting a Claude session with permission checks bypassed, and writing a script or settings file that would start one: a `claude` command given the skip-permissions flag or the bypass permission mode, and a file or command that writes a launch shape (`claude`, the Agent SDK) together with one of those tokens. A `settings*.json` file may not set the bypass mode. A search for the words, and `claude` in another permission mode, pass |
 | `deny-unset-model` | Agent | A subagent spawn that names no model, unless it is a fork or its agent definition pins one, and a `critic` or `Plan` spawn on haiku |
 
 ## When a guard steps in
