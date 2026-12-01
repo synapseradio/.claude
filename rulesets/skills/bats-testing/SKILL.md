@@ -1,7 +1,7 @@
 ---
 name: bats-testing
 description: >-
-  Load this before you write, change, run, or judge a bats test or any test of bash code. A prompt that hands such work to another agent names this skill for that agent to load. It holds the mandatory bats practice: run and its checks, assertions, isolation, stubs, setup, parallel runs, and forms that pass falsely.
+  This skill should be used when writing, changing, running, or judging a bats test or any test of bash code, loaded before the work begins. A prompt that hands such work to another agent names this skill for that agent to load. It holds the mandatory bats practice: run and its checks, assertions, isolation, stubs, setup, parallel runs, and forms that pass falsely.
 ---
 
 # Bats testing

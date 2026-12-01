@@ -1,7 +1,7 @@
 ---
 name: information-design
 description: >-
-  Reference for conveying anything to a person: an explanation, lesson, doc page, table, chart, diagram, pitch or interactive page. Load it before you explain or show something, to fit the form to the reader, teach in steps, and reach more than one sense.
+  This skill should be used when conveying anything to a person, loaded before explaining or showing it: an explanation, lesson, doc page, table, chart, diagram, pitch or interactive page. It holds the reference for fitting the form to the reader, teaching in steps, and reaching more than one sense.
 ---
 
 # Information design

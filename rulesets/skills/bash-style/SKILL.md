@@ -1,7 +1,7 @@
 ---
 name: bash-style
 description: >-
-  Load this before you write, change, or review any bash or shell file: a script, a sourced library, a git hook, a bats helper. It holds the mandatory bash style: structure, quoting, error handling, functions, naming, bash 3.2 portability, and shellcheck.
+  This skill should be used when writing, changing, or reviewing any bash or shell file, loaded before the work begins: a script, a sourced library, a git hook, a bats helper. It holds the mandatory bash style: structure, quoting, error handling, functions, naming, bash 3.2 portability, and shellcheck.
 ---
 
 # Bash style
