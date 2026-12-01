@@ -1,8 +1,6 @@
 # Writing user stories
 
-A plan's target outcomes are user stories. A story tells the executor whose day the change improves and how, so that when the plan runs out of detail, the executor chooses what that person would want.
-
-Read this where stories steer more than the Target outcomes section: the change serves several kinds of people, has no visible user, or its stories will shape the units, the boundaries, the contracts, or the agents' flow.
+Read this when a story's draft subject is a system, a module, or an agent, or when the change serves more than one kind of person. A plan's target outcomes are user stories. A story tells the executor whose day the change improves and how, so that when the plan runs out of detail, the executor chooses what that person would want.
 
 ## Form
 
@@ -24,7 +22,7 @@ Each part carries something the executor acts on:
 
 Write the story from inside someone's experience. A story whose subject is a system, a module, or an agent restates the design and loses the purpose.
 
-Test each subject: can it be inconvenienced? Where the first draft names a system, ask who meets that system's behavior and write from there.
+Test each subject: is this someone who is inconvenienced, blocked, or dissatisfied with how things stand? Where the draft names a system, ask who meets that system's behavior and write from there.
 
 | Draft | Rewritten |
 | --- | --- |
@@ -43,12 +41,6 @@ Work with no visible user still has people. Look for them here:
 
 Write the fewest stories that cover the request. A bug fix carries one. Add a story only for a different person, a different situation, or a different purpose. Two stories with the same subject and the same "so that" are one story with two "Done when" lines.
 
-## Where stories steer the plan
+## What a story checks
 
-Draft the stories before the units, then use them at each of these points.
-
-- Cutting units: trace each unit to the story it serves. A unit serving none is either cut or evidence of a missing story; ask which.
-- Placing boundaries: a seam belongs where two stories differ in person or in how often their needs change. Code that serves one story for one person rarely needs a boundary inside it.
-- Stating contracts: write each contract from the consuming side's story. What does the caller want to say, and what must it never have to know? A contract shaped by the provider's internals leaks them.
-- Designing the agents' flow: write a story for the person waiting on the run. It decides what each agent reports, when a blocker interrupts them, and what they find at the end.
-- Verifying: each "Done when" line becomes a check on the whole. A check that passes while the "so that" stays unmet catches the wrong thing; name what closes that gap.
+Each "Done when" line becomes a check on the whole. A check that passes while the "so that" stays unmet catches the wrong thing; name in the plan what closes that gap.

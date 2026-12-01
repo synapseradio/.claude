@@ -53,12 +53,15 @@ modules: [name] is a unit this plan changes, (name) is code it leaves alone
   (config)      src/config.ts              unchanged
 
 relations: provider --> consumer : contract, and the data that crosses
-  [contracts]  --> [categories] [theme] [palette] [render] : the type declarations below
-  [categories] --> [palette] : CategoryId, the six ids
-  [categories] --> [render]  : categorize, MeterRow in, CategoryId out
-  [theme]      --> [render]  : readTheme, AppConfig in, Theme out
-  [palette]    --> [render]  : paletteFor, Theme in, Palette out
-  (config)     --> [theme]   : AppConfig, read only
+  [contracts]  --> [categories] : the declarations of CategoryId and categorize
+  [contracts]  --> [theme]      : the declarations of Theme and readTheme
+  [contracts]  --> [palette]    : the declarations of Palette and paletteFor
+  [contracts]  --> [render]     : every declaration below
+  [categories] --> [palette]    : CategoryId, the six ids
+  [categories] --> [render]     : categorize, MeterRow in, CategoryId out
+  [theme]      --> [render]     : readTheme, AppConfig in, Theme out
+  [palette]    --> [render]     : paletteFor, Theme in, Palette out
+  (config)     --> [theme]      : AppConfig, read only
 ```
 
 ## Contracts
@@ -132,7 +135,7 @@ Wave 1: `contracts`
 2. create: the worktree of lane `meter-contracts`, by its lane entry.
 3. start: contracts-worker, in the background.
 4. while it runs: wait for its report.
-5. ends when: contracts-worker reports landed, and `git -C /work/term-app log --oneline -1 main` shows its commit.
+5. ends when: contracts-worker reports landed.
 
 Wave 2: `palette`, `theme`, `categories`, and the researcher
 
@@ -140,7 +143,7 @@ Wave 2: `palette`, `theme`, `categories`, and the researcher
 2. create: the worktree of each of the three lanes, by its lane entry, from `main` as it now stands.
 3. start: the three workers and label-researcher, all in one message, each in the background.
 4. while they run: wait for reports, and act only by the Messages table.
-5. ends when: all three workers report landed, the researcher reports its file written, and `make test` passes on `main`.
+5. ends when: all three workers report landed, and the researcher reports its file written.
 
 Wave 3: `render`
 
@@ -229,5 +232,3 @@ The run-book file at `/work/term-app-notes/usage-meter.runbook/lane-meter-palett
 
 ## Notes
 ````
-
-</example>

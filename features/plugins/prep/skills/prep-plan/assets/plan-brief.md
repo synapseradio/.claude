@@ -1,6 +1,6 @@
 # Brief plan
 
-For several work units. Replace each bracket with what it describes, keep the order, and leave out each part that would be empty, heading included. The module map appears only in a heavy plan. Coordination appears only with a coordinator and workers, and then each worker's material goes to its run-book file, with one entry per lane or unit left under Work. Lane entries, repository blocks, and handoff notes come from their own templates and go where Work says.
+For several work units, or one unit worked by more than one agent. Replace each bracket with what it describes, keep the order, and leave out each part that would be empty, heading included. The module map appears only in a heavy plan. Coordination appears only with a coordinator and workers, and then each worker's material goes to its run-book file, with one entry per lane or unit left under Work. Lane entries, repository blocks, and handoff notes come from their own templates and go where Work says.
 
 ````markdown
 # [what changes, and for whom]
@@ -32,7 +32,7 @@ Shape: [the number of units and waves, who works them, and where: you alone in t
 
 ## Read first
 
-[each document of record you act on, by absolute path and the sections that matter; a document only one worker needs goes in that worker's run-book file]
+[each binding document you act on, by absolute path and the sections that matter; a document only one worker needs goes in that worker's run-book file]
 
 ## Decisions
 
@@ -42,7 +42,7 @@ Shape: [the number of units and waves, who works them, and where: you alone in t
 
 ## Amendments
 
-[each departure from a document of record, by section, with its source]
+[each departure from a binding document, by section, with its source]
 
 ## Module map
 
@@ -133,9 +133,9 @@ Every final report opens `landed [SHA] [subject]` or `blocked: [question]`, then
 - known in advance: [each fact planning found that reading the owned paths would miss; or leave the line out]
 - check: [the command that runs only the tests this unit adds or changes, its passing result, and the defect it catches; the full suite and the commit hook's work left unrun]
 
-[with lanes: the lane entries and the finish block, from assets/lane-block.md, in place of the bare unit entries]
-[with several repositories: a repository block each, from assets/repo-block.md]
-[with a handoff: Work split per session, each part ending in a handoff note from assets/handoff-note.md]
+[with lanes: the lane entries and the finish block, from the lane template, in place of the bare unit entries]
+[with several repositories: a repository block each, from the repository template]
+[with a handoff: Work split per session, each part ending in a handoff note from the handoff template]
 
 ## Tooling
 
@@ -151,5 +151,5 @@ Every final report opens `landed [SHA] [subject]` or `blocked: [question]`, then
 
 ## Verification
 
-[checks on the whole, one per "Done when" line; the one suite run before the work is declared done; each check left to a person, with steps and passing result]
+[checks on the whole, one per "Done when" line, each with every way it could pass with its defect present and what closes that; the one suite run before the work is declared done; each check left to a person, with steps and passing result]
 ````

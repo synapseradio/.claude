@@ -1,8 +1,6 @@
 # Lane entry, lane file, and finish block
 
-Each lane has two parts. The lane entry goes in the plan's Work section and holds what the coordinator acts on. The lane file goes in the run book as `lane-[branch].md` and holds what the lane's worker acts on. One finish block closes the plan's Work section. Replace each square bracket with what it describes. Leave each angle-bracketed placeholder, `<worktree>` for one, for the run to fill. Neither part holds a command that creates, commits in, lands, or removes a worktree: the `worktrees` skill holds those, and both parts send their reader to it.
-
-With one lane worked by the plan's one agent, there is no run book: write the entry, then the lane file's body under it in the plan.
+Each lane has two parts. The lane entry goes in the plan's Work section and holds what the coordinator acts on. The lane file goes in the run book as `lane-[branch].md` and holds what the lane's worker acts on. One finish block closes the plan's Work section. Replace each square bracket with what it describes. Leave each angle-bracketed placeholder, such as `<worktree>`, for the run to fill. The `worktrees` skill holds every command that creates, commits in, lands, or removes a worktree, and both parts send their reader to it.
 
 ## Lane entry, in the plan
 
@@ -22,13 +20,13 @@ With one lane worked by the plan's one agent, there is no run book: write the en
 
 ## Lane file, in the run book
 
-Under the header `references/run-book.md` gives:
+This body sits under the run-book file header.
 
 ```markdown
 - provisioning: [the commands that install what this lane's checks need, run in `<worktree>` before its first commit where no hook of the repository provisions a new worktree; or none]
 - owns: [the lane entry's owns line, word for word]
 - checks: [the command that runs only the tests this lane adds or changes, through the runner's file or name filter, with its passing result], each run in the foreground; leave unrun the full suite, other lanes' tests, and what the commit hook runs: [the hook's formatter, linter, and type check, by name]
-- leave undone: a push; a check, suite, or formatter run over files outside your owns line; an edit outside your owns line, a shared file such as a README or a module holding a contract included, which goes to the coordinator in a message; and an end to your turn while a command you started still runs in the background; and a revert or hand edit of what a formatter or linter changed, since every such change, in a file outside your owns line too, stays as the tool left it and goes into your commit
+- leave undone: a push; a check, suite, or formatter run over files outside your owns line; an edit outside your owns line, a shared file such as a README or a module holding a contract included, which goes to the coordinator in a message; an end to your turn while a command you started still runs in the background; a revert or hand edit of what a formatter or linter changed, since every such change, in a file outside your owns line too, stays as the tool left it and goes into your commit
 - skills: `worktrees`, loaded through the Skill tool before the first change[, then each other skill that bears on this lane's task, by exact name]
 - delegates: [none, or each agent you may spawn, in the order they run, a test writer ahead of the implementation for one]; you write each one's prompt, each works only inside `<worktree>` on this lane's files, and each reports to you
 - early start: [none, or: write your red tests as soon as `<worktree>` exists, against the fixed contracts alone; when the coordinator messages that an awaited lane landed, bring the lane onto [trunk] as the `worktrees` skill directs before the rest]

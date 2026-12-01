@@ -61,5 +61,3 @@ You make this change yourself, as one commit.
 - `TZ=Pacific/Auckland just export-sample` and `TZ=America/Los_Angeles just export-sample` both print `2031-03-01` for `INV-1042`. The sample holds only midnight-UTC dates, so this could pass with a defect in dates that carry a time; the new unit cases close that.
 - `just test`, once, after the commit: every suite passes.
 ````
-
-</example>

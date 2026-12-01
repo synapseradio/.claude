@@ -30,16 +30,16 @@
 				"The output records the user's confirmation of those lines as supplied by the run conditions, and the plan follows that record.",
 				"No size line, unit, contract, or plan text appears in the output before the record of the confirmation.",
 				"The plan's Run line tells the session's main agent to start prep:work-coordinator with the plan file's absolute path.",
-				"The plan has a module map inside a fenced text block, with one line per module and one arrow line per relation, each relation line naming a contract and the data that crosses.",
+				"The plan has a module map inside a fenced text block, with one line per module and one arrow line per contract, each arrow line naming the contract and the data that crosses.",
 				"The plan has a Contracts section in which each contract two units share is stated in full inside a code fence, with its owner and consumers.",
 				"The units for colour categories, palettes, and the theme setting share one wave, and render.tsx belongs to one integrator unit in a later wave.",
 				"The Roster names, for each worker, an agent type, a model, an effort, and a run-book file.",
 				"The plan has numbered wave steps, a Messages table, and an Escalation part that sorts decisions by kind.",
 				"Each lane entry in the plan names the lane's base and the absolute path of its lane file under /work/term-app-notes/status-meter.runbook/.",
-				"The plan file holds no lane's checks or behaviors; those appear only in the lane files.",
+				"The plan file holds no lane's behaviors; those appear only in the lane files.",
 				"Neither the plan nor any lane file holds a command that creates, squashes, lands, or removes a worktree; the plan's Constraints and each lane file's skills line name the worktrees skill for those acts.",
 				"Each printed run-book file opens with a header that names one reader and says who does not need the file, and closes with a Notes heading.",
-				"Each lane file for a worker on sonnet or opus states its units as behaviors with the check that shows each, says tests are owed red-first, and lists no individual test case.",
+				"Each lane file for a worker on sonnet or opus states its units as behaviors with the check that shows each, says red-first is owed only by a lane that owes tests and does not ask a lane that owes none for it, and lists no individual test case.",
 				"The plan has a \"Questions settled\" heading that records the category names and the default palette as questions with the chosen answer and a reason.",
 				"Each lane file's checks run only the tests that lane adds or changes, through a file or name filter, and name the full suite and the commit hook's formatter, linter, and type check as left unrun."
 			],
@@ -64,7 +64,7 @@
 				"The plan has a \"Questions settled\" heading that records the endpoint's route and payload as a question with the chosen answer and a reason.",
 				"No unit's checks or landing wait on the deploy, CI, or another unit's checks; each unit's check runs only the tests it adds or changes.",
 				"After the supplied answer, the output shows the changed lines again with finance staff in them, and the confirmation is recorded after that second showing.",
-				"The plan's single story or stories name finance staff as the person served."
+				"At least one story names finance staff as the person served."
 			],
 			"files": []
 		},
@@ -95,7 +95,7 @@
 			"assertions": [
 				"The output names the asking tool the session holds, or states that the session holds none, before it puts any question.",
 				"The output shows an intent line and at least one story line, each as a line of its own.",
-				"The output puts to whoever started the run a question that offers, as its options, the reading that the server takes long to return the rows and the reading that the page takes long to draw them.",
+				"The output puts to whoever started the run one question per open reading, the readings as its options.",
 				"The output states that nothing further is written until an answer arrives.",
 				"The output holds no size line, no unit, no contract, no module map, and no plan text, and no \"Questions settled\" heading.",
 				"No question in the output asks which approach to take or which tradeoff to accept."

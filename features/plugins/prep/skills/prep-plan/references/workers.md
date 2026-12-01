@@ -1,0 +1,163 @@
+# A coordinator and workers
+
+Read this when the size pass answers a coordinator and one worker per unit. The plan then carries the run's structure: who exists, what each owns, when each starts, and what each says to whom. A coordinator at medium effort carries out a stated run well and designs one poorly, so every structural choice is made during planning, and the coordinator's part reads as numbered steps.
+
+The plan now has two kinds of reader. The coordinator reads the plan, which holds what the coordinator and every agent share. Each worker needs its own slice in depth, and that material sits in a run-book file of its own that the coordinator hands over by path and leaves unopened.
+
+## Terms
+
+- coordinator: the executor, an agent the session's main agent starts in the background once the plan is approved, of the session's coordinator agent type where it has one. It creates what each wave needs, starts the wave's agents, relays messages, answers from the plan, and runs the finish. It keeps the roster in context and spends its attention on reports
+- worker: one agent that answers for one unit, or one lane, from its first change to its landing. It spawns agents of its own only for work inside what it owns
+- integrator: the worker that owns a file several units would otherwise rewrite, wiring in the modules other workers built through their contracts
+- researcher: an agent that reads and reports, settling an unknown the next wave needs while the current wave builds
+- advisor: the session's main agent, once it has started the coordinator. It answers what the coordinator hands up and carries to a person each question only a person settles. A spawned agent has no tool that asks a person, so every such question travels through the advisor
+- run-book file: one file in the run book, written for one reader
+- reader: the one agent or lane a run-book file is written for
+
+The run book sits wherever the plan file sits, so the plan's path gives its path: `usage-meter.runbook/` beside `usage-meter.md`. It stays out of every repository and commit, and every worktree reaches it by the same absolute path.
+
+## Gather
+
+- Give every unit exactly one worker. Join into one worker a chain of small units that wait on each other, since a fresh agent per link pays for the same reads again.
+- Choose each worker's model by what its unit asks of it, then its effort, by the table below. Choose each agent type from the agents the session offers, by the name the spawning tool takes. Write a must verify line for each agent type you have yet to see in the session's list.
+- Find how agents can talk here. Where the session has a tool for messages between running agents, workers message the coordinator directly, and the coordinator messages the advisor and keeps running. Where it has none, every message travels in a final report and the next prompt, and waves are cut so no worker needs an answer mid-run.
+- Read the limits of the session's spawning tool: how many agents may run at once, how many layers deep an agent may spawn agents of its own, and what a background agent may run. The main agent, the coordinator, a worker, and a worker's delegate make three layers below the main agent. Cut a wave wider than the first limit into two, give a worker delegates only where the second limit leaves room, and give the coordinator each command a worker cannot run.
+- For each wave, settle what must be true before it starts and what ends it.
+- List every event in one agent's work that changes what another agent does. Each becomes a message.
+- Write a story line for the person waiting on the run. It decides what each agent reports, what interrupts that person, and what they find at the end.
+- Plan a researcher for each unknown that sits behind work yet to run and that no read settles now, such as which assertion strings a later unit must rewrite. The researcher reads and reports while an earlier wave builds, so the next wave starts on answers. Give it its question, where it writes the answer, and the unit that consumes it.
+
+### The level for each model
+
+Effort is the one control for how much a worker thinks, so set it in the Roster and write nothing about thinking into the worker's lines.
+
+| worker's model | suits | effort | its run-book file states | the worker settles |
+| --- | --- | --- | --- | --- |
+| smallest | a read, a list, a mechanical edit, an operation stated whole | low for one short stated step, medium for anything with a check to run | every step in order, every path, the exact change, the command to run and the output to return | nothing beyond the steps |
+| mid-sized | building a unit against fixed contracts | medium, high for a long or hard unit | the behaviors with their checks, the contracts by name, the owned paths, the kinds of output owed, the facts known in advance | test cases, internals, order of work, the edge cases the contracts imply |
+| strongest | an integrator whose wiring needs design, a unit with an open contract, a unit whose approach is unsettled | medium | the problem, the constraints, the contracts at its edge, the decisions made, the check that shows it done, and which parts warrant delegates of its own | the approach, the design inside its boundary, and everything the mid-sized row lists |
+
+A unit that needs more than its row to be buildable is cut wrong or given to the wrong model: fix a missing contract, split the unit, or move it up a row. Give a unit to the smallest model only where every step can be written now.
+
+### Sort the material
+
+Sort each piece of material by the first arm that fits.
+
+```text
+place material
+  | the coordinator acts on it: what it creates, whom it starts and when, what
+    it relays, what ends a wave, the finish, what it asks about
+      = the plan
+  | two or more agents rely on it: a contract between units, a shared
+    convention, the roster
+      = the plan
+  | the plan's approval rests on it: the stories, the decisions, the module
+    map, who owns which paths
+      = the plan
+  | exactly one agent or lane acts on it
+      = that reader's run-book file
+```
+
+The last arm holds a lane's provisioning, checks, and the acts it leaves undone; a unit's behaviors and the facts known in advance; a piece of code or a fixture one unit starts from; the full statement of a contract only one unit meets; a researcher's question; and a worker's own notes as it goes.
+
+Name each file for its reader, and write a file line for it in the readiness file:
+
+- `lane-[branch].md` for a lane
+- `unit-[unit name].md` for a worker's unit where the plan has no lanes
+- `agent-[roster name].md` for a researcher, or any agent whose work is no unit
+
+## Write
+
+Fill the plan template's Coordination section. It holds these parts.
+
+### Roster
+
+One row per agent: its name, role, agent type, model and effort, the unit or lane it owns, the wave it starts in, who it reports to, and its run-book file's absolute path. The coordinator copies this roster into every prompt, so each agent knows who else is running and what they own.
+
+### Prompts
+
+The coordinator composes no work. Each prompt it sends holds a greeting naming the agent's role, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill the agent's placeholders, and one line sending the agent to its run-book file by absolute path. State this form once in the plan, with the line that the coordinator hands each file over by path, unread.
+
+### Waves
+
+One numbered block per wave, written as the coordinator's steps:
+
+1. the code the wave's units wait on, landed on the trunk, as a command that shows it exists
+2. what to create, each with its exact command or the plan entry that directs it
+3. which agents to start, all in one message so they run at the same time, each in the background
+4. what to do while they run: wait for reports, and act only on the Messages table
+5. what ends the wave: every worker reported landed, with a check between waves only where the user asked for one
+
+Researchers for the next wave start in step 3 of the current one.
+
+### Messages
+
+A table with a row per event: the event, who sends, who receives, and what the message holds. Every plan with workers carries at least these rows:
+
+| event | from | to | holds |
+| --- | --- | --- | --- |
+| a unit lands | its worker | coordinator | the commit's SHA and subject, and each contract it implemented exactly as stated |
+| a unit a worker waits on lands | coordinator | the waiting worker | the SHA, and the order to rebase or start |
+| a worker finds a contract wrong | that worker | coordinator | the contract's name, the conflict, the change it proposes; that part of its work stops |
+| a contract is amended | coordinator | every worker providing or consuming it | the amended statement, quoted from the plan |
+| a worker is blocked | that worker | coordinator | one question, with the options it would choose among |
+| a researcher finishes | the researcher | coordinator | the answer, the file it wrote it to, the unit that consumes it |
+| a decision exceeds the plan | coordinator | advisor | one question, the options, what each commits the run to, and which lanes wait on it |
+
+Give every final report one shape, so the coordinator reads each the same way: a first line of `landed [SHA] [subject]` or `blocked: [question]`, then what changed, then anything the next wave must know.
+
+### Shared conventions
+
+Anything two or more agents each state or rely on, such as a naming scheme, an id format, or a commit message form, goes here once, and into every prompt in the same words.
+
+### Escalation
+
+State what the coordinator does with a decision the plan does not hold, by kind:
+
+- a question inside one unit's owned paths, where a check catches a wrong answer: the worker settles it
+- a question a read or a command settles: the coordinator has it read or run, and answers
+- a change to a fixed contract's statement that keeps its meaning, such as a signature detail: the coordinator amends the plan and tells every unit on that contract
+- a change to a contract's meaning, to who owns a file, or to the order of waves: the coordinator stops the affected workers only, keeps every other worker running, and puts the question to the advisor, with the options and what each commits the run to
+- dropping or changing a target outcome, a deletion, a push, or anything published that the plan's text does not hold word for word: the same message, marked as a person's to settle
+
+### The coordinator's steps
+
+- Give every step one actor and one end someone can observe.
+- Give exact commands and exact names. "Create the worktrees" becomes a line per lane naming its branch and base.
+- Settle sizes, splits, and orders in the plan. A step that begins "decide whether" belongs in planning.
+- Say what to do on each kind of report: landed, blocked, contract conflict, failed check.
+- Say what the coordinator leaves to others: implementing, edits inside a worker's files, and the content of every run-book file. It waits for reports in place of polling.
+- Put everything the coordinator would only pass along in a run-book file.
+
+### Contracts and unit entries
+
+- A contract only one unit meets, such as a boundary with code the plan leaves alone, gets one line in the Contracts section, its name and what stays, and its full statement in that unit's run-book file.
+- In the plan, give each lane or unit one entry that ends in its run-book file's absolute path.
+
+### Run-book files
+
+Write one file per worker and researcher from the run-book file template.
+
+- Write each unit to the level the table above gives for its worker's model.
+- Write the file so its reader can start holding it, the plan sections its header names, and its prompt, with nothing else.
+- Cite each contract the plan holds by name, and restate none of them, so an amended contract changes one file.
+- Leave each value only the run can supply as an angle-bracketed placeholder, such as `<worktree>`, and name in the plan the step that fills it.
+- Write the files before the plan's approval is asked for, so each path in the plan opens.
+- Where a run-book file's write is refused, plan mode having stayed on, put each file's content at the end of the plan under `## Run book, to split`, one `### [file name]` part each.
+
+## Verify
+
+Back to gather where one fails:
+
+- Every unit has exactly one worker.
+- Every agent type the Roster names appears in the session's list of agents.
+
+Back to write where one fails:
+
+- Every line of the plan is one the coordinator acts on, two or more agents rely on, or the approval rests on.
+- Every Roster agent other than the coordinator has exactly one run-book file, and the plan gives its absolute path.
+- Every run-book file opens with its header, names one reader, restates no contract the plan holds, and closes with `## Notes`.
+- Every wave states its start condition, its spawns, and its end.
+- Every event that changes another agent's work has a row in the Messages table.
+- The coordinator's steps hold no implementation work and need no fact that only a run-book file holds.
+- No unit given to a mid-sized or strongest model lists test cases or steps.
