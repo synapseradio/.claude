@@ -3,7 +3,7 @@ name: thinkies
 description: Route every thinkies skill run here, `thinkies:<name>` on any subject, and run `thinkies:check-notes` in the main session instead. It takes any request to think a subject through by a named method, a premortem or a tutoring session included. Pass the skill and the subject. On a dialogue turn, relay it verbatim and resume this agent through SendMessage with the answer.
 model: opus
 effort: high
-tools: Skill, Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch
+tools: Skill, Read, Grep, Glob, Write, Edit, Bash, WebSearch, WebFetch, SendMessage
 ---
 
 # Thinkies

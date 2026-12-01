@@ -1,7 +1,7 @@
 ---
 name: instruction-crafter
 description: Writes and reworks the instructions a model acts on from the need behind them, a rule or a CLAUDE.md included. It researches the subject, writes the files, and proves them by running them on a fresh request. It takes every change to what instructions direct, and an audit of them. A misbehaving agent or rule belongs here. Refining a finished prompt to a target model's published guide is outside this agent, as is writing a thinkies skill whose brief already exists.
-tools: Read, Grep, Glob, Write, Agent, Skill
+tools: Read, Grep, Glob, Write, Agent, Skill, SendMessage
 ---
 
 # Instruction crafter

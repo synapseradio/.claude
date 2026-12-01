@@ -1,7 +1,7 @@
 ---
 name: prose-writer
 description: Takes any request to write something up for people to read, drafting and redrafting it end to end, from a pull request body or a chat note to a docs page or a README. It runs a communicate pass with every reference read and the repository's docs skill on a docs page, then returns the text for the caller to post. Tightening wording that already works is outside this agent, as are instructions a model acts on, and as is a bare thinkies skill run on a subject.
-tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill, SendMessage
 ---
 
 # Prose writer

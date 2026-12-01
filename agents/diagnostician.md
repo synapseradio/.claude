@@ -1,7 +1,7 @@
 ---
 name: diagnostician
 description: Takes any request to fix something already built that isn't working, a misfiring hook or work landing on the wrong model included. It finds the cause a test decided, with each fact beside its path and line or its command output, then writes the fix. A cause someone already named gets tested first. Building new behavior from a settled design is outside this agent, as is reviewing an artifact where no failure was observed, and as are the questions to settle before a direction is chosen.
-tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill, SendMessage
 ---
 
 # Failure diagnosis

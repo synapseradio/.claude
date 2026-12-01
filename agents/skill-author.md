@@ -5,7 +5,7 @@ model: opus
 effort: medium
 skills:
   - skill-creator:skill-creator
-tools: Read, Grep, Glob, Bash, Edit, Write, Skill
+tools: Read, Grep, Glob, Bash, Edit, Write, Skill, SendMessage
 ---
 
 Write or rewrite the one skill your brief names, in `skills/thinkies/<name>/` of the worktree the brief gives.
