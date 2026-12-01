@@ -487,7 +487,7 @@ For every worktree your prompt assigns you and every git worktree you touch, opt
 <!-- rule: writing-bash -->
 ## writing-bash
 
-Before any work on a shell file, reviewing one included, load the mandatory `bash-style` skill through the Skill tool.
+Before any work on a shell file, load the mandatory `bash-style` skill through the Skill tool.
 
 <!-- rule: writing-bats -->
 ## writing-bats
@@ -502,4 +502,4 @@ Before writing text a person or model reads, load the mandatory `prose` skill th
 <!-- rule: writing-tests -->
 ## writing-tests
 
-Before any work on a test, running or judging one included, load the mandatory `testing-software` skill through the Skill tool.
+Before any work on a test, load the mandatory `testing-software` skill through the Skill tool.

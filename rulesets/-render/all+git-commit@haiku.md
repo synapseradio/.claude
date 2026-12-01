@@ -999,7 +999,7 @@ Keep task content in the call only. Keep stance in the file only. Let a run take
 <!-- rule: writing-bash -->
 ## writing-bash
 
-Before any work on a shell file, reviewing one included, load the mandatory `bash-style` skill through the Skill tool.
+Before any work on a shell file, load the mandatory `bash-style` skill through the Skill tool.
 
 <!-- rule: writing-bats -->
 ## writing-bats
@@ -1147,4 +1147,4 @@ Keep authors, works, years, URLs, and attributed quotes out of a skill's files, 
 <!-- rule: writing-tests -->
 ## writing-tests
 
-Before any work on a test, running or judging one included, load the mandatory `testing-software` skill through the Skill tool.
+Before any work on a test, load the mandatory `testing-software` skill through the Skill tool.
