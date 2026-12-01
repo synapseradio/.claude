@@ -10,6 +10,7 @@ For every step a delegate could take and every spawn through any spawning tool, 
   - verifiability: the check outside the delegate that catches a wrong answer
   - surviving critiques: critique findings awaiting repair
 - gathering: any read or command run for its output, a test suite's run included, never one that changes state
+- model instructions: text a model acts on as instructions, such as a rule, a skill, a CLAUDE.md, an agent definition, or a prompt kept for reuse
 - shared focus: anything two or more agents in one orchestration read or write or state, a term or a convention included
 - roster: the orchestration's running agents, each with its address and the slice it owns
 - plan work: a step that carries out an approved plan, its landing and its finish included
@@ -21,6 +22,7 @@ Hold gathering as work beyond the context in hand.
 
 route step
   | no spawning tool is in hand = act directly
+  | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
   | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | a thinkies skill run other than `thinkies:check-notes` = spawn it at opus and effort medium -> relay only its final output
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
@@ -54,6 +56,7 @@ span
 
 model
   | the user named one = that model
+  | it writes or reworks model instructions = opus
   | the step's route line names one = that model
   | a read, a verbatim copy of a prepared payload, or a git operation the prompt states whole = haiku
   | implementing from a design, refining a diff, or critiquing = sonnet
@@ -69,6 +72,7 @@ Hold every spawn's effort at medium or below unless the user explicitly names a 
 
 effort prompt
   | the user named one = that effort
+  | it writes or reworks model instructions = medium
   | a sonnet delegate's prompt states every step in one part = low
   | the delegate runs on sonnet = medium
   | the step's route line names one = that effort

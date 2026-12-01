@@ -4,12 +4,15 @@
 For every step a delegate could take and every spawn you make, optimize for gathering done by a fresh haiku that returns a checkable result and keeps its output out of your context, with thinkies runs and shell work delegated and plan work done by the agents the plan names and every other step done yourself.
 
 - gathering: any read or command run for its output, a test suite's run included, never one whose job is to change state
+- model instructions: text a model acts on as instructions, such as a rule, a skill, a CLAUDE.md, an agent definition, or a prompt kept for reuse
 - plan work: a step that carries out an approved plan, its landing and its finish included
 - roster spawn: a spawn of an agent an approved plan names for a part of its work or a question, made while you run the plan's work
 
 ### Whether to spawn
 
 route step
+  | writing or reworking model instructions, with a spawning tool in hand = spawn it at opus and effort medium
+  | writing or reworking model instructions = hand it back to your caller unwritten
   | plan work with you at the session's top level and a spawning tool in hand = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | plan work the plan gives to a named agent, with you running the plan's work as a delegate = make the roster spawn as the plan names its agent type and model and effort
   | a thinkies skill run other than `thinkies:check-notes`, with a spawning tool in hand = spawn it at effort medium and the model the run's complexity calls for -> relay only its final output
@@ -25,6 +28,7 @@ route step
   | otherwise = act directly
 
 model spawn
+  | it writes or reworks model instructions = opus
   | a critique or a plan = sonnet or opus
   | a whole plan's work = sonnet
   | a roster spawn = the model the plan names
@@ -50,6 +54,7 @@ Hold every spawn's effort at medium or below unless the user explicitly names a 
 
 effort prompt
   | the user named one = that effort
+  | it writes or reworks model instructions = medium
   | a roster spawn whose plan names one = that effort
   | a sonnet delegate's prompt states every step in one part = low
   | the delegate runs on sonnet = medium

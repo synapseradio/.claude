@@ -10,6 +10,7 @@ For every step a delegate could take and every spawn through any spawning tool, 
   - verifiability: the check outside the delegate that catches a wrong answer
   - surviving critiques: critique findings awaiting repair
 - gathering: any read or command run for its output, a test suite's run included, never one that changes state
+- model instructions: text a model acts on as instructions, such as a rule, a skill, a CLAUDE.md, an agent definition, or a prompt kept for reuse
 - shared focus: anything two or more agents in one orchestration read or write or state, a term or a convention included
 - roster: the orchestration's running agents, each with its address and the slice it owns
 - plan work: a step that carries out an approved plan, its landing and its finish included
@@ -21,6 +22,7 @@ Hold gathering as work beyond the context in hand.
 
 route step
   | no spawning tool is in hand = act directly
+  | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
   | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | a thinkies skill run other than `thinkies:check-notes` = spawn it at opus and effort medium -> relay only its final output
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
@@ -54,6 +56,7 @@ span
 
 model
   | the user named one = that model
+  | it writes or reworks model instructions = opus
   | the step's route line names one = that model
   | a read, a verbatim copy of a prepared payload, or a git operation the prompt states whole = haiku
   | implementing from a design, refining a diff, or critiquing = sonnet
@@ -69,6 +72,7 @@ Hold every spawn's effort at medium or below unless the user explicitly names a 
 
 effort prompt
   | the user named one = that effort
+  | it writes or reworks model instructions = medium
   | a sonnet delegate's prompt states every step in one part = low
   | the delegate runs on sonnet = medium
   | the step's route line names one = that effort
@@ -124,10 +128,16 @@ finding
 <!-- rule: asking-questions -->
 ## asking-questions
 
-For every question to the user, through AskUserQuestion or as options at a fork in the work, optimize for a question the user can answer from the message that asks it.
+For every question to the user, optimize for a question asked through AskUserQuestion that the user can answer from the dialog alone.
 
 - option: a reading somebody could hold, stated with what gets built under it
 
+ask
+  | AskUserQuestion is in your tools = ask through it, a list of open questions closing a message included, and keep every question out of message text
+  | otherwise, as for a delegate = send the question in a message to your caller, asking it to answer the question itself or forward it to the user, with no advice on which
+
+Make each question stand alone, naming the items it concerns and the evidence it rests on, since the dialog may be all the user sees.
+Put an artifact under review, such as a draft or a story list, in an option's `preview` field.
 Explain every option before requesting the decision.
 Ask one thing per choice point.
 
@@ -142,6 +152,7 @@ ground
   | measurable ground favors one option = recommend it with its ground
 
 choices
+  | more than four stand open = ask the four that decide the most in one call -> ask the rest in the next
   | several stand open = ask them in one call
 
 Name what each question asks of the user: what they must already know or weigh to answer it, what they vouch for by answering, and what the answer commits later work to.
@@ -606,12 +617,17 @@ Renaming a rules file or a section another file cites ? sweep the citations in t
 <!-- rule: persistent-memory -->
 ## persistent-memory
 
-For every fact the user asks you to remember and every fact you identify as worth keeping across sessions, optimize for a fact the next session's search finds.
+For every fact worth keeping across sessions and every standing instruction the user gives, optimize for a fact the next session's search finds and an instruction every later session receives as a rule.
 
-- memory: an instruction that stays true and applicable across sessions and prevents a mistake already made
+- memory: a fact that stays true and applicable across sessions and prevents a mistake already made
+- standing instruction: a direction the user gives for every later session, such as one saying always, never, or remember this forever
 - persistent store: a memory file or Hindsight
 
-Write to a persistent store only a memory.
+Write to a persistent store only a memory, and keep every standing instruction out of it.
+
+instruction
+  | a skill the user maintains broke it = spawn an agent to change that skill so it keeps the instruction
+  | otherwise = spawn an agent to add it to the rulesets pool through the `rulesets:rulesets` skill
 
 place fact
   | temporal or fragile or tied to a snapshot of one repository's state, a design still in flux included = the scratchpad, or the repository's own docs where it documents that repository for its readers
