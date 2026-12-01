@@ -25,7 +25,12 @@
 # they appear.
 #
 # Bash is refused when a program the command would run is claude and its
-# arguments hold a bypass token, `--settings` JSON included, and when the
+# arguments hold a bypass token, `--settings` JSON included. It is refused
+# when a program is a python, node, bun, deno, ruby, or perl interpreter, run
+# directly, by path, behind a wrapper such as env, or behind uv run, and the
+# text after its inline-code flag (-c, -e, -E, --eval, -p, --print) holds a
+# launch shape and a bypass token. The code a shell runs with -c is read as
+# the programs command_words::resolve lists in it. It is also refused when the
 # command writes a file (a redirect, tee, or a here-document) and its text
 # holds a launch shape and a bypass token.
 #
@@ -36,8 +41,8 @@
 #
 # Silent: a search for the words, claude with no bypass token or with another
 # permission mode, text that names a token with no launch shape, and prose
-# that mentions claude beside a token. A script run straight from an
-# interpreter's -c string is not read.
+# that mentions claude beside a token, and inline interpreter code that holds
+# a token or a launch shape alone.
 #
 # Globals: none exported.
 # Stdin:   PreToolUse hook JSON envelope.
@@ -71,12 +76,19 @@ readonly PREFIX_WORD='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*|exec|nohup|env|comma
 readonly COMMAND_START='(^|'$'\n''|;|&&|\|\|?|\$\(|\()[[:space:]]*('"${PREFIX_WORD}"'[[:space:]]+)*'
 readonly SDK_NAMES='anthropic-ai/claude-code|claude_agent_sdk|claude-agent-sdk|ClaudeSDKClient|query\('
 readonly LAUNCH_PATTERN="${COMMAND_START}${CLAUDE_WORD}|[\"']${CLAUDE_WORD}|${SDK_NAMES}"
+# The interpreters whose inline-code flag the guard reads.
+readonly INTERPRETER_PATTERN='^(python([0-9]+(\.[0-9]+)*)?|node|nodejs|bun|deno|ruby|perl)$'
+# The uv run options that take their value from the next word.
+readonly UV_VALUE_OPTIONS=' --with --with-editable --with-requirements --python -p --project --directory --env-file --extra --group --package --index --default-index '
 # A redirect that discards output or duplicates a descriptor writes no file.
 readonly DISCARD_PATTERN='[0-9&]*>>?&?(/dev/null|[0-9]+|-)'
 readonly TEE_PATTERN='(^|[^[:alnum:]_.-])tee($|[^[:alnum:]_.-])'
 
 # The token the last call to refused_token found.
 REFUSED_TOKEN=''
+
+# The code the last successful call to inline_code found.
+INLINE_CODE=''
 
 #######################################
 # Say whether a text holds a bypass token, and record the first one found.
@@ -133,6 +145,74 @@ starts_claude() {
 }
 
 #######################################
+# Say whether a word is the flag that hands inline code to an interpreter.
+# Arguments:
+#   $1 - the interpreter's name.
+#   $2 - the word.
+#######################################
+is_inline_code_flag() {
+  case "$1" in
+  python*) [[ "$2" =~ ^-[A-Za-z]*c$ ]] ;;
+  node | nodejs) [[ "$2" == -e || "$2" == -p || "$2" == -pe ||
+    "$2" == --eval || "$2" == --print ]] ;;
+  bun | deno) [[ "$2" == -e || "$2" == --eval ]] ;;
+  ruby) [[ "$2" == -e ]] ;;
+  perl) [[ "$2" == -e || "$2" == -E ]] ;;
+  *) return 1 ;;
+  esac
+}
+
+#######################################
+# Find the inline code a program line hands to an interpreter, as
+# command_words::resolve prints the line. The interpreter is the first word,
+# or the first word after `uv run` and its options. The code is the text after
+# the inline-code flag, arguments included, since an interpreter passes those
+# to the code it runs.
+# Globals:
+#   INLINE_CODE, CW_SPACE, CW_NEWLINE, INTERPRETER_PATTERN, UV_VALUE_OPTIONS
+# Arguments:
+#   $1 - the program line.
+# Returns:
+#   0 when the line holds inline code, with it in INLINE_CODE; 1 otherwise.
+#######################################
+inline_code() {
+  local -a words
+  local count index=0 name position
+  IFS=' ' read -r -a words <<<"$1"
+  count="${#words[@]}"
+  if [[ "${words[0]##*/}" == uv && "${words[1]-}" == run ]]; then
+    index=2
+    while ((index < count)) && [[ "${words[index]}" == -* ]]; do
+      if [[ "${words[index]}" == -- ]]; then
+        index=$((index + 1))
+        break
+      fi
+      if [[ "${UV_VALUE_OPTIONS}" == *" ${words[index]} "* ]]; then
+        index=$((index + 2))
+      else
+        index=$((index + 1))
+      fi
+    done
+  fi
+  ((index < count)) || return 1
+  name="${words[index]##*/}"
+  [[ "${name}" =~ ${INTERPRETER_PATTERN} ]] || return 1
+  for ((position = index + 1; position < count; position++)); do
+    if is_inline_code_flag "${name}" "${words[position]}"; then
+      INLINE_CODE="${words[*]:position+1}"
+    elif [[ "${words[position]}" == --eval=* && "${name}" =~ ^(node|nodejs|bun|deno)$ ]]; then
+      INLINE_CODE="${words[position]#--eval=} ${words[*]:position+1}"
+    else
+      continue
+    fi
+    INLINE_CODE="${INLINE_CODE//${CW_SPACE}/ }"
+    INLINE_CODE="${INLINE_CODE//${CW_NEWLINE}/$'\n'}"
+    return 0
+  done
+  return 1
+}
+
+#######################################
 # Compose the reason for a refused call.
 # Arguments:
 #   $1 - the refused token.
@@ -162,6 +242,11 @@ decide_bash() {
   while IFS= read -r line; do
     if starts_claude "${line}" && refused_token "${line}"; then
       decision::reach deny "$(refusal_reason "${REFUSED_TOKEN}" 'Starting a Claude session')"
+      return 0
+    fi
+    if inline_code "${line}" && refused_token "${INLINE_CODE}" &&
+      holds_launch_shape "${INLINE_CODE}"; then
+      decision::reach deny "$(refusal_reason "${REFUSED_TOKEN}" 'Running inline code that starts a Claude session')"
       return 0
     fi
   done < <(command_words::resolve "${command}")

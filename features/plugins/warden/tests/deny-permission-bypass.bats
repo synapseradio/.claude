@@ -6,10 +6,12 @@
 #
 # The denial cases cover each bypass token behind the program claude (bare, by
 # path, behind a wrapper, in a shell -c string), a command that writes a
-# launcher file, a Write or Edit of a launcher script or an SDK call, and a
-# settings file that sets the bypass mode. The silent cases cover a search for
-# the words, claude with no bypass token or with another permission mode, and
-# text that names a token with no launch shape.
+# launcher file, a Write or Edit of a launcher script or an SDK call, inline
+# interpreter code that launches claude, and a settings file that sets the
+# bypass mode. The silent cases cover a search for the words, claude with no
+# bypass token or with another permission mode, text that names a token with
+# no launch shape, prose that mentions claude beside a token, and inline code
+# that holds a token or a launch shape alone.
 #
 # Each bypass token is joined from parts, so that this file holds no complete
 # token and the installed guard never refuses an edit to it.
@@ -320,6 +322,119 @@ options = ClaudeAgentOptions(permission_mode=\"${MODE}\")"
   assert_main_prints deny "$(write_envelope /tmp/launch.py \
     "import subprocess
 subprocess.run([\"claude\", \"-p\", \"hi\", \"${FLAG}\"])")"
+}
+
+@test "python3 -c code that calls the Agent SDK with the bypass mode is denied" {
+  assert_denies "python3 -c 'from claude_agent_sdk import query; query(permission_mode=\"${MODE}\")'"
+}
+
+@test "node -e code that spawns claude with the skip-permissions flag is denied" {
+  assert_denies "node -e 'require(\"child_process\").spawn(\"claude\", [\"${FLAG}\"])'"
+  assert_denies "node -e 'spawn(\"claude\", [\"${FLAG}\"])'"
+}
+
+@test "uv run python -c code that runs claude with a token is denied" {
+  assert_denies "uv run python -c 'import subprocess; subprocess.run([\"claude\", \"-p\", \"hi\", \"${FLAG}\"])'"
+}
+
+@test "inline code behind a wrapper or a path is denied" {
+  local code="import subprocess; subprocess.run([\"claude\", \"-p\", \"${FLAG}\"])"
+  local -a forms=(
+    "uv run --with requests python -c '${code}'"
+    "uv run --python 3.12 python3 -c '${code}'"
+    "uv run -- python -c '${code}'"
+    "env python3 -c '${code}'"
+    "env PYTHONPATH=. python3 -c '${code}'"
+    "/usr/bin/python3 -c '${code}'"
+    "python3.12 -c '${code}'"
+    "python -Bc '${code}'"
+    "cd work && python3 -c '${code}'"
+    "echo go | python3 -c '${code}'"
+  )
+  local form
+  for form in "${forms[@]}"; do
+    assert_denies "${form}"
+  done
+}
+
+@test "the inline-code flag of each interpreter is denied" {
+  local node_code="spawn(\"claude\", [\"${FLAG}\"])"
+  local ruby_code="system(\"claude\", \"-p\", \"${FLAG}\")"
+  local -a forms=(
+    "node --eval '${node_code}'"
+    "node --eval='${node_code}'"
+    "node -p '${node_code}'"
+    "node --print '${node_code}'"
+    "bun -e '${node_code}'"
+    "bun --eval '${node_code}'"
+    "deno -e '${node_code}'"
+    "deno --eval '${node_code}'"
+    "ruby -e '${ruby_code}'"
+    "perl -e '${ruby_code}'"
+  )
+  local form
+  for form in "${forms[@]}"; do
+    assert_denies "${form}"
+  done
+}
+
+@test "inline code that passes the token as an argument to a claude launch is denied" {
+  assert_denies "python3 -c 'import subprocess, sys; subprocess.run([\"claude\"] + sys.argv[1:])' -p hi ${FLAG}"
+}
+
+@test "a shell -c string that runs inline interpreter code with claude and a token is denied" {
+  local code="import claude_agent_sdk; opts = ${FLAG}"
+  assert_denies "bash -c \"python3 -c '${code}'\""
+  assert_denies "sh -c \"uv run python -c '${code}'\""
+  assert_denies "sh -c 'claude -p hi ${FLAG}'"
+}
+
+@test "inline interpreter code with no token or no launch shape is silent" {
+  local -a forms=(
+    "python3 -c 'print(1)'"
+    "python3 -c 'print(\"${MODE}\")'"
+    "python3 -c 'print(\"${FLAG}\")'"
+    "python3 -c 'import claude_agent_sdk; print(1)'"
+    "python3 -c 'import subprocess; subprocess.run([\"claude\", \"-p\", \"hi\"])'"
+    "uv run python -c 'print(\"${FLAG}\")'"
+    "node -e 'console.log(\"${MODE}\")'"
+    "node -e 'spawn(\"claude\", [\"-p\", \"hi\"])'"
+    "ruby -e 'puts \"${FLAG}\"'"
+  )
+  local form
+  for form in "${forms[@]}"; do
+    assert_silent "${form}"
+  done
+}
+
+@test "a token and a launch shape held outside an interpreter's inline code are silent" {
+  local code="import subprocess; subprocess.run([\"claude\", \"${FLAG}\"])"
+  assert_silent "python3 script.py '${code}'"
+  assert_silent "echo 'python3 -c ${code}'"
+  assert_silent "grep -rn 'python3 -c ${code}' notes"
+  assert_silent "python3 -m http.server --bind ${FLAG}"
+}
+
+@test "a Bash envelope of python3 -c code that launches claude with a token prints a deny" {
+  assert_main_prints deny "$(jq -nc --arg c "python3 -c 'import subprocess; subprocess.run([\"claude\", \"${FLAG}\"])'" \
+    '{tool_name:"Bash",cwd:"/tmp",tool_input:{command:$c}}')"
+}
+
+@test "a Bash envelope of node -e code that spawns claude with a token prints a deny" {
+  assert_main_prints deny "$(jq -nc --arg c "node -e 'spawn(\"claude\", [\"${FLAG}\"])'" \
+    '{tool_name:"Bash",cwd:"/tmp",tool_input:{command:$c}}')"
+}
+
+@test "a Bash envelope of python3 -c 'print(1)' prints nothing" {
+  run_hook_envelope "$(jq -nc --arg c "python3 -c 'print(1)'" \
+    '{tool_name:"Bash",cwd:"/tmp",tool_input:{command:$c}}')"
+  assert_no_decision 'python3 -c print'
+}
+
+@test "a Bash envelope of python3 -c holding a token and no launch shape prints nothing" {
+  run_hook_envelope "$(jq -nc --arg c "python3 -c 'print(\"${FLAG}\")'" \
+    '{tool_name:"Bash",cwd:"/tmp",tool_input:{command:$c}}')"
+  assert_no_decision 'python3 -c token only'
 }
 
 @test "a settings file that sets another mode is silent" {

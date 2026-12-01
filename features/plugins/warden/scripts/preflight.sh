@@ -345,6 +345,8 @@ main() {
     'claude -p hi --permission-mode acceptEdits'
   check_write deny-permission-bypass.sh allow 'mentions claude in prose beside a token' \
     /tmp/notes.md "see the claude docs about ${skip_flag}"
+  check deny-permission-bypass.sh deny 'starts claude from python3 -c code' \
+    "python3 -c 'import subprocess; subprocess.run([\"claude\", \"${skip_flag}\"])'"
 
   if ((FAILURES == 0)); then
     printf '\nEvery guard decided as expected.\n'
