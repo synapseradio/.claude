@@ -680,7 +680,7 @@
 	"autoMemoryEnabled": true,
 	"autoCompactWindow": 350000,
 	"outputStyle": "Concise",
-	"cleanupPeriodDays": 30,
+	"cleanupPeriodDays": 15,
 	"askUserQuestionTimeout": "never",
 	"subagentPromptCacheTtl": "1h",
 	"tui": "fullscreen",
