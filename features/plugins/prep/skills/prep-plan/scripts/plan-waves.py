@@ -1,6 +1,6 @@
 """Print the parallel waves a readiness file's unit and contract lines allow.
 
-    uv run --python 3.14 --no-project plan-waves.py READINESS_FILE
+    uv run --python 3.15 --no-project plan-waves.py READINESS_FILE
 
 Reads every line of these two forms, fields separated by `|`, free text allowed
 in any field that carries no key:

@@ -1,6 +1,6 @@
 """Report the tools a plan can lean on, as JSON on stdout.
 
-    uv run --python 3.14 --no-project detect-tools.py [--repo PATH]
+    uv run --python 3.15 --no-project detect-tools.py [--repo PATH]
 
 Looks at the commands on PATH and the files of the repository holding PATH
 (default: the current directory). For each job a plan has, it lists what it
