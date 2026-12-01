@@ -5,19 +5,22 @@ sets:
   core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines ask-user-before-assuming user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes
   reasoning: claims
   lookup: search-tools
-  prose: writing-docs unasked-asides
+  prose: writing-prose writing-docs unasked-asides
   code: writing-code toolchain comments data-modeling repairing debugging
   git: git-commit
   dialogue: resolving-input inquiring asking-questions
   planning: writing-plans handoff persistent-memory
-  orchestration: agent-delegation worktrees
+  orchestration: agent-delegation delegate-prompt worktrees
   shell: writing-bash writing-bats
-  skill-pointers: comments worktrees writing-bash writing-bats
+  skill-pointers: writing-prose comments writing-tests delegate-prompt worktrees writing-bash writing-bats
   session: core.* orchestration.* skill-pointers.* lookup.* dialogue.*
 skills:
   writing-bash: bash-style
   writing-bats: bats-testing
+  writing-prose: prose
   comments: comments
+  writing-tests: testing-software
+  delegate-prompt: delegate-prompt
   worktrees: worktrees
 
 model sonnet:
@@ -25,16 +28,16 @@ model sonnet:
 model fable:
   include: core-rules@fable
 model haiku:
-  include: agent-delegation@haiku writing-docs@haiku git-commit@haiku
+  include: agent-delegation@haiku writing-prose@haiku writing-docs@haiku git-commit@haiku
   exclude: reasoning-guidelines
   # An exclude in the variant's own list would cancel its include, variant and all; under `then`
   # it excludes the rule at model rank and leaves the variant set for the agent blocks that include it.
   then:
-    exclude: writing-docs git-commit
+    exclude: writing-prose writing-docs git-commit
   # `kind any` lifts this block to agent rank, where its excludes beat every agent block's
   # includes; at model rank alone they would lose to them.
   kind any:
-    exclude: comments claims resolving-input unasked-asides
+    exclude: comments claims resolving-input unasked-asides delegate-prompt
 kind session:
   include: session.*
 kind delegate:
@@ -47,12 +50,12 @@ agent orchestrator:
   not model haiku:
     include: dialogue.* planning.*
   model opus fable:
-    include: orchestration.*
+    include: orchestration.* writing-tests
 
 agent critic thinkies:
   include: reasoning.* lookup.* prose.*
 agent critic:
-  include: writing-code toolchain
+  include: writing-code toolchain writing-tests
 agent diagnostician:
   include: reasoning.* lookup.* prose.* debugging
 
@@ -69,7 +72,7 @@ agent systems-thinker:
 agent instruction-crafter:
   include: reasoning.* lookup.* prose.*
   model opus fable:
-    include: orchestration.*
+    include: orchestration.* writing-tests
 agent prompt-refiner:
   include: reasoning.* lookup.* prose.*
 
@@ -85,12 +88,15 @@ agent shell-scripter:
 agent software-implementer software-refiner software-tester shell-scripter:
   not model haiku:
     include: code.*
+agent software-refiner software-tester shell-scripter:
+  not model haiku:
+    include: writing-tests
 agent prose-writer:
   include: reasoning.* lookup.* prose.* git.*
 agent git-operator:
   include: reasoning.* lookup.* prose.* git.* orchestration.* comments
   not model haiku:
-    include: writing-code toolchain
+    include: writing-code toolchain writing-tests
 
 agent eval-runner:
   include: reasoning.* lookup.*
@@ -100,9 +106,9 @@ agent scout spider:
 agent general-purpose:
   include: reasoning.* lookup.* prose.* git.* resolving-input comments bash-commands
   not model haiku:
-    include: code.* dialogue.*
+    include: code.* dialogue.* writing-tests
   model sonnet:
-    include:
+    include: delegate-prompt
   model opus fable:
     include: orchestration.*
 
@@ -111,6 +117,6 @@ agent Explore:
 agent claude-code-guide:
   include: lookup.* bash-commands
 agent Plan:
-  include: reasoning.* lookup.* bash-commands writing-code toolchain
+  include: reasoning.* lookup.* bash-commands writing-code toolchain writing-tests
   not model haiku:
     include: planning.*

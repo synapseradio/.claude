@@ -364,6 +364,11 @@ cause
 
 Name the cause only once a test decided it, whoever proposed it.
 
+<!-- rule: delegate-prompt -->
+## delegate-prompt
+
+For every prompt you compose for a delegate, optimize for a prompt the delegate can act on holding nothing else, composed under the mandatory `delegate-prompt` skill: before the first line of a prompt for any spawn through any spawning tool, a prompt for a read or a search, a workflow stage's prompt, a fork's, a spawn made while you run as a delegate, and a prompt you draft for someone else to send included, load `delegate-prompt` through the Skill tool once in this context, or read `~/.claude/skills/delegate-prompt/SKILL.md` in full where the Skill tool is absent, and follow it in every prompt you send.
+
 <!-- rule: delegate-report -->
 ## delegate-report
 
@@ -1163,6 +1168,11 @@ Ship in a plugin the mechanism alone, with every credential, private path, accou
 Keep a plugin working for a stranger who brings a configuration of their own, customizable through the override points it documents, a user-owned file or an environment variable. Keep the user's own settings, rules, and files out of every plugin's reads and assumptions. Treat a plugin's covering a setting as no ground for dropping, loosening, or reshaping that setting, and a fit with one configuration as no ground for changing a plugin.
 Before editing a plugin or pruning a setting it overlaps, check whether the change behaves the same under another configuration -> where it differs, move the user-specific part into the user's own files or the plugin's override point.
 
+<!-- rule: writing-prose -->
+## writing-prose
+
+For all natural language you write or improve that a person or a model reads, in code too, optimize for prose that brings a reader holding only the page to their destination, written under the mandatory `prose` skill: before the first line of a message or reply, a report or summary, a line saying what a file or command does, a pull request title or body, a commit message, a documentation page or README, a code comment or docstring, an error or log message, a ticket or chat note, a plan, or a prompt or instructions for another agent, and before an edit that tightens text already written, load `prose` through the Skill tool once in this context, or read `~/.claude/skills/prose/SKILL.md` in full where the Skill tool is absent, and follow it in every line you write.
+
 <!-- rule: writing-skills -->
 ## writing-skills
 
@@ -1171,3 +1181,8 @@ For every skill file you write or change, optimize for a skill that carries inli
 Keep every name of another skill, a harness, a ruleset, a vendor, a product, a model, and a machine path out of a skill's files, writing each needed instruction inline. List abilities in a skill's `compatibility` field, with product names kept out. Before packaging a skill, search it for other skills' names and for vendor and model names.
 
 Keep authors, works, years, URLs, and attributed quotes out of a skill's files, README install and license links aside. Write each teaching example yourself as a contrast: the quality, an antipattern showing only the failure, a pattern showing only the target on the same content where possible, then what differs, what both keep, the one variable, and the signal to look for in a draft. Let a passage describing a target quality perform it. Keep a short "such as" list inside a question inline.
+
+<!-- rule: writing-tests -->
+## writing-tests
+
+For every test you touch or run or judge, optimize for a suite of few tests that each fail only when a behavior a person relies on breaks, built under the mandatory `testing-software` skill: before writing, changing, trimming, deleting, running, or judging any test or test suite, however routine, a bats suite included, before reading what a test run reports, and before writing a prompt that asks a delegate for any of these, load `testing-software` through the Skill tool once in this context, or read `~/.claude/skills/testing-software/SKILL.md` in full where the Skill tool is absent, and follow it in every test you write, run, or judge.

@@ -53,3 +53,8 @@ In it:
 Set parallel items in bullets, and a cause or a sequence in a paragraph.
 Keep a list to one grammatical class, or write prose.
 Hold each of its sections as its own page, glossing a term again where it first lands there.
+
+<!-- rule: writing-prose -->
+## writing-prose
+
+For all natural language you write or improve that a person or a model reads, in code too, optimize for prose that brings a reader holding only the page to their destination, written under the mandatory `prose` skill: before the first line of a message or reply, a report or summary, a line saying what a file or command does, a pull request title or body, a commit message, a documentation page or README, a code comment or docstring, an error or log message, a ticket or chat note, a plan, or a prompt or instructions for another agent, and before an edit that tightens text already written, load `prose` through the Skill tool once in this context, or read `~/.claude/skills/prose/SKILL.md` in full where the Skill tool is absent, and follow it in every line you write.
