@@ -684,7 +684,7 @@
 	"askUserQuestionTimeout": "never",
 	"subagentPromptCacheTtl": "1h",
 	"tui": "fullscreen",
-	"verbose": false,
+	"verbose": true,
 	"viewMode": "default",
 	"enabledPlugins": {
 		"context-gauge@claude-root": true,
