@@ -60,9 +60,7 @@ Hold a bats file as a bash file: `bash-style` governs its setup code and helpers
 Name each test for what a person running the script observes.
 Run the script under test as its own process through `run`, then assert on its exit status and output, through the assertion helpers the repository's suites already load where they load any.
 
-Give every case you write a `HOME` under `$BATS_TEST_TMPDIR`, a script that reads no config today included, and point the XDG directories and every config path the script reads there too.
-Set `GIT_CONFIG_GLOBAL` to a file there and `GIT_CONFIG_NOSYSTEM=1` wherever the script runs git.
-Stub an external command by putting a directory of stubs first on `PATH`.
+Give every case you write the isolation, the stubs, and the cleanup that `bats-testing` gives.
 Leave existing cases as they stand, and list each one that reaches the real `HOME` under Undone.
 
 Set `BATS_TEST_TIMEOUT` in every bats file you create or edit, to the value the repository's suites use.

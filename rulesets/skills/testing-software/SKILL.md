@@ -1,12 +1,12 @@
 ---
 name: testing-software
 description: >-
-  This skill should be used when writing, changing, deleting, running, or judging any test, in any language or runner, loaded before the work begins. A prompt that hands this work to another agent names this skill. One added case, one changed assertion, and one run of an existing suite each count, as does reading what a test run reports. It holds the mandatory rules for which behaviors get a test, how to judge a test by reading it, and what a passing run lets you claim.
+  This skill should be used when writing, changing, deleting, running, or judging any test, in any language or runner, loaded before the work begins. A prompt that hands this work to another agent names this skill. One added case, one changed assertion, and one run of an existing suite each count, as does reading what a test run reports. It holds the mandatory rules for which behaviors get a test, how a test stays isolated from the machine and leaves none of its files behind, how to judge a test by reading it, and what a passing run lets you claim.
 ---
 
 # Tests
 
-For every test you touch or run or judge, optimize for a suite of few tests, each failing only when a behavior a person relies on breaks.
+For every test you touch or run or judge, optimize for a suite of few tests, each failing only when a behavior a person relies on breaks, on any machine, and leaving nothing behind.
 
 This binds every test in any language or runner, and every act on one. A prompt that hands any of these to a delegate names `testing-software` for the delegate to load.
 
@@ -51,7 +51,7 @@ answers
 ## Inside a test
 
 todo test
-  | a test would assert behavior suspected wrong and still undecided = write it as a todo test such as `it.todo()`, its intended assertion commented out beneath a block comment
+  | a test would assert behavior suspected wrong and still undecided = write it as a test the runner marks as still to do, its intended assertion commented out beneath a block comment
 
 That block comment states the mechanism, the stake for whoever uses the product, and the options unranked.
 Keep schedule, ticket, and owner out of it.
@@ -65,8 +65,14 @@ That comment may describe code outside the test's file, naming the behavior unde
 invariant test
   | it lands in a later change = write a TODO in the source naming the test by its description, plus an owner or ticket, leaving the assertion to the test
 
-docstring
+documentation comment
   | it would state a property a test asserts = leave the property to the test
+
+## Isolation
+
+test
+  | it writes a file, starts a program, or depends on anything outside its own repository = read `references/isolation.md` in this skill's directory in full before writing, changing, or judging it -> follow it
+  | otherwise = it needs no sandbox and no cleanup
 
 ## Judging
 
@@ -78,6 +84,7 @@ Keep mutation checks out of the work and every prompt and brief, a failing asser
 
 Treat a test count, total or passing, as no evidence a change is safe and as no acceptance criterion.
 Name the property a change promises -> check that property directly.
+Report a skipped test as one that did not run, and its behavior as unshown.
 
 failing test
   | it fails on a branch with changes = hold the branch as its cause -> find the change that caused it and fix it, with runs on the base and the word "unattributed" kept out
@@ -85,17 +92,12 @@ failing test
 run
   | it reports no tests found = count it as a miss, its exit code as no ground for a pass -> run the suite through the runner its own package declares
 
-change
-  | it edits only comment text, JSDoc included = commit it with no test run
-
-Run a test suite against each commit of a branch in a plain shell, looping over `git checkout --detach <sha>` with `GIT_DIR` and `GIT_WORK_TREE` unset, with every test run kept out of `git rebase --exec`.
-
 ## Boundaries
 
-Mock GraphQL at the network boundary, MSW for one, in place of module mocks of the query hook or the store it feeds.
+Stub a remote service at the network boundary, in place of replacing the code that calls it or the code that keeps what it returns.
 Test each repository's behavior in its own suite alone.
 Keep a sibling repository's paths, CLI, and installed copies out of every test.
 Keep each of two isolated repositories' paths and tools out of the other's code and commits.
 
-sourcing test
-  | it sources code that would load a sibling repository = point that loader at a missing path, so the result holds whether the sibling is installed or not
+loading test
+  | it loads code that would in turn load a sibling repository = point that loader at a missing path, so the result holds whether the sibling is installed or not

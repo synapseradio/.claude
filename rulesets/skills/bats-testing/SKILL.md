@@ -18,7 +18,7 @@ This binds every `.bats` file, every helper a suite loads, and everyone who work
 ## Skills to load beside this one
 
 Load `testing-software` first.
-It decides which behaviors get a test, what a test asserts, how to judge a test, and what a run lets you claim.
+It decides which behaviors get a test, what a test asserts, what isolation and cleanup a test owes, how to judge a test, and what a run lets you claim.
 This skill holds only how to carry that out in bats.
 
 Load `bash-style` for every line of bash in a suite: its setup code, its helpers, and its stubs.
@@ -40,7 +40,7 @@ Run `bats --version`, and where the repository pins another version, replace `st
 
 Read what the repository pins: the bats version, the command that runs its suites with its flags, the bash that command resolves, the helper libraries its suites load and from where, and the timeout its files set.
 Follow each pin.
-Write a new file in the form the suites beside it hold: the same load lines, the same shared setup function, the same assertion style.
+Write a new file in the form the suites beside it hold: the same load lines, the same assertion style, and the same shared setup function where it gives the isolation below.
 
 ## Bats missing or needs setup
 
@@ -164,18 +164,23 @@ Reference: <https://bats-core.readthedocs.io/en/stable/gotchas.html>, <https://b
 ## Isolation
 
 Give every case its own world under `$BATS_TEST_TMPDIR`, a case whose subject reads no config today included.
-In `setup`:
+
+Start an executable through `env -i` with each variable the case names, so that it receives no other.
+Under `env -i`, `#!/usr/bin/env bash` takes the first bash on the `PATH` you pass, so link the bash the repository pins into the stub directory.
+`env -i` does not cover a function of sourced code, which runs in the case's own process, so in `setup`:
 
 - set `HOME` to a directory there
 - set `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, and `XDG_CACHE_HOME` inside that `HOME`
 - set `GIT_CONFIG_GLOBAL` to a file there and `GIT_CONFIG_NOSYSTEM=1` wherever the subject or the case runs git
-- set `TMPDIR` there where the subject makes temporary files
+- set `TMPDIR` there where the subject makes temporary files, and give each `mktemp` in the suite a full path such as `mktemp -d "${BATS_TEST_TMPDIR}/x.XXXXXX"`: on macOS, a `mktemp -d` with no template, or with `-t`, uses the system's per-user temporary directory ahead of `TMPDIR` (`man mktemp`)
 - point every other path the subject reads, a config or state file for one, there too
 - unset each variable of the machine that would steer the subject, a token or a `CI` flag for one
 - `cd` to a directory there where the subject reads the working directory
 
 Write fixtures a whole file shares under `$BATS_FILE_TMPDIR` in `setup_file`, and treat them as read-only in every case.
-Bats removes these directories after the run, so a suite needs a `teardown` only for what lives outside them, a background process for one.
+Bats 1.14.0 removes these directories after passing, failing, timed-out, and `--jobs` runs, so a suite needs a `teardown` only for what lives outside them, a background process for one.
+A run killed with SIGKILL, or started with `--no-tempdir-cleanup`, leaves its `bats-run-*` directory, so keep that flag out of every command the suite runs by.
+Where a subject calls a bare `mktemp`, stub `mktemp` so that it writes under `$BATS_TEST_TMPDIR`.
 
 A `teardown` runs without `set -e`, and only its last command or a `return` decides whether it fails the case.
 
@@ -191,7 +196,8 @@ Reference: <https://bats-core.readthedocs.io/en/stable/writing-tests.html#setup-
 
 Stub an external command with an executable of the same name in a directory placed first on `PATH`.
 Stub a function of the code under test by redefining it after sourcing.
-Narrow `PATH` to the stub directory plus a directory of links to the utilities the subject needs wherever a command found on the machine would change the result.
+Set the subject's `PATH` to the stub directory, with links in it to the tools the repository declares, then `/usr/bin:/bin`.
+Where a command in `/usr/bin` or `/bin` would change the result, replace those two with a directory of links to the utilities the subject needs.
 
 Build each stub executable once, in `setup_file` under `$BATS_FILE_TMPDIR`, run it once there, and give each case a link to it in its own stub directory.
 On macOS the first exec of a freshly written executable is assessed by the system, and a link to a file that has already run skips that.
@@ -219,7 +225,7 @@ Reference: <https://bats-core.readthedocs.io/en/stable/faq.html#how-to-set-a-tes
 
 ## Skipping and focusing
 
-Skip a case with `skip '<reason>'`, where the reason names the condition, such as a tool the machine lacks.
+Skip a case with `skip '<reason>'` only on a platform where its behavior does not exist, the reason naming that platform.
 `setup` and `teardown` still run for a skipped case.
 Keep the `bats:focus` tag out of every commit, since a focused run executes only the tagged cases and exits 1 even when they pass.
 
@@ -276,6 +282,14 @@ bats_require_minimum_version 1.5.0
 
 export BATS_TEST_TIMEOUT=10
 
+# Run a program that receives only the variables named here.
+isolated() {
+  env -i HOME="${HOME}" TMPDIR="${BATS_TEST_TMPDIR}" \
+    PATH="${BATS_TEST_TMPDIR}/bin:/usr/bin:/bin" CALL_LOG="${CALL_LOG}" \
+    GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL}" GIT_CONFIG_NOSYSTEM=1 \
+    "$@"
+}
+
 setup_file() {
   export STUBS="${BATS_FILE_TMPDIR}/stubs"
   mkdir -p "${STUBS}"
@@ -300,16 +314,15 @@ setup() {
   : >"${GIT_CONFIG_GLOBAL}"
   : >"${CALL_LOG}"
   ln -s "${STUBS}/log-call" "${BATS_TEST_TMPDIR}/bin/brew"
-  PATH="${BATS_TEST_TMPDIR}/bin:${PATH}"
 }
 
 @test "a run that names a missing tool installs it through brew" {
-  "${BATS_TEST_DIRNAME}/../install-tools.sh" jq
+  isolated "${BATS_TEST_DIRNAME}/../install-tools.sh" jq
   [ "$(<"${CALL_LOG}")" = 'brew install jq' ]
 }
 
 @test "an unknown flag exits 2 and installs nothing" {
-  run -2 "${BATS_TEST_DIRNAME}/../install-tools.sh" --bogus
+  run -2 isolated "${BATS_TEST_DIRNAME}/../install-tools.sh" --bogus
   [ ! -s "${CALL_LOG}" ]
 }
 ```
