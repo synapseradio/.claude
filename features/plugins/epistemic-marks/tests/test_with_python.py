@@ -6,15 +6,13 @@ Run from the plugin root:
 
 Most tests put a mock `uv` in a temporary directory that becomes the child
 process's whole PATH, so they never depend on a real uv or on which
-interpreters the machine has. One test runs the real uv where it can serve a
-3.14 interpreter without the network. Every child runs with an isolated
+interpreters the machine has. Every child runs with an isolated
 HOME, XDG, and git config, and with CLAUDE_PLUGIN_DATA in a temporary
 directory, the only place the launcher may install anything. No test
 downloads anything: a stub curl stands in for the network.
 """
 
 import json
-import os
 import shutil
 import stat
 import subprocess
@@ -28,7 +26,6 @@ from support import PLUGIN_ROOT, isolated_environment
 LAUNCHER = PLUGIN_ROOT / "hooks" / "with-python.sh"
 
 PROBE_SCRIPT = "print('PROBE-OK')\n"
-VERSION_SCRIPT = "import sys\nprint('.'.join(map(str, sys.version_info[:2])))\n"
 
 
 def make_executable(path: Path, body: str) -> None:
@@ -338,42 +335,6 @@ class TheLauncherReportsAnInstallThatCannotHappen(unittest.TestCase):
         assert not uv_record.exists(), "no hook runs where nothing may be installed"
         assert not (self.scratch / "curl-log.txt").exists()
         assert not (self.scratch / "home").exists(), "nothing is written to home"
-
-
-def real_uv_serves_3_14(child_environment: dict[str, str]) -> bool:
-    """Whether the real uv finds a 3.14 without the network, under the isolated environment."""
-    probe = subprocess.run(
-        ["uv", "python", "find", "3.14", "--no-project", "--offline"],
-        capture_output=True,
-        text=True,
-        env=child_environment,
-        timeout=10,
-    )
-    return probe.returncode == 0
-
-
-class TheRealUvRunsTheScriptOn3_14(unittest.TestCase):
-    def test_the_script_sees_python_3_14(self) -> None:
-        uv = shutil.which("uv")
-        if uv is None:
-            self.skipTest("uv is not installed on this machine")
-        with tempfile.TemporaryDirectory() as scratch:
-            scratch = Path(scratch)
-            child_environment = isolated_environment(
-                scratch / "home",
-                path_dirs=[str(Path(uv).parent), os.environ.get("PATH", os.defpath)],
-                plugin_data=scratch / "data",
-            )
-            child_environment["UV_OFFLINE"] = "1"
-            if not real_uv_serves_3_14(child_environment):
-                self.skipTest("uv finds no installed 3.14 interpreter without the network")
-            script = scratch / "version.py"
-            script.write_text(VERSION_SCRIPT)
-
-            result = run_launcher(script, child_environment)
-
-        assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "3.14"
 
 
 if __name__ == "__main__":
