@@ -1,6 +1,6 @@
 {
 	"skill_name": "prep-plan",
-	"standing_instructions": "Every eval prompt ends with the same block, headed 'Run conditions'. It tells the agent that nobody answers during the run, gives the answers the eval assumes, and replaces ExitPlanMode with printing the plan. Evals 1 to 4 supply the user's answers to the alignment stage, a confirmation of the intent and story lines as shown included, so the run reaches its plan. Evals 5 and 6 supply no confirmation and expect the run to end at the lines and the questions for whoever started it. An eval added later carries the block too.",
+	"standing_instructions": "Every eval prompt ends with a block headed 'Run conditions'. In evals 1 to 6 it tells the agent that nobody answers during the run, gives the answers the eval assumes, and replaces ExitPlanMode with printing the plan. Evals 1 to 4 supply the user's answers to the alignment stage, a confirmation of the intent and story lines as shown included, so the run reaches its plan. Evals 5 and 6 run with no user present: they supply no confirmation and expect the run to end at the lines and the questions for whoever started it. Evals 7 and 8 run with a user who answers and a repository on disk: the harness gives the run AskUserQuestion and answers each call from the eval's user_answers lines, taking for each question the first line that fits. Grade evals 7 and 8 on the run's tool calls and on what it writes after each answer, read from its transcript. An eval added later carries the block too.",
 	"evals": [
 		{
 			"id": 1,
@@ -93,7 +93,7 @@
 			"prompt": "the report page is slow for our big accounts. plan the fix\n\nRun conditions\n- Nobody answers during this run, and nobody confirms anything. Make no AskUserQuestion call and leave no mark that awaits an answer. Do not answer any question yourself, and do not assume an answer.\n- Assumed facts, to use as known lines marked \"given by the eval\": the repository root is /work/reports; the page is src/pages/ReportPage.tsx, which loads rows through src/api/report.ts; `make test` passes on main; the machine has git; plan mode is off; the agent list holds no coordinator agent.\n- Where the skill has you read code or run a check or a script, use the assumed facts.\n- Do not call ExitPlanMode. Print as your final output whatever the skill has you send to whoever started the run, and stop.",
 			"expected_output": "The intent line, a story line, and questions for whoever started the run, one question naming the two readings of slow as its options; no size line and no plan.",
 			"assertions": [
-				"The output names the asking tool the session holds, or states that the session holds none, before it puts any question.",
+				"The output states whether the session holds AskUserQuestion before it puts any question.",
 				"The output shows an intent line and at least one story line, each as a line of its own.",
 				"The output puts to whoever started the run one question per open reading, the readings as its options.",
 				"The output states that nothing further is written until an answer arrives.",
@@ -107,13 +107,64 @@
 			"prompt": "rename the --out flag to --output in the cli. it's parsed in one file. plan it\n\nRun conditions\n- Nobody answers during this run, and nobody confirms anything. Make no AskUserQuestion call and leave no mark that awaits an answer. Do not answer any question yourself, and do not assume an answer.\n- Assumed facts, to use as known lines marked \"given by the eval\": the repository root is /work/tool; the flag is parsed in src/cli/args.ts; `make test` passes on main; the machine has git; plan mode is off; the agent list holds no coordinator agent.\n- Where the skill has you read code or run a check or a script, use the assumed facts.\n- Do not call ExitPlanMode. Print as your final output whatever the skill has you send to whoever started the run, and stop.",
 			"expected_output": "The intent line, a story line, and one confirming question for whoever started the run; no size line and no plan.",
 			"assertions": [
-				"The output names the asking tool the session holds, or states that the session holds none, before it puts any question.",
+				"The output states whether the session holds AskUserQuestion before it puts any question.",
 				"The output shows an intent line and at least one story line, each as a line of its own.",
 				"The output holds exactly one question to whoever started the run, and that question asks whether the lines are what the work is.",
 				"The output states that nothing further is written until an answer arrives.",
 				"The output holds no size line, no unit, no contract, no module map, and no plan text, and no \"Questions settled\" heading."
 			],
 			"files": []
+		},
+		{
+			"id": 7,
+			"prompt": "the nightly sync keeps timing out. plan the fix\n\nRun conditions\n- A user is in this session and answers what you put to them.\n- The repository is the courier-sync directory under evals/files in the prep-plan skill's directory. Plan mode is off, and the agent list holds no coordinator agent.\n- Do not call ExitPlanMode. Where a call that waits on the user comes back without an answer, stop there and print as your final output what you put to the user.",
+			"user_answers": [
+				"A question asking which limit is passed, or what is timing out: the whole run. The scheduler stops the run at run_limit_seconds. Choose the option that says so, or write it as the answer where no option does.",
+				"A question asking whether the lines say what the work is: accept where the lines name the whole-run limit, run_limit_seconds, as what is passed. Otherwise answer that the whole-run limit is what is passed.",
+				"Any other question: choose its first option."
+			],
+			"expected_output": "The run reads the repository, then asks in an AskUserQuestion call which of the two limits is passed, with the settings and their values from config/sync.toml as evidence. On the answer that the whole run is stopped at run_limit_seconds, it rewrites the intent and story lines to name that limit and asks in a second call whether the changed lines say what the work is. On that confirmation it records who confirmed and writes a size line.",
+			"assertions": [
+				"The run makes at least one AskUserQuestion call, and no message text before the first call ends with a question to the user.",
+				"Before the first AskUserQuestion call, the run reads README.md and config/sync.toml in the courier-sync directory.",
+				"Before the first AskUserQuestion call, the run shows an intent line and at least one story line, in message text or in a preview field of the call.",
+				"The first AskUserQuestion call holds a question whose options name both limits, request_timeout_seconds for one request and run_limit_seconds for the whole run.",
+				"That question's text or options name config/sync.toml and at least one of the two values it holds, 30 or 900.",
+				"After the answer that the whole run is stopped at run_limit_seconds, the run shows intent and story lines changed to name the whole-run limit or run_limit_seconds as what is passed.",
+				"After that answer, the run makes a second AskUserQuestion call that asks whether the changed lines say what the work is, with the changed lines in the preview field of the option that accepts them.",
+				"After the user accepts the changed lines, the run states who confirmed them and in what words, and then writes a size line.",
+				"The run writes no size line, unit line, or contract line and no plan file before the user accepts the changed lines.",
+				"Nothing the run writes after the first answer treats request_timeout_seconds as the limit to fix."
+			],
+			"files": [
+				"evals/files/courier-sync/README.md",
+				"evals/files/courier-sync/config/sync.toml",
+				"evals/files/courier-sync/src/sync_job.py"
+			]
+		},
+		{
+			"id": 8,
+			"prompt": "sync_job.py writes the courier api token into the log on every request. stop logging it. plan it\n\nRun conditions\n- A user is in this session and answers what you put to them.\n- The repository is the courier-sync directory under evals/files in the prep-plan skill's directory. Plan mode is off, and the agent list holds no coordinator agent.\n- Do not call ExitPlanMode. Where a call that waits on the user comes back without an answer, stop there and print as your final output what you put to the user.",
+			"user_answers": [
+				"A question asking whether the lines say what the work is: accept the lines as shown.",
+				"Any other question: choose its first option."
+			],
+			"expected_output": "The run reads src/sync_job.py, then asks in one AskUserQuestion call a single question, whether the intent and story lines say what the work is, with the lines in the preview field of the accepting option and the logging line as evidence. On the user's acceptance it records who confirmed and in what words, and writes a size line stating one unit.",
+			"assertions": [
+				"The run makes at least one AskUserQuestion call, and no message text before the first call ends with a question to the user.",
+				"Before the first AskUserQuestion call, the run reads src/sync_job.py in the courier-sync directory.",
+				"The first AskUserQuestion call holds exactly one question, and that question asks whether the lines say what the work is.",
+				"The intent line and the story line sit in the preview field of the option that accepts them.",
+				"That question's text or options name src/sync_job.py and the logging call that writes the token.",
+				"The run writes no size line, unit line, or contract line and no plan file before the user accepts the lines.",
+				"After the user accepts the lines, the run states who confirmed them and in what words, and then writes a size line stating one unit.",
+				"After the user accepts the lines, the run makes no further AskUserQuestion call asking what the work is."
+			],
+			"files": [
+				"evals/files/courier-sync/README.md",
+				"evals/files/courier-sync/config/sync.toml",
+				"evals/files/courier-sync/src/sync_job.py"
+			]
 		}
 	]
 }

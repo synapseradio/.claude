@@ -18,15 +18,26 @@ This skill's directory is `${CLAUDE_SKILL_DIR}`; where that name shows unexpande
 - plan-changing fork: a choice whose result could change the plan's next steps
 - readiness file: the plan's items, one line each, in a working file among the session's scratch files, out of every commit
 - reading: one meaning the request can hold for the problem the work solves or the result the user expects
-- asking tool: an asking skill in the session's skill list, else AskUserQuestion, else a message that ends the turn
+- asking tool: AskUserQuestion, the tool that puts questions to the user as a dialog and returns their answers
+- asking call: one AskUserQuestion call, holding from one to four questions
 - show: print in your own message text, outside every tool call
 
 ## Standing through every pass
 
 Until approval, change only the plan file, the readiness file, and the files a template below has you write.
 Put the plan file where the harness or the request names; with neither, beside the readiness file.
-Write each pass's results into the readiness file as they arrive, and gather only what an open line asks for.
+Write each pass's results into the readiness file as they arrive, and gather only what an open line or step 3 of the align pass asks for.
 In plan mode, write the readiness file, and ask the user to lift plan mode only where that write is refused. Where it stays refused, keep the readiness lines at the plan file's path, under a heading you remove before exit.
+
+## Asking the user
+
+Put every question to the user in an asking call, in every pass. Message text carries what you show and report, and ends with no question to the user, a numbered list of open questions included. Only the third arm of the align pass's answer guard, for a session that holds no AskUserQuestion, puts a question in message text.
+
+- Write each question to stand alone, naming the items it asks about and the evidence it rests on, each by path. The dialog can cover the message text before it, so the question and its options are all the user is sure to see.
+- Put an artifact a question reviews, the intent and story lines for one, in the `preview` field of each option that accepts it.
+- Put every question open at the same moment into one asking call. With more than four open, send the four whose answers decide the most, then the rest in the next call.
+- Where a skill in the session's skill list words questions, send its wording in an asking call.
+- A plan's approval goes through ExitPlanMode alone, as the exit pass states.
 
 ## The passes
 
@@ -38,16 +49,20 @@ Entered: the skill loads, or a later pass sends the loop here, which turns the i
 
 Act, one step per message, in this order:
 
-1. Read `assets/readiness-file.md`. Write the intent line, open, and the fewest story lines that cover the request, one per target outcome, from the request's own account of the work. A fix carries one story. Hold each answer the request supplies for step 4. A draft story's subject is a system, a module, or an agent, or the change serves more than one kind of person -> read `references/writing-user-stories.md`.
-2. Find the asking tool in your own tool and skill lists, write its tool line, and show its name, or show that the session holds none.
-3. Show the intent and story lines, then ask what the work is. Look for readings in the problem first: what is wrong, and where it occurs. With one reading, ask exactly one question: whether the lines say what the work is. With several, ask one question per open reading, with the readings as its options. Each question goes by the first arm that fits:
+1. Read `assets/readiness-file.md`. Write the intent line, open, and the fewest story lines that cover the request, one per target outcome, from the request's own account of the work. A fix carries one story. Hold each answer the request supplies for step 5. A draft story's subject is a system, a module, or an agent, or the change serves more than one kind of person -> read `references/writing-user-stories.md`.
+2. Look for AskUserQuestion in your own tool list, a deferred tool counted, write its tool line, and show whether the session holds it.
+3. Look for readings in the problem: what is wrong, and where it occurs. Then run every read, check, and measurement whose result holds under every reading still open, such as the tool detection of the gather pass, each file and source the request names, the state of each check on the branch the work builds on, and what would tell each open reading from the others. Run them in parallel delegates where you can, and write each result as a tool line or a known line. Start in the background each one too long to finish before the asking call, and bring its result into the next call. Evidence goes into a question and never answers it, so a reading stays open until the user's answer closes it. The step is done when each of these has run once or runs in the background.
+4. Show the intent and story lines, then ask what the work is, every open question in one asking call. With one reading, ask exactly one question: whether the lines say what the work is. With several, ask one question per open reading, with the readings as its options. Give each question the known lines that bear on it. Each question goes by the first arm that fits:
 
    ```text
    answer
      | the request states the answer, or states that the user confirms the lines
          = take it as the user's answer
+     | a user is in the session, and your tool list holds AskUserQuestion
+         = ask in an asking call
      | a user is in the session
-         = ask through the asking tool
+         = show that the session holds no AskUserQuestion, then put the
+           questions in a message that ends the turn
      | otherwise, another agent having started the run or the request saying
        that nobody answers
          = send the lines and the open questions to whoever started the run, by
@@ -55,10 +70,10 @@ Act, one step per message, in this order:
            -> stop, and write nothing further until an answer arrives
    ```
 
-4. Write each answer into the lines, and show the changed lines again. Repeat steps 3 and 4 until the user confirms the lines as last shown. Then mark the intent line confirmed, and show who confirmed and in what words.
+5. Write each answer into the lines, and show the changed lines again. Repeat steps 3 to 5 until the user confirms the lines as last shown, running in step 3 only what an answer opened. Then mark the intent line confirmed, and show who confirmed and in what words.
 
 Ask here only what the work is. Every question of approach, of a tradeoff, of how the result behaves, or of a fact only the user holds waits as a must determine line for the ask pass.
-While the intent line reads open, gather nothing, and write no size, unit, or contract line and no plan file.
+While the intent line reads open, write no size, unit, or contract line and no plan file, and run nothing whose result holds under only one open reading.
 Open each later message that presents the plan with the confirmed lines and who confirmed them.
 
 Ends: the intent line reads confirmed. Next: size.
@@ -131,7 +146,7 @@ Ends: each unknown met so far is sorted. Next: a must verify line stands -> gath
 
 Entered: settle ends with a must determine line open.
 
-Act: put the must determine lines to the user in grouped rounds, each with its evidence by path, each question by the answer guard of the align pass. A question the request directs you to settle yourself becomes a decision line, inferred, with your reason. Write each answer in as a decision line, confirmed, and clear its must determine line.
+Act: put the must determine lines to the user in grouped rounds, one asking call per round, each with its evidence by path, each question by the answer guard of the align pass. A question the request directs you to settle yourself becomes a decision line, inferred, with your reason. Write each answer in as a decision line, confirmed, and clear its must determine line.
 
 Ends: no must determine line remains. Next: an answer changes the intent line or a story line -> align. An answer opens an unknown or contradicts a known line -> settle. Otherwise -> write.
 

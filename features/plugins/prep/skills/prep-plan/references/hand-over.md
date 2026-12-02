@@ -18,7 +18,7 @@ hand over
 To advise the coordinator:
 
 - Answer each question it hands up from the plan and what you hold.
-- Put each question it marks as a person's to settle to the user through the asking tool.
+- Put each question it marks as a person's to settle to the user in an asking call, as the skill's "Asking the user" section directs.
 - Send each answer to it by message.
 - Relay its reports to the user.
 - Leave every file the plan covers to the coordinator and its workers.
