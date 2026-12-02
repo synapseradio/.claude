@@ -20,7 +20,7 @@ setup() {
   setup_sandbox_test_env
   write_stub uv </dev/null
   write_stub bash </dev/null
-  unset ARGS MSG MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKELEVEL
+  unset ARGS MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKELEVEL
   REPO="$(cd "${BATS_TEST_DIRNAME}/../../.." && pwd)"
   MAKE=/usr/bin/make
   cd "${REPO}" || return 1
@@ -40,14 +40,14 @@ has_help_line() {
 check_help_lists_every_target() {
   local target
   [ "${status}" -eq 0 ]
-  for target in help test lint fmt verify suites commit-msg setup tools \
+  for target in help test lint fmt verify suites setup tools \
     render render-check project; do
     has_help_line "${target}" || {
       echo "no help line for ${target}" >&2
       return 1
     }
   done
-  [ "${#lines[@]}" -eq 12 ]
+  [ "${#lines[@]}" -eq 11 ]
 }
 
 # Run make for a target that takes ARGS and expect the verify runner to get
@@ -96,12 +96,6 @@ bats_test_function --description \
 @test "make suites asks the runner for the manifest as JSON" {
   run -0 "${MAKE}" suites
   assert_calls uv run --frozen python scripts/verify/cli.py list --json
-}
-
-@test "make commit-msg without MSG names the missing variable and exits 2" {
-  run -2 --separate-stderr "${MAKE}" commit-msg
-  [[ "${stderr}" == *"make commit-msg needs MSG=<file>"* ]]
-  [ ! -s "${CALL_LOG}" ]
 }
 
 bats_test_function --description "make setup runs setup.sh deps" \

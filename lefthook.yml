@@ -44,11 +44,6 @@ pre-commit:
               - "features/mods/context-gauge/tests/*.test.{ts,tsx}"
             run: make test ARGS="$(printf '%q ' {staged_files})"
 
-commit-msg:
-  jobs:
-    - name: commit-msg
-      run: make commit-msg MSG={1}
-
 # A push runs the linters and the suites its commits touch.
 pre-push:
   jobs:

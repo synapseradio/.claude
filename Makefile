@@ -5,7 +5,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help test lint fmt verify suites commit-msg setup tools render \
+.PHONY: help test lint fmt verify suites setup tools render \
   render-check project
 
 RUNNER := uv run --frozen python scripts/verify/cli.py
@@ -27,10 +27,6 @@ verify: ## Format, then lint and test in parallel, for one scope (ARGS)
 
 suites: ## Print the job manifest as JSON
 	@$(RUNNER) list --json
-
-commit-msg: ## Check the commit message file MSG against the Conventional Commits rules
-	@test -n "$$MSG" || { echo 'make commit-msg needs MSG=<file>' >&2; exit 2; }
-	@"$$HOME/.dotfiles/node_modules/.bin/commitlint" --config "$$HOME/.dotfiles/commitlint.config.mjs" --edit "$$MSG"
 
 setup: ## Provision this worktree: bun install, uv sync, gauge types
 	@bash scripts/setup.sh deps
