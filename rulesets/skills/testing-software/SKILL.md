@@ -20,6 +20,7 @@ This binds every test in any language or runner, and every act on one. A prompt 
 - story: an outcome a person gets, with the acceptance lines that show it
 - exposed interface: a surface that code or people outside a module call or read and that its owner promises to keep, a file format or a documented guarantee included
 - internal: everything behind an exposed interface
+- declared value: a value written in source, configuration, or data that its owner may change while every behavior and promise holds, such as the wording of a message or of instruction text a model reads, an undocumented default, or the number of entries in a list. A value whose exact content code outside the module or data already stored relies on, or that a published document or a law fixes, is a promise instead
 
 ## Which tests
 
@@ -27,23 +28,28 @@ Take every expected value from a source outside the code under test, an example 
 
 choose behavior
   | an existing test fails when it breaks = write none
+  | a story states it only as the display of a particular text = return the story to be restated as an outcome, in place of a test
   | a story states it = one test for the story driven the way its person drives the subject, asserting its acceptance lines and named for what that person observes
   | it is a promise at an exposed interface = one contract test through that interface, asserting only the promise
+  | the code raises an error in place of a crash, or handles one = one test that this happens, by the kind of error or by what the handling does
   | otherwise = write none, as it is internal
 
 Give a story a second test only for a starting state the first cannot reach, and an edge a test only where an acceptance line or a documented promise names it.
 Write a test before or after its source, in the order the plan gives.
-Pin no wording of instruction text a model reads, apart from text that code parses.
+Assert a declared value only to show which one was picked or where an acceptance line quotes its exact words.
+To show which one was picked, read its content from where it is declared, or where the test cannot reach it, use the shortest part that tells it from the others.
+Assert that an error occurs in place of a crash, or that an error is handled, by the kind of error or by what the handling does.
 
 branch
   | a test would have to exercise one for a state that should never happen = strengthen the type until the branch disappears -> write a test guarding the invariant only where that type was declined
 
-Before writing a test, put four questions to it:
+Before writing a test, put five questions to it:
 
 1. Would it fail under a restructuring that keeps every outcome a person observes and every promise of the interface?
-2. Does its expected value come from the code under test, a copied constant or a snapshot of internals included?
+2. Does its expected value come from the code under test, a copied constant or a snapshot of internals included, apart from a declared value read to show which one was picked?
 3. Does every wrong implementation that fails it also fail another test?
 4. Do its assertions read stand-ins for collaborators the subject owns, in place of an outcome?
+5. Does only the language, the type checker, a library, or the test's own setup decide whether it passes?
 
 answers
   | any is a yes = raise the test to the outcome or the promise, or leave it unwritten

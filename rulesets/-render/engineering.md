@@ -64,6 +64,7 @@ Add complexity only for a scenario that can happen.
 Hold each interface to its contract, and reshape the code behind it to fit.
 Ask how someone changes this next, and keep the code simple enough to make that change easy.
 Name a thing for what it is.
+Give each failure or chosen case that callers handle differently its own kind, and put it into words where it is shown.
 
 design
   | an abstraction turns out wrong or fits badly = redesign it, in place of copying code around it
