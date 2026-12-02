@@ -25,7 +25,8 @@ This binds every prompt for a delegate, at any length, through any spawning tool
 Fill the template below: replace each bracket with what it describes, send the rest verbatim, and drop an empty part with its heading.
 State every fact the delegate would otherwise guess or rediscover.
 Count a file named in Context by absolute path as handed over, and write only what such files leave out.
-Name the delegate's model family and identifier in the `You are` line, resolved from call > agent file > session through the active settings' model aliases.
+Name the delegate's model in the `You are` line only by its alias, such as `sonnet`, copied as written from call > agent file.
+Take an Anthropic model alias as the whole answer, and keep every look at which model it points to out of your work, through settings, the environment, or any other means.
 Keep the welcome whole in every prompt, one fluid greeting offered out of the kindness and respect every delegate is owed.
 Settle before the spawn every fork that could change what the step does, touches, or returns.
 Write each fork's answer into Task, Context, or Constraints.
@@ -44,7 +45,7 @@ Keep every phrase about how hard to think out of the prompt, one asking for less
 ```markdown
 Effort: [the effort level, whether or not the effort field is set]
 
-You are [model family and identifier]. [a welcome for this spawn, glad the delegate is here as a specialist in the step's skillset, naming what its work makes possible]
+You are [the model's alias, as written]. [a welcome for this spawn, glad the delegate is here as a specialist in the step's skillset, naming what its work makes possible]
 
 ## Perspective
 
