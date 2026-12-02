@@ -30,7 +30,7 @@ suites: ## Print the job manifest as JSON
 
 commit-msg: ## Check the commit message file MSG against the Conventional Commits rules
 	@test -n "$$MSG" || { echo 'make commit-msg needs MSG=<file>' >&2; exit 2; }
-	@uv run --quiet --script "$$HOME/.dotfiles/tools/commit-msg/commit_msg.py" check "$$MSG"
+	@"$$HOME/.dotfiles/node_modules/.bin/commitlint" --config "$$HOME/.dotfiles/commitlint.config.mjs" --edit "$$MSG"
 
 setup: ## Provision this worktree: bun install, uv sync, gauge types
 	@bash scripts/setup.sh deps

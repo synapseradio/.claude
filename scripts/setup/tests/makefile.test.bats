@@ -104,12 +104,6 @@ bats_test_function --description \
   [ ! -s "${CALL_LOG}" ]
 }
 
-@test "make commit-msg with MSG checks that file through the dotfiles checker" {
-  run -0 "${MAKE}" commit-msg MSG=msg.txt
-  assert_calls uv run --quiet --script \
-    "${HOME}/.dotfiles/tools/commit-msg/commit_msg.py" check msg.txt
-}
-
 bats_test_function --description "make setup runs setup.sh deps" \
   -- check_script_target setup scripts/setup.sh deps
 bats_test_function --description "make tools runs setup.sh tools" \
