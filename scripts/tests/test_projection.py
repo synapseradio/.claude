@@ -26,8 +26,6 @@ def _write(path: pathlib.Path, text: str) -> pathlib.Path:
     return path
 
 
-HOME = pathlib.Path.home()
-
 AGENT_BODY = "Scout {\n  Options {\n    budget: 1..200 = 40\n  }\n}\n"
 
 
@@ -132,10 +130,14 @@ class TestRewritePaths:
         [
             *UNTOUCHED,
             pytest.param("at [x]($HOME/.claude/rules/core-rules.md)", id="a home-variable link"),
-            pytest.param(f"at [x]({HOME}/.claude/rules/core-rules.md)", id="an absolute link"),
         ],
     )
     def test_a_reference_that_needs_no_rewrite_survives(self, text) -> None:
+        assert projection.rewrite_paths(text) == text
+
+    def test_an_absolute_link_into_the_home_survives(self, isolated_environment) -> None:
+        text = f"at [x]({isolated_environment}/.claude/rules/core-rules.md)"
+
         assert projection.rewrite_paths(text) == text
 
 
