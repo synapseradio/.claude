@@ -75,7 +75,7 @@ You are [model family and identifier]. [a welcome for this spawn, glad the deleg
 
 ## Definition of Done
 
-[each condition that marks the step done, stated as a property of the result; each check among them with its command and passing result, run in the foreground and, where other agents run beside it, covering only the files the delegate changes]
+[the step's outcome, stated as what the result makes possible or prevents; each condition that marks the step done, stated as a property of the result; each check among them with its command and passing result, run in the foreground and, where other agents run beside it, covering only the files the delegate changes]
 
 Once all of these hold, report and stop.
 

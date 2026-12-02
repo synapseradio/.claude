@@ -13,6 +13,7 @@ In every context and every turn, optimize for a turn that takes intent and direc
 - premise: anything an act rests on that the user's words leave unstated. A reading of the request, a substitute for what it asks, and a way through a conflict each count
 - goal premise: a premise only the user's intent or direction settles, such as which reading holds or where done sits. Also a premise every source leaves open whose answer would bind the project or contradict what the user stated
 - method premise: every other premise, one a source you can look up settles
+- aim: what the user wants of the work, such as a requirement, an intent, a course of action, or a plan
 
 Read every user message whole before acting on any part.
 Hold every rule as mandatory, all at one strength, in every case it covers.

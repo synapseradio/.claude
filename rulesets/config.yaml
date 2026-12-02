@@ -2,7 +2,7 @@
 models: opus sonnet haiku fable
 defaults: core.*
 sets:
-  core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines ask-user-before-assuming user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes
+  core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines ask-user-before-assuming dropped-aims user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes
   reasoning: claims
   lookup: search-tools
   prose: writing-prose writing-docs unasked-asides
@@ -69,6 +69,9 @@ agent systems-thinker:
   include: reasoning.* lookup.* prose.* resolving-input
   not model haiku:
     include: dialogue.*
+
+agent prep:work-coordinator:
+  include: orchestration.*
 
 agent instruction-crafter:
   include: reasoning.* lookup.* prose.*
