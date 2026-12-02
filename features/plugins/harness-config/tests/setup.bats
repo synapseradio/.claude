@@ -72,15 +72,6 @@ teardown() {
 
 # bats test_tags=integration
 @test "setup lists each negation after the rule it carves from" {
-  export HOME="${BATS_TEST_TMPDIR}/home"
-  export XDG_CONFIG_HOME="${HOME}/.config"
-  export XDG_DATA_HOME="${HOME}/.local/share"
-  export XDG_STATE_HOME="${HOME}/.local/state"
-  export XDG_CACHE_HOME="${HOME}/.cache"
-  export GIT_CONFIG_GLOBAL="${HOME}/gitconfig"
-  export GIT_CONFIG_NOSYSTEM=1
-  mkdir -p "${HOME}"
-  : >"${GIT_CONFIG_GLOBAL}"
   jq '.permissions.deny = ["Read(~/.claude/plugins/data/**)", "Bash(sudo *)"]' \
     "${CLAUDE_CONFIG_DIR}/settings.base.json" >"${CLAUDE_CONFIG_DIR}/base.tmp"
   mv "${CLAUDE_CONFIG_DIR}/base.tmp" "${CLAUDE_CONFIG_DIR}/settings.base.json"

@@ -31,7 +31,27 @@ fixture_setup() {
   export HARNESS_CONFIG_DATA="${HARNESS_TEST_DIR}/data"
   export CLAUDE_PLUGIN_ROOT="${HARNESS_PLUGIN_DIR}"
   mkdir -p "${CLAUDE_CONFIG_DIR}" "${HARNESS_CONFIG_DATA}/profiles"
+  isolate_home
   write_base
+}
+
+#######################################
+# Point HOME, the XDG directories, and git's global config at a home inside
+# HARNESS_TEST_DIR, so no script under test reads the machine's own home.
+# Globals:
+#   Reads HARNESS_TEST_DIR. Sets HOME, XDG_CONFIG_HOME, XDG_DATA_HOME,
+#   XDG_STATE_HOME, XDG_CACHE_HOME, GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM.
+#######################################
+isolate_home() {
+  export HOME="${HARNESS_TEST_DIR}/home"
+  export XDG_CONFIG_HOME="${HOME}/.config"
+  export XDG_DATA_HOME="${HOME}/.local/share"
+  export XDG_STATE_HOME="${HOME}/.local/state"
+  export XDG_CACHE_HOME="${HOME}/.cache"
+  export GIT_CONFIG_GLOBAL="${HOME}/gitconfig"
+  export GIT_CONFIG_NOSYSTEM=1
+  mkdir -p "${HOME}"
+  : >"${GIT_CONFIG_GLOBAL}"
 }
 
 #######################################
