@@ -60,6 +60,12 @@
 					},
 					{
 						"type": "command",
+						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-git-amend.sh\"",
+						"timeout": 5,
+						"statusMessage": "Checking the command for a commit amend"
+					},
+					{
+						"type": "command",
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-unsafe-soft-reset.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking the command for a soft reset that could lose work"
