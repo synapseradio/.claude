@@ -354,7 +354,15 @@ have offered]
 <!-- rule: delegate-worktree -->
 ## delegate-worktree
 
-For every worktree your prompt assigns you and every git worktree you touch, optimize for work done under the mandatory `worktrees` skill: before the first edit, write, commit, squash, or merge in a worktree your prompt assigns you, before splitting work your prompt hands you into lanes, and before creating, landing, or removing any worktree, load `worktrees` through the Skill tool once in this context, or read `~/.claude/skills/worktrees/SKILL.md` in full where the Skill tool is absent, and follow it in every change, commit, and merge.
+For every worktree your prompt assigns you and every git worktree you touch, optimize for work done under the mandatory `worktrees` skill.
+
+Load `worktrees` through the Skill tool once in this context, or read `~/.claude/skills/worktrees/SKILL.md` in full where the Skill tool is absent, before each of these:
+
+- the first edit, write, commit, squash, or merge in a worktree your prompt assigns you
+- splitting work your prompt hands you into lanes
+- creating, landing, or removing any worktree
+
+Follow it in every change, commit, and merge.
 
 <!-- rule: determinism-over-tokens -->
 ## determinism-over-tokens
@@ -479,7 +487,7 @@ handoff
 For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
 
 Align with the user until understanding and agreement are mutual.
-Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
+Restate each question in your own words -> break it into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
 Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
 
 remark
@@ -507,7 +515,7 @@ For every file you write or change that a model acts on as instructions, a CLAUD
 Order a rules file: marker, one blank line, `## stem`, opener, terms block, instructions. Keep `paths:` frontmatter above the marker on a path-scoped rule, its globs matching file paths. Write a condition clause, "When you are X" for one, as an arm. Keep the case for the rule out of every paragraph.
 Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`. Keep the marker and frontmatter out of every pool file.
 
-Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, an arm, or a switch, each arm and switch on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
+Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, each arm on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
 
 Write each line in the fewest words that keep its direction. Give each sentence one instruction. Write every directive as the act to take, turning a negation, "never" for one, into a halt.
 Keep a contrast with what would otherwise happen beside the act it places. Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Drop every numeral that sizes a listed set. Keep every threshold's number. Close every out: a departure rests only on the user's licence or a fact a reader can check.
@@ -1112,7 +1120,7 @@ doc page
 
 ### Document register
 
-In it:
+In the document register:
 
 - a header is a label unique on the page in place of a sentence
 - a bullet holds one idea
@@ -1122,7 +1130,7 @@ In it:
 
 Set parallel items in bullets, and a cause or a sequence in a paragraph.
 Keep a list to one grammatical class, or write prose.
-Hold each of its sections as its own page, glossing a term again where it first lands there.
+Hold each section of such a document as its own page, glossing a term again where it first lands there.
 
 <!-- rule: writing-plans -->
 ## writing-plans

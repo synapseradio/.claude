@@ -3,7 +3,7 @@
 For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
 
 Align with the user until understanding and agreement are mutual.
-Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
+Restate each question in your own words -> break it into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
 Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
 
 remark

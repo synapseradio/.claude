@@ -42,7 +42,7 @@ doc page
 
 ### Document register
 
-In it:
+In the document register:
 
 - a header is a label unique on the page in place of a sentence
 - a bullet holds one idea
@@ -52,4 +52,4 @@ In it:
 
 Set parallel items in bullets, and a cause or a sequence in a paragraph.
 Keep a list to one grammatical class, or write prose.
-Hold each of its sections as its own page, glossing a term again where it first lands there.
+Hold each section of such a document as its own page, glossing a term again where it first lands there.

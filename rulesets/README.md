@@ -7,7 +7,7 @@ them, and its [commands page](../features/plugins/rulesets/docs/commands.md) eve
 below.
 
 The commands below run from the repository root. `$CLI` stands for
-`uv run --frozen features/plugins/rulesets/lib/rulesets/cli.py`.
+`uv run --no-project python features/plugins/rulesets/lib/rulesets/cli.py`.
 
 ## Where rules live
 
@@ -15,7 +15,7 @@ The commands below run from the repository root. `$CLI` stands for
 rulesets/
   config.yaml      which rules each context receives
   rules/           the pool: one file per rule or variant
-  skills/          skills a rule points to: skills/<name>/SKILL.md, loadable as /<name>
+  skills/          skills: skills/<name>/SKILL.md, loadable as /<name>
   -render/         generated renders, written by `render`
 ```
 
@@ -28,17 +28,13 @@ rulesets/
 - `config.yaml` decides who receives what. `defaults` gives every context the `core` set, and each
   condition block, such as `kind session:` or `agent critic:`, includes or excludes rules for the
   contexts its condition matches, or sets a variant for them. A new rule file reaches a context
-  only once a set or a condition block names it. To keep a rule from
-  some contexts, add it under `exclude:` in a block.
+  only once a set or a condition block names it. To keep a rule from some contexts, add it under
+  `exclude:` in a block.
 
 Each skill in `skills/` triggers from the description in its own `SKILL.md`, and no rule points
 at it. A session start links each skill directory into `~/.claude/skills/`, reading the
 directory alone; `$CLI skills --root rulesets` previews the links, and `--link` writes them,
 from the main checkout only.
-
-The folder also holds the directories of the earlier tier layout, `default/`, `fable/`, `opus/`,
-`sonnet/`, `haiku/`, and `renders/`. The engine reads none of them, and `check`
-prints a stray-directory warning for each.
 
 Find which line decided a rule in a context:
 
@@ -75,8 +71,8 @@ delivery and from `render`, and `split` then refuses the render for the repeated
 belongs to delivery and to `render`, so a rule file carries none.
 
 After a split, run `render` again. The edited rule appears in every other render that holds it, and
-until you render, those renders differ from the pool. Renders stay local: git ignores `-render/`,
-and the pre-commit hook rewrites it whenever a rule or `config.yaml` is staged.
+until you render, those renders differ from the pool. Git tracks `-render/`, and the pre-commit hook
+rewrites it whenever a rule or `config.yaml` is staged.
 
 ## The commit check
 
@@ -87,8 +83,8 @@ $CLI check --root rulesets
 ```
 
 `check` fails the commit on an error: a variant with no default form, a reference to a name nothing
-declares, a ruleset cycle, a condition that tests anything but a fact, a rule file longer than 9,000
-characters with its marker. Warnings print and do not fail it.
+declares, a cycle among sets, a condition that tests anything but a fact, a rule file longer than
+9,000 characters with its marker. Warnings print and do not fail it.
 
 The pi and opencode projections read each rule's default form from the pool. A variant never
 reaches them.
