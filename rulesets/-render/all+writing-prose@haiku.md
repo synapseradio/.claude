@@ -196,7 +196,7 @@ Keep double quotes out of every double-quoted string.
 
 ### Programs
 
-Run a repository's tools through the scripts its package.json defines.
+Run a repository's tools through the scripts it defines, whatever file holds them and whatever program runs them, make, for one.
 
 program
   | a tool lacks a script = run the repository's installed copy through its package manager in the form that manager takes, such as `bun <tool>`
