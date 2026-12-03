@@ -37,6 +37,14 @@ def plugin_shipping(root: Path, rule: str) -> Path:
 
 
 class TheHookDeliversTheShippedRuleOnEveryStart(unittest.TestCase):
+    deliver: Path
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        shipping = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(shipping.cleanup)
+        cls.deliver = plugin_shipping(Path(shipping.name) / "plugin", FIXTURE_RULE)
+
     def test_each_start_delivers_the_rule_body_into_the_models_context_only(self) -> None:
         starts = (
             ("a session start", {"hook_event_name": "SessionStart", "source": "startup"}),
@@ -48,10 +56,9 @@ class TheHookDeliversTheShippedRuleOnEveryStart(unittest.TestCase):
         )
         for label, payload in starts:
             with self.subTest(start=label), tempfile.TemporaryDirectory() as scratch:
-                deliver = plugin_shipping(Path(scratch) / "plugin", FIXTURE_RULE)
                 # An empty home and no plugin data: the rule text ships with the plugin.
                 env = isolated_environment(Path(scratch) / "home")
-                code, out, err = run_hook(payload, env=env, script=deliver)
+                code, out, err = run_hook(payload, env=env, script=self.deliver)
                 assert code == 0, err
                 output = json.loads(out)
                 specific = output["hookSpecificOutput"]

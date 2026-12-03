@@ -315,7 +315,7 @@ class World:
     def delivery_check(
         self, session_id: str = "s1", root: pathlib.Path | None = None
     ) -> subprocess.CompletedProcess[str]:
-        """The `delivery-check` subcommand, as the skill runs it."""
+        """The `delivery-check` subcommand for a session, over `root` where given."""
         return self._audit_command("delivery-check", session_id, root)
 
     def load_check(
