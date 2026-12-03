@@ -33,7 +33,8 @@ pass step
 
 ## The text
 
-Write in the register the piece's place calls for, sized to be read where it lands and in the conventions of the pieces around it, such as a pull request body that opens on what its reviewer checks, the code left to explain itself.
+Write in the register the piece's place calls for, sized to be read where it lands and in the conventions of the pieces around it.
+A pull request body, for one, opens on what its reviewer checks and leaves the code to explain itself.
 
 Name each branch by its full name, and each pull request by its full branch name with its link.
 

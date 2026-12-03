@@ -28,7 +28,8 @@ Read the whole scope the caller names, and list the sites worth changing.
 A site is worth changing where the artifact leaves its next reader work it could do itself, such as a type that allows a value the code then checks for.
 
 Put first a change that takes that work off the reader at more than one site.
-In code that is a type that admits only legal states, which deletes the guard for the rest.
+
+In code such a change is a type that admits only legal states, which deletes the guard for the rest.
 In prose it is a term defined once, which deletes each place a reader had to guess.
 Order the rest by how much reading each saves the next person.
 

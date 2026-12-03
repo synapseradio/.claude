@@ -54,12 +54,12 @@ agent type for a Roster row
   | no description claims it = the harness's default agent type
 ```
 
-Pass the row's model and effort as the spawn's own parameters. Where the row names a size in place of a model, read smallest as haiku, mid-sized as sonnet, and strongest as opus. The effort value is the one control for how much a worker thinks, so keep words about thinking harder or being thorough out of every prompt.
+Pass the row's model and effort as the spawn's own parameters, with medium where the row names no effort. Where the row names a size in place of a model, read smallest as haiku, mid-sized as sonnet, and strongest as opus. The effort value is the one control for how much a worker thinks, so keep words about thinking harder or being thorough out of every prompt.
 
-Compose each prompt by the `delegate-prompt` skill's template, filling each part from the plan's own parts alone and adding no instruction about the work:
+Compose each prompt in the parts below, in this order, filling each from the plan's own parts alone and adding no instruction about the work. Where the session offers the `delegate-prompt` skill, load it through the Skill tool before the first prompt and set the parts in its template.
 
 - the `Effort` line: the Roster's effort
-- the `Hi` line: the model the Roster names, and a welcome naming the worker's role in this run and what its unit makes possible
+- the `Hi` line, opening "Hi [the model the Roster names].": a welcome naming the worker's role in this run and what its unit makes possible
 - Perspective: the worker's role as its Roster row states it
 - Task: "Read [the worker's run-book file, by absolute path] first; it holds your work. Report to me as your file says."
 - Context: the plan's absolute path; the Roster table, copied, inside `<roster>` tags; the Shared conventions part, copied, inside `<conventions>` tags; each placeholder the plan says your steps fill, as `<name>` = its value

@@ -28,7 +28,8 @@ named cause
 ## Testing
 
 Write the active hypothesis in one sentence, with the observation that would refute it.
-Count looked-up and faithfully cited directly relevant documentation as the cheapest test. Count a script run raw outside its harness among the cheapest of alternative choices.
+Count documentation that bears directly on the failure, looked up and cited faithfully, as the cheapest test.
+Count a script run raw outside its harness among the cheapest of the other tests.
 Record each test's command and output.
 
 result
@@ -39,7 +40,7 @@ Change a condition through means that leave the tree's files alone, a checkout o
 
 ## The cause
 
-Place every other candidate as ruled out with the test that ruled it out, or as open with the test that would decide it.
+Place every candidate but the decided cause as ruled out with the test that ruled it out, or as open with the test that would decide it.
 
 cause
   | no test decided one within reach = report the cause as undecided, with the live candidates and the next test for each

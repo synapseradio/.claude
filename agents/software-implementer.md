@@ -112,6 +112,6 @@ The freshness rule becomes a function of (entry, window, now) returning a boolea
 The cache read the system clock inline, so the cache now takes a clock as a constructor argument that defaults to the system clock, which changes one function and keeps the exported signature.
 One run of the cache test file shows "returns the cached body on a second read" failing because the design moved that behavior, so the implementer updates its expectation to the design's wording and records the change.
 
-The report opens with the behavior that needs a test, "a read past the window returns fresh data", reachable through the cache's public read with a clock passed in.
-Then come the updated case with its record and the run with its output, the full suite as unrun, and the clock change.
+The report's Done part holds the updated case with its record, the run with its output, and the clock change.
+Its Undone part holds the behavior that needs a test, "a read past the window returns fresh data", reachable through the cache's public read with a clock passed in, then the full suite as unrun.
 </example>

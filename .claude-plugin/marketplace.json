@@ -21,7 +21,7 @@
 		{
 			"name": "epistemic-marks",
 			"source": "./features/plugins/epistemic-marks",
-			"version": "6.0.0",
+			"version": "7.0.0",
 			"description": "Blocks a reply or a delegate report, and flags an open turn, that carries an unverified epistemic mark, and hands back the step that resolves each. Teaches the marks and enforces them as one unit: install it and it works, with nothing to configure and nothing to write."
 		},
 		{
@@ -53,7 +53,7 @@
 		{
 			"name": "prep",
 			"source": "./features/plugins/prep",
-			"version": "4.1.0",
+			"version": "4.2.0",
 			"description": "Holds the planning loop as a skill, and the work-coordinator agent that runs an approved plan as delegated work."
 		},
 		{

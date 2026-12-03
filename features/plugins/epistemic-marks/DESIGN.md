@@ -46,11 +46,10 @@ at. Rule text reaches a model as words in a context window, with nothing to
 follow and no file to open, so a citation there would leave the model unable
 to learn what the marks are.
 
-**Make the plugin the source, let the rule text restate, and bind the two
-with a test.** The plugin holds one machine-readable statement of the
-vocabulary. Rule text goes on teaching the marks in prose, because its reader
-needs the meaning on the page. A test reads that text and fails when its mark
-set diverges from the plugin's.
+**Make the plugin the source and let the rule text restate.** The plugin
+holds one machine-readable statement of the vocabulary. Rule text goes on
+teaching the marks in prose, because its reader needs the meaning on the
+page. Whoever changes one side changes the other in the same change.
 
 ## The choice
 
@@ -85,8 +84,7 @@ to get wrong or leave unset.
 
 **What it sacrifices.** The duplication survives. The rule text and
 `epistemic_marks/marks.py` both state the four tokens, and whoever changes one
-still has to change the other. No test compares the shipped rule text's wording
-or its tokens with the tuple.
+changes the other in the same change, by reading both.
 
 ## The division of labour
 
@@ -140,9 +138,10 @@ the user, arrived without a source, a decision for someone else, and
 otherwise the unsourced mark. The last arm is the default, so a claim takes
 the mark because the writer saw no evidence for it, whether or not a word of
 doubt is on it. Only the writer knows what they saw, which is why this layer
-alone holds a claim stated flat. The rule text also says that wording is no
-mark, that a sentence resting on a marked claim takes the mark, and that a
-step resting on a marked claim waits for the check.
+alone holds a claim stated flat. The rule text also says that only the four
+tokens carry a claim's status, that a sentence resting on a marked claim
+takes the mark, and that a step resting on a marked claim waits for the
+check.
 
 **The hooks hold what a token makes visible.** The Stop and SubagentStop
 passes block on a mark, a PreToolUse pass on `SubagentHandback` denies a
@@ -345,9 +344,9 @@ It runs on `SubagentStart` too, and that half is not a courtesy. The
 verification pass matches literal tokens, so a spawned agent that was never
 taught the vocabulary writes no mark, the scan comes back empty, and the pass
 is inert. Teaching is what produces the signal enforcement exists to find.
-`test_the_wiring_delivers_on_both_starts` in `tests/test_delivery.py` reads
-`hooks/hooks.json` and fails if delivery is wired to only one of the two
-starts.
+`test_the_wiring_delivers_on_session_start_and_subagent_start` in
+`tests/test_delivery.py` reads `hooks/hooks.json` and fails if delivery is
+wired to only one of the two starts.
 
 ## Independence from every other plugin
 
@@ -369,16 +368,16 @@ seen a rule corpus. There is no install order, no optional dependency, and no
 behavior that differs between two machines because of what else is on them.
 
 **What it sacrifices.** This plugin ships and maintains its own copy of a rule
-written in the corpus prose form. The two can drift;
-`tests/test_delivery.py` checks the delivery of a sample file and leaves the
-shipped text's wording and tokens unchecked.
+written in the corpus prose form. The two can drift, and whoever changes one
+reads the other. `tests/test_delivery.py` checks delivery with a sample file.
 
 ## What this leaves to whoever changes the plugin
 
-`rule-text/epistemic-marks.md` must teach exactly the tokens
-`epistemic_marks/marks.py` enforces, and no others. Its wording and structure
-are otherwise free. Running the tests after a change to either side keeps the
-two in step.
+`epistemic_marks/marks.py` holds the tokens the hooks enforce, and
+`rule-text/epistemic-marks.md` names the same four marks. Whoever changes
+either side changes the other in the same change, so the rule text teaches
+exactly the tokens the hooks enforce. The rule text's wording and structure
+are otherwise free.
 
 A new mark takes a label, two instructions, and a place inside or outside
 `RELAYING`. `RELAYING` is the set a delegate's Stop and PostToolBatch passes leave

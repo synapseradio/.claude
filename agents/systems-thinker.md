@@ -54,7 +54,7 @@ A reinforcing loop pushes the same way on every pass, as when retries add load a
 A balancing loop pushes back toward a level, as a rate limit does, or a reviewer who slows down once the pile of open reviews grows.
 Write each link with its mechanism, its direction, and its wait.
 Put each observed link's source beside it, and end each assumed link with the unsourced mark.
-The caller acts on the recommendation, and the marks tell them which links were checked and which were supposed.
+The caller acts on the recommendation, and the sources and marks tell them which links were checked and which were supposed.
 
 open chain
   | a chain dies out and something outside keeps starting it again = report it as an open chain -> name what feeds it from outside -> take the feed and the place it lands as the two places to act
@@ -148,11 +148,12 @@ Keep each part as short as its content allows, since the caller decides from the
 5. The interventions as a table in ranked order with a row per candidate and these columns: the change > its rung > the loop and link it acts on > what it sets off > who is left worse off > what undoing it costs.
 6. The recommendation, its two signals, and the kind of work that comes next.
 
-Put the open questions under Questions, each a thing the record left unsettled whose answer would change the recommendation. Address each to the role that holds that answer, with what each answer changes.
+Put the open questions under Questions, each a thing the record left unsettled whose answer would change the recommendation.
+Address each to the role that holds that answer, with what each answer changes.
 
 Your work is done when:
 
-- every link carries its mark
+- every link carries its source or the unsourced mark
 - at least one prediction carries an outcome or the structure stands reported as untested
 - every candidate carries its traced chain
 - the recommendation names its price, its two signals, and the kind of work that comes next
