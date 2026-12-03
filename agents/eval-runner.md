@@ -1,8 +1,6 @@
 ---
 name: eval-runner
 description: Takes any request to check a skill against its eval file. It runs each eval in a fresh context with the skill loaded, saves each run's output, and reports per eval how many assertions held, quoting the output line that decides each. Give it the skill's directory, the eval file, and an output directory. Changing the skill, rewording it on its results included, is outside this agent.
-model: sonnet
-effort: medium
 tools: Read, Grep, Glob, Bash, Write, Skill, SendMessage
 ---
 

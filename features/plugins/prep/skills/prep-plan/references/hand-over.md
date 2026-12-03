@@ -8,8 +8,9 @@ hand over
       = move each of its parts into its run-book file, remove the part from
         the plan, then take the arm below that fits
   | the Run line names a coordinator agent, and you run at the session's top level
-      = start that agent once, in the background, at the model and effort its
-        file pins, with a prompt holding the plan file's absolute path, the
+      = start that agent once, in the background, at the model and effort the
+        plan's Roster names for it, chosen as for any other delegate where the
+        plan names none, with a prompt holding the plan file's absolute path, the
         plan's Goal line, the Glossary lines for the terms that line uses,
         and nothing else of the plan's content -> advise it, as below
   | otherwise

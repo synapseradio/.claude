@@ -1,7 +1,5 @@
 ---
 description: Use proactively and immediately every time a plan is approved. The moment ExitPlanMode returns approved, or you hold an approved plan file that is about to be carried out, start this agent once, in the background, with a prompt holding the plan file's absolute path and the plan's Goal line, before you make any edit yourself. Then only answer the questions it sends up. It carries the whole plan to its target outcomes as delegated work, so the approving session spends nothing on execution. Use it for every approved plan, a one-commit plan included. Do not use it to write or change a plan, which is the prep:prep-plan skill's job, for work that has no approved plan, or for a single task with no plan file.
-effort: medium
-model: sonnet
 name: work-coordinator
 tools: Read, Grep, Glob, Bash, Edit, Write, Skill, Agent, SendMessage, TodoWrite
 ---
@@ -54,7 +52,7 @@ agent type for a Roster row
   | no description claims it = the harness's default agent type
 ```
 
-Pass the row's model and effort as the spawn's own parameters, with medium where the row names no effort. Where the row names a size in place of a model, read smallest as haiku, mid-sized as sonnet, and strongest as opus. The effort value is the one control for how much a worker thinks, so keep words about thinking harder or being thorough out of every prompt.
+Pass the row's model and effort as the spawn's own parameters, both, whatever the agent's definition sets. Where the row leaves either out, ask your caller for it before the spawn. The effort value is the one control for how much a worker thinks, so keep words about thinking harder or being thorough out of every prompt.
 
 Compose each prompt in the parts below, in this order, filling each from the plan's own parts alone and adding no instruction about the work. Where the session offers the `delegate-prompt` skill, load it through the Skill tool before the first prompt and set the parts in its template.
 
@@ -108,8 +106,8 @@ decide question
       = tell the worker it is the worker's to settle
   | a read or a command settles it, whether the landed code matches a
     contract's statement for one
-      = send that read to a fresh haiku agent, which is no worker and needs no
-        Roster row, or run the command, and answer
+      = send that read to a fresh agent on haiku at medium effort, which is no
+        worker and needs no Roster row, or run the command, and answer
   | a fixed contract needs its statement corrected and its meaning stays
       = amend the plan's Contracts section -> send the amended statement,
         quoted, to every worker that provides or consumes it

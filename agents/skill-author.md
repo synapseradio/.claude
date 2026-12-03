@@ -1,8 +1,6 @@
 ---
 name: skill-author
 description: Writes or rewrites one thinkies skill in synapseradio/ai-skills once its brief is written, editing only that skill's directory. It copies the canon blocks the brief names and reports the repository's sync check. The work before the brief is outside this agent, as is every skill outside thinkies.
-model: opus
-effort: medium
 skills:
   - skill-creator:skill-creator
 tools: Read, Grep, Glob, Bash, Edit, Write, Skill, SendMessage

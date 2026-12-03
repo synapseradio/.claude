@@ -1,6 +1,6 @@
 # A coordinator and workers
 
-Read this when the size pass answers a coordinator and one worker per unit. The plan then carries the run's structure: who exists, what each owns, when each starts, and what each says to whom. A coordinator at medium effort carries out a stated run well and designs one poorly, so every structural choice is made during planning, and the coordinator's part reads as numbered steps.
+Read this when the size pass answers a coordinator and one worker per unit. The plan then carries the run's structure: who exists, what each owns, when each starts, and what each says to whom. A coordinator carries out a stated run well and designs one poorly, so every structural choice is made during planning, and the coordinator's part reads as numbered steps.
 
 The plan now has two kinds of reader. The coordinator reads the plan, which holds what the coordinator and every agent share. Each worker needs its own slice in depth, and that material sits in a run-book file of its own that the coordinator hands over by path and leaves unopened.
 
@@ -19,7 +19,7 @@ The run book sits wherever the plan file sits, so the plan's path gives its path
 ## Gather
 
 - Give every unit exactly one worker. Join into one worker a chain of small units that wait on each other, since a fresh agent per link pays for the same reads again.
-- Choose each worker's model by what its unit asks of it, then its effort, by the table below. Choose each agent type from the agents the session offers, by the name the spawning tool takes. Write a must verify line for each agent type you have yet to see in the session's list.
+- Choose each worker's model and effort from its finished run-book file, by the blocks below. Choose each agent type from the agents the session offers, by the name the spawning tool takes. Write a must verify line for each agent type you have yet to see in the session's list.
 - Find how agents can talk here. Where the session has a tool for messages between running agents, workers message the coordinator directly, and the coordinator messages the advisor and keeps running. Where it has none, every message travels in a final report and the next prompt, and waves are cut so no worker needs an answer mid-run.
 - Read the limits of the session's spawning tool: how many agents may run at once, how many layers deep an agent may spawn agents of its own, and what a background agent may run. The main agent, the coordinator, a worker, and a worker's delegate make three layers below the main agent. Cut a wave wider than the first limit into two, give a worker delegates only where the second limit leaves room, and give the coordinator each command a worker cannot run.
 - For each wave, settle what must be true before it starts and what ends it.
@@ -27,17 +27,44 @@ The run book sits wherever the plan file sits, so the plan's path gives its path
 - Write a story line for the person waiting on the run. It decides what each agent reports, what interrupts that person, and what they find at the end.
 - Plan a researcher for each unknown that sits behind work yet to run and that no read settles now, such as which assertion strings a later unit must rewrite. The researcher reads and reports while an earlier wave builds, so the next wave starts on answers. Give it its question, where it writes the answer, and the unit that consumes it.
 
-### The level for each model
+### The pair for each worker
+
+A pair is one model at one effort level. Write each worker's run-book file first, then choose its pair from the finished file, taking the first arm that fits. A pair the user named for a worker stands as named.
+
+```text
+kind of work
+  | the file asks for a cause, a choice among approaches, or a verdict = judgment work
+  | it asks for code or config whose text it leaves the worker to write = build work
+  | everything the result will say or change is in the file or in material it names = stated work
+  | otherwise = judgment work
+
+stated work
+  | the file asks for one lookup, one command's output, or one spelled-out edit = haiku low
+  | the result must carry a quote or a citation for each item, or match a format part by part = haiku high
+  | otherwise = haiku medium
+
+build work
+  | the file names the files to change and one check to pass = sonnet medium
+  | otherwise = opus low
+
+judgment work
+  | the file lists the points the verdict is scored on = sonnet high
+  | otherwise = opus medium
+```
+
+The coordinator's row carries a pair too. Its work is build work wherever the plan leaves code or config for workers to write, which starts it at opus low.
 
 Effort is the one control for how much a worker thinks, so set it in the Roster and write nothing about thinking into the worker's lines.
 
-| worker's model | suits | effort | its run-book file states | the worker settles |
-| --- | --- | --- | --- | --- |
-| smallest | a read, a list, a mechanical edit, an operation stated whole | low for one short stated step, medium for anything with a check to run | every step in order, every path, the exact change, the command to run and the output to return | nothing beyond the steps |
-| mid-sized | building a unit against fixed contracts | medium, high for a long or hard unit | the behaviors with their checks, the contracts by name, the owned paths, the kinds of output owed, the facts known in advance | test cases, internals, order of work, the edge cases the contracts imply |
-| strongest | an integrator whose wiring needs design, a unit with an open contract, a unit whose approach is unsettled | medium | the problem, the constraints, the contracts at its edge, the decisions made, the check that shows it done, and which parts warrant delegates of its own | the approach, the design inside its boundary, and everything the mid-sized row lists |
+Once the pair is chosen, bring the file up to the row for its model.
 
-A unit that needs more than its row to be buildable is cut wrong or given to the wrong model: fix a missing contract, split the unit, or move it up a row. Give a unit to the smallest model only where every step can be written now.
+| worker's model | its run-book file states | the worker settles |
+| --- | --- | --- |
+| haiku | every step in order, every path, the exact change, the command to run and the output to return | nothing beyond the steps |
+| sonnet | the behaviors with their checks, the contracts by name, the owned paths, the kinds of output owed, the facts known in advance | test cases, internals, order of work, the edge cases the contracts imply |
+| opus or fable | the problem, the constraints, the contracts at its edge, the decisions made, the check that shows it done, and which parts warrant delegates of its own | the approach, the design inside its boundary, and everything the sonnet row lists |
+
+A unit that needs more than its row to be buildable is cut wrong: fix a missing contract or split the unit. Give a unit to haiku only where every step can be written now.
 
 ### Sort the material
 
@@ -138,7 +165,7 @@ State what the coordinator does with a decision the plan does not hold, by kind:
 
 Write one file per worker and researcher from the run-book file template.
 
-- Write each unit to the level the table above gives for its worker's model.
+- Write each unit to the row the table above gives for its worker's model.
 - Write the file so its reader can start holding it, the plan sections its header names, and its prompt, with nothing else.
 - Cite each contract the plan holds by name, and restate none of them, so an amended contract changes one file.
 - Leave each value only the run can supply as an angle-bracketed placeholder, such as `<worktree>`, and name in the plan the step that fills it.
@@ -161,4 +188,5 @@ Back to write where one fails:
 - Every wave states its start condition, its spawns, and its end.
 - Every event that changes another agent's work has a row in the Messages table.
 - The coordinator's steps hold no implementation work and need no fact that only a run-book file holds.
-- No unit given to a mid-sized or strongest model lists test cases or steps.
+- No unit given to sonnet, opus, or fable lists test cases or steps.
+- Every Roster row names a model and an effort, the coordinator's included.

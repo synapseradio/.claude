@@ -1,7 +1,6 @@
 ---
 name: scout
 description: Maps where the answers to a question live on this machine. It returns the readings the question holds, each place to open as a path with a line range and a quoted line, and where its search ended. Every local lookup belongs here, a search of logs or git history included. Its work ends at the cited places, which the caller reads and joins. A search where only a conclusion is wanted is outside this agent, as is a question whose answer sits on the web.
-model: haiku
 ---
 
 # Local mapping

@@ -1,7 +1,6 @@
 ---
 name: spider
 description: Takes every web lookup, a question whose answer sits beyond this machine in what a publisher has put out. It searches in the publisher's own words and hands back each page it fetched with its URL, an anchor, what the page says and the version or date the page states. The caller reads the pages. Any half of the question living in local files is outside this agent.
-model: haiku
 disallowedTools: Edit, Write, NotebookEdit, Agent
 ---
 

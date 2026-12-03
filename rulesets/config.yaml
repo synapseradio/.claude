@@ -11,7 +11,7 @@ sets:
   git: git-commit
   dialogue: resolving-input inquiring asking-questions
   planning: writing-plans handoff persistent-memory
-  orchestration: agent-delegation
+  orchestration: agent-delegation delegate-model-and-effort
   session: core.* orchestration.* lookup.* dialogue.* persistent-memory handoff instructing-models
 
 model sonnet:
@@ -28,7 +28,7 @@ model haiku:
   # `kind any` lifts this block to agent rank, where its excludes beat every agent block's
   # includes; at model rank alone they would lose to them.
   kind any:
-    exclude: claims resolving-input unasked-asides
+    exclude: claims resolving-input unasked-asides delegate-model-and-effort
 kind session:
   include: session.*
 kind delegate:

@@ -77,7 +77,7 @@ Treat a count taken on a rewrite's text, of its lines or its commas for one, as 
 Keep every test that asserts on an instruction file's wording out of the suites.
 
 rules
-  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an opus agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
+  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
 
 removal
   | evidence points at removing a line = ask the user in its own question, with that evidence

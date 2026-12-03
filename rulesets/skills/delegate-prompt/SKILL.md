@@ -38,7 +38,7 @@ Give each instruction one place in the prompt.
 Keep intensifiers out of the prompt, "CRITICAL" for one.
 Keep out of it every guess at what the delegate already holds.
 Count a file named in Context by absolute path as handed over, and write only what such files leave out, together with what each such file is and what each project term the prompt takes from it means.
-Name the delegate's model in the `Hi` line only by its alias, such as `sonnet`, copied as written from call > agent file.
+Name the delegate's model in the `Hi` line only by its alias, such as `sonnet`, copied as written from the spawn call.
 Take an Anthropic model alias as the whole answer, and keep every look at which model it points to out of your work, through settings, the environment, or any other means.
 Keep the welcome whole in every prompt, one fluid greeting offered out of the kindness and respect every delegate is owed.
 Settle before the spawn every fork that could change what the step does, touches, or returns.
@@ -50,6 +50,7 @@ Send what a later step reads to the scratchpad working-file path, which you writ
 Send ephemeral logs and command output that nothing else reads to `/tmp`.
 Keep out of every prompt any request that the delegate judge its own result or argument -> judge it yourself, or through a separate delegate.
 State every cost in tokens, calls, or wait and keep time units out.
+Write every other part of the prompt before the model and effort are chosen -> fill the `Effort` line and the alias in the `Hi` line last, from the pair chosen from the finished prompt.
 Set how much the delegate thinks through the effort level alone.
 Keep every phrase about how hard to think out of the prompt, one asking for less deliberation included.
 
@@ -116,10 +117,11 @@ If a step fails, report what broke and what it cost and what it changes next.
 
 ## Sizing to the model
 
-Size what the prompt states to the delegate's model.
+Once the pair is chosen, bring what the prompt states up to the line for the delegate's model.
+Treat this sizing as no ground for changing the pair.
 State for every model the step's scope outright and each kind of output wanted, tests and docs included, since a delegate builds what the prompt names and treats the rest as unasked.
 
 stateInPrompt model
   | haiku = every step and path with the exact constraints and the check to run and return, a read's return as cited facts (a path:line beside its quoted line) in place of a judgment
   | sonnet = the problem and the decisions, each interface its work meets with the data that crosses it, each behavior wanted with the check that shows it and constraints by reference. Leave it its test cases and everything inside its own files
-  | opus = the problem with its constraints and the decisions made, the check that shows the work done, and which parts of the work warrant delegates of its own. Leave it the approach
+  | opus or fable = the problem with its constraints and the decisions made, the check that shows the work done, and which parts of the work warrant delegates of its own. Leave it the approach

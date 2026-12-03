@@ -44,7 +44,7 @@ This body sits under the run-book file header.
 - owes: [each kind of output beyond the source: tests for each behavior, written and seen failing before the code that passes them; docs; a migration]
 - known in advance: [each fact planning found that reading the owned paths would miss; or leave the line out]
 - yours to settle: the test cases, and everything inside the owned paths that no contract states
-[for a worker on the smallest model, replace "yours to settle" with numbered steps, each with its path, its exact change, and its check]
+[for a worker on haiku, replace "yours to settle" with numbered steps, each with its path, its exact change, and its check]
 
 ## Notes
 ```

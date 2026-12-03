@@ -80,6 +80,79 @@ A turn runs sort -> resolve -> act -> report.
 work
   | multi-step = create tracked tasks in the same response as the first substantive action
 
+<!-- rule: delegate-model-and-effort -->
+## delegate-model-and-effort
+
+For every delegate you spawn, optimize for the cheapest pair that can finish the task as its prompt describes it.
+
+- pair: one model at one effort level, such as sonnet at medium
+- ladder: the pairs for one kind of work, cheapest first
+- check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
+
+Write the prompt first -> choose the pair from the finished prompt.
+Choose only pairs that sit on a ladder below.
+Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
+
+effort field
+  | the spawn call has none = state the effort on the prompt's `Effort` line
+
+### Who sets the pair
+
+setter
+  | the spawn is a fork = set neither, as a fork runs on your model at your effort
+  | the user named a model, an effort, or both for this work, in a plan they approved included = use what they named
+  | the work measures how one model reads a text, such as a trial of instructions on the model that will load them = use that model
+  | otherwise = choose both through the steps below
+
+A part still open after that gets filled from the steps below.
+An open model takes the model of the starting pair.
+An open effort takes the starting pair's effort where that pair is on the model already set, and that model's default elsewhere: medium for haiku and opus, high for sonnet and fable.
+
+### Step 1: the kind of work
+
+Read what the prompt leaves the delegate to work out.
+
+kind
+  | the prompt asks for a cause, a choice among approaches, or a verdict = judgment work
+  | it asks for code or config whose text it leaves the delegate to write = build work
+  | everything the result will say or change is in the prompt or in material the prompt names = stated work
+  | otherwise = judgment work
+
+Stated work covers a search, a lookup, a command run and reported, an edit spelled out change by change, a summary, and a rewording that keeps the meaning.
+A prompt that asks for a cause and then a fix is judgment work.
+
+### Step 2: the starting pair
+
+stated work
+  | the prompt asks for one lookup, one command's output, or one spelled-out edit = haiku low
+  | the result must carry a quote or a citation for each item, or match a format part by part = haiku high
+  | otherwise = haiku medium
+
+build work
+  | the prompt names the files to change and one check to pass = sonnet medium
+  | otherwise = opus low
+
+judgment work
+  | the prompt lists the points the verdict is scored on = sonnet high
+  | otherwise = opus medium
+
+### The ladders
+
+| Kind of work | Pairs, cheapest first |
+| --- | --- |
+| stated | haiku low, haiku medium, haiku high, haiku xhigh, sonnet high |
+| build | sonnet medium, opus low, opus medium, opus high, fable high |
+| judgment | sonnet high, opus medium, fable low, fable medium, fable high |
+
+Hold the ladders as measured for Haiku 5.5, Sonnet 5.5, Opus 5.5, and Fable 5.2.
+
+### After the result
+
+result
+  | the check fails and the delegate's report shows it lacked a fact the prompt could have held = add the fact to the prompt -> run it again on the same pair
+  | the check fails on a pair the user named any part of, or on the ladder's last pair = stop -> report the task and each failed run to your caller
+  | the check fails = run it again on the next pair up the ladder
+
 <!-- rule: determinism-over-tokens -->
 ## determinism-over-tokens
 
@@ -228,7 +301,7 @@ Treat a count taken on a rewrite's text, of its lines or its commas for one, as 
 Keep every test that asserts on an instruction file's wording out of the suites.
 
 rules
-  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an opus agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
+  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
 
 removal
   | evidence points at removing a line = ask the user in its own question, with that evidence

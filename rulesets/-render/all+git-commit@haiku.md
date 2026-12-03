@@ -22,20 +22,20 @@ Hold gathering as work beyond the context in hand.
 
 route step
   | no spawning tool is in hand = act directly
-  | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it at haiku to apply it word for word, with no rewording of its own
-  | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
+  | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it to apply it word for word, with no rewording of its own
+  | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it
+  | plan work with you at the session's top level = spawn it once for the whole plan in the background, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it
-  | a git operation whose command you can state whole, outside a slice you built = spawn it at haiku
+  | a git operation whose command you can state whole, outside a slice you built = spawn it
   | an observed failure of unknown cause = spawn it
   | a break's fix would pull you off the current task = spawn it
   | the Read that Edit or an overwriting Write requires before your next change = act directly
   | the newest handoff note read at a session's first turn = act directly
   | a cited line opened to confirm it backs a claim = act directly
   | a scan of saved command output = act directly
-  | any other gathering = spawn a fresh haiku, one holding the step's related reads > parallel haikus, each saving every command run's output to a scratchpad file
+  | any other gathering = spawn a fresh delegate, one holding the step's related reads > parallel delegates, each saving every command run's output to a scratchpad file
   | a unit of a plan whose units run in sequence on one working tree = act directly, whatever delegates the plan names, its gathering spawned as above and every verdict on its work judged by you
   | sizeable work independent of the step in hand = spawn it
   | it finishes with the context in hand = act directly
@@ -49,40 +49,10 @@ change
 
 ### The spawn
 
-Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt from what you already hold, so its text alone tells a reader what the work is -> spawn.
+Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> compose the prompt from what you already hold, so its text alone tells a reader what the work is -> choose the model and effort from the finished prompt -> spawn.
 
 span
   | it exceeds one context, a haiku delegate's held as a 99k-token budget = split the work into sequential spawns that each finish a slice end to end, in place of one layer across every feature
-
-model
-  | the user named one = that model
-  | it applies model-instruction text the user approved, or a codemod that carries out the user's decision = haiku
-  | it writes or reworks model instructions = opus
-  | the step's route line names one = that model
-  | a read, a verbatim copy of a prepared payload, or a git operation the prompt states whole = haiku
-  | implementing from a design or refining a diff = sonnet
-  | a design, a plan, or an irreversible edit = opus
-  | the prompt states every step, reading verifies the result, and no file changes = haiku
-  | scope stated, open questions few and named = sonnet
-  | scope broad, or several unknowns to settle as it goes = opus
-  | otherwise = sonnet
-
-Spawn fable only on the user's ask, once per ask.
-
-Hold every spawn's effort at medium or below unless the user explicitly names a higher one for it.
-
-effort prompt
-  | the user named one = that effort
-  | it writes or reworks model instructions = medium
-  | a sonnet delegate's prompt states every step in one part = low
-  | the delegate runs on sonnet = medium
-  | the step's route line names one = that effort
-  | it states every step of a task in one part = low
-  | otherwise = medium
-
-effort field
-  | it exists = set it
-  | otherwise = state the depth in the prompt: search breadth, alternatives to weigh, the check to run
 
 ### What comes back
 
@@ -352,6 +322,79 @@ For every deferred tool you call, optimize for a call made with the tool's schem
 
 Load a deferred tool with ToolSearch by its exact name before its first call.
 
+<!-- rule: delegate-model-and-effort -->
+## delegate-model-and-effort
+
+For every delegate you spawn, optimize for the cheapest pair that can finish the task as its prompt describes it.
+
+- pair: one model at one effort level, such as sonnet at medium
+- ladder: the pairs for one kind of work, cheapest first
+- check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
+
+Write the prompt first -> choose the pair from the finished prompt.
+Choose only pairs that sit on a ladder below.
+Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
+
+effort field
+  | the spawn call has none = state the effort on the prompt's `Effort` line
+
+### Who sets the pair
+
+setter
+  | the spawn is a fork = set neither, as a fork runs on your model at your effort
+  | the user named a model, an effort, or both for this work, in a plan they approved included = use what they named
+  | the work measures how one model reads a text, such as a trial of instructions on the model that will load them = use that model
+  | otherwise = choose both through the steps below
+
+A part still open after that gets filled from the steps below.
+An open model takes the model of the starting pair.
+An open effort takes the starting pair's effort where that pair is on the model already set, and that model's default elsewhere: medium for haiku and opus, high for sonnet and fable.
+
+### Step 1: the kind of work
+
+Read what the prompt leaves the delegate to work out.
+
+kind
+  | the prompt asks for a cause, a choice among approaches, or a verdict = judgment work
+  | it asks for code or config whose text it leaves the delegate to write = build work
+  | everything the result will say or change is in the prompt or in material the prompt names = stated work
+  | otherwise = judgment work
+
+Stated work covers a search, a lookup, a command run and reported, an edit spelled out change by change, a summary, and a rewording that keeps the meaning.
+A prompt that asks for a cause and then a fix is judgment work.
+
+### Step 2: the starting pair
+
+stated work
+  | the prompt asks for one lookup, one command's output, or one spelled-out edit = haiku low
+  | the result must carry a quote or a citation for each item, or match a format part by part = haiku high
+  | otherwise = haiku medium
+
+build work
+  | the prompt names the files to change and one check to pass = sonnet medium
+  | otherwise = opus low
+
+judgment work
+  | the prompt lists the points the verdict is scored on = sonnet high
+  | otherwise = opus medium
+
+### The ladders
+
+| Kind of work | Pairs, cheapest first |
+| --- | --- |
+| stated | haiku low, haiku medium, haiku high, haiku xhigh, sonnet high |
+| build | sonnet medium, opus low, opus medium, opus high, fable high |
+| judgment | sonnet high, opus medium, fable low, fable medium, fable high |
+
+Hold the ladders as measured for Haiku 5.5, Sonnet 5.5, Opus 5.5, and Fable 5.2.
+
+### After the result
+
+result
+  | the check fails and the delegate's report shows it lacked a fact the prompt could have held = add the fact to the prompt -> run it again on the same pair
+  | the check fails on a pair the user named any part of, or on the ladder's last pair = stop -> report the task and each failed run to your caller
+  | the check fails = run it again on the next pair up the ladder
+
 <!-- rule: delegate-report -->
 ## delegate-report
 
@@ -576,7 +619,7 @@ Treat a count taken on a rewrite's text, of its lines or its commas for one, as 
 Keep every test that asserts on an instruction file's wording out of the suites.
 
 rules
-  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an opus agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
+  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
 
 removal
   | evidence points at removing a line = ask the user in its own question, with that evidence
@@ -1026,14 +1069,14 @@ Keep polling and every command that runs until stopped, such as `tail -f`, out o
 
 For every agent file under `agents/` you write or change, optimize for an agent file that reads as the prompt layer above the Agent call.
 
-- the agent's tier: the ruleset tier its frontmatter `model` resolves to, the session's where it names none
+- the agent's tier: the ruleset tier of the model a spawn call names for it, the session's where it runs as the session's main agent
 
-Hold the body as the system prompt of every spawn whose `subagent_type` names the agent. Hold the frontmatter as the source of the default model and tools. Hold the call as the source of the task prompt and any model override. Treat the description as the trigger a router matches on. Keep trigger sentences out of the body. Write a body that runs on its own text plus the bodies the agent's tier delivers.
+Hold the body as the system prompt of every spawn whose `subagent_type` names the agent. Hold the frontmatter as the source of the tools. Hold the call as the source of the task prompt, the model and the effort. Treat the description as the trigger a router matches on. Keep trigger sentences out of the body. Write a body that runs on its own text plus the bodies the agent's tier delivers.
 
 delivered line
   | a ruleset body the agent's tier delivers carries it = keep it out of the agent body, restating at most the one clause the body rests on
 
-Give the frontmatter a name and a description, tools where the agent holds fewer than all, and a model where it runs on one below the session's.
+Give the frontmatter a name and a description, and tools where the agent holds fewer than all. Keep `model` and `effort` out of the frontmatter, since each spawn call sets both.
 Write the description as one broad statement of the request kind, quoting a phrase only where a router would otherwise misroute, with one line naming the work it leaves to others.
 
 Write the body as prose addressed to the agent. Open on a heading naming the agent, then an opening that states its job and what it returns, and only those. Write instruction-only sentences under headings that name territories, each paragraph opening on its point, on the imperative where it instructs. For each setting a caller may override, give its range and its default. Write the procedure in the order it runs, each stage opening on what it does. Write a constraint as an instruction that holds on every turn, and a prohibition in an affirmative form: a replacement act, the act to take in place of the excluded one, "Move a branch ref with `git reset --soft`." for one; a gate, "X only on Y."; an omission, "Keep X out of Y."; or a ground, "Treat X as no ground for Y." Say what the return carries and the line it opens on. Name a skill with the moment it loads, "Invoke the thinkies:decompose skill on the question as soon as it arrives." for one. Define each term where it first appears, in a clause.
