@@ -1,10 +1,9 @@
 """The epistemic-mark vocabulary these hooks enforce.
 
 Every other module reads the vocabulary from here and writes no mark token as
-a literal. tests/test_delivery.py compares it against the rule text that
-teaches it.
+a literal.
 
-A mark's meaning lives in that rule text and nowhere here. What lives here is
+A mark's meaning lives in the rule text and nowhere here. What lives here is
 what to do about a mark, which is the plugin's half of the pair.
 """
 

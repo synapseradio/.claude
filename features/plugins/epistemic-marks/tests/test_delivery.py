@@ -3,34 +3,41 @@
     uv run --no-project --python 3.14 python -m unittest discover -s tests -p test_delivery.py -v
 
 https://github.com/synapseradio/.claude/blob/main/features/plugins/epistemic-marks/README.md promises rule text at every session start and subagent start, from
-a plugin that reads none of the user's configuration, teaching the four marks
-the hooks enforce.
+a plugin that reads none of the user's configuration.
 """
 
 import json
-import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from support import PLUGIN_ROOT, isolated_environment, run_hook
 
-from epistemic_marks.marks import MARKS
+from epistemic_marks.delivery import RULE_BODY
 
-DELIVER = PLUGIN_ROOT / "hooks" / "deliver-rule.py"
-SHIPPED_RULE_BODY = PLUGIN_ROOT / "rule-text" / "epistemic-marks.md"
 WIRING = json.loads((PLUGIN_ROOT / "hooks" / "hooks.json").read_text())["hooks"]
 
-# The marks table in https://github.com/synapseradio/.claude/blob/main/features/plugins/epistemic-marks/README.md.
-README_MARKS = {"[?]", "[.?]", "[^?]", "[!?]"}
+# An invented rule file: the hook delivers what sits below the divider and
+# keeps what sits above it on disk.
+ABOVE_DIVIDER = "Notes for whoever maintains the plugin."
+BELOW_DIVIDER = "## a-sample-rule\n\nEnd each unchecked claim with its mark."
+FIXTURE_RULE = f"# Sample\n\n{ABOVE_DIVIDER}\n\n---\n\n{BELOW_DIVIDER}\n"
 
-# Wider than the four marks, so a mark the rule teaches and nothing enforces
-# shows up as an extra.
-MARK_SHAPED = re.compile(r"\[[^\]\w\s]{0,3}\?\]")
+
+def plugin_shipping(root: Path, rule: str) -> Path:
+    """A copy of the plugin's code under `root`, shipping `rule` as its rule file."""
+    ignore = shutil.ignore_patterns("__pycache__")
+    for part in ("hooks", "epistemic_marks"):
+        shutil.copytree(PLUGIN_ROOT / part, root / part, ignore=ignore)
+    shipped = root / RULE_BODY.relative_to(PLUGIN_ROOT)
+    shipped.parent.mkdir()
+    shipped.write_text(rule)
+    return root / "hooks" / "deliver-rule.py"
 
 
-class TheHookDeliversTheMarksOnEveryStart(unittest.TestCase):
-    def test_each_start_delivers_the_four_marks_into_the_models_context_only(self) -> None:
+class TheHookDeliversTheShippedRuleOnEveryStart(unittest.TestCase):
+    def test_each_start_delivers_the_rule_body_into_the_models_context_only(self) -> None:
         starts = (
             ("a session start", {"hook_event_name": "SessionStart", "source": "startup"}),
             (
@@ -41,29 +48,21 @@ class TheHookDeliversTheMarksOnEveryStart(unittest.TestCase):
         )
         for label, payload in starts:
             with self.subTest(start=label), tempfile.TemporaryDirectory() as scratch:
+                deliver = plugin_shipping(Path(scratch) / "plugin", FIXTURE_RULE)
                 # An empty home and no plugin data: the rule text ships with the plugin.
                 env = isolated_environment(Path(scratch) / "home")
-                code, out, err = run_hook(payload, env=env, script=DELIVER)
+                code, out, err = run_hook(payload, env=env, script=deliver)
                 assert code == 0, err
                 output = json.loads(out)
                 specific = output["hookSpecificOutput"]
                 assert specific["hookEventName"] == payload["hook_event_name"]
-                for token in README_MARKS:
-                    assert token in specific["additionalContext"], f"{label} never teaches {token}"
+                assert specific["additionalContext"] == BELOW_DIVIDER, (
+                    f"{label} delivers something other than the shipped rule body"
+                )
+                assert ABOVE_DIVIDER not in specific["additionalContext"]
                 assert "systemMessage" not in output, (
                     "a systemMessage prints the whole rule text into the user's transcript"
                 )
-
-
-class TheRuleTextTeachesTheMarksTheHooksEnforce(unittest.TestCase):
-    def test_the_shipped_rule_text_and_the_hooks_name_the_same_four_marks(self) -> None:
-        taught = set(MARK_SHAPED.findall(SHIPPED_RULE_BODY.read_text()))
-        assert taught == README_MARKS, (
-            f"the rule text teaches {sorted(taught)}, and the README names {sorted(README_MARKS)}"
-        )
-        assert set(MARKS) == README_MARKS, (
-            f"the hooks enforce {sorted(MARKS)}, and the README names {sorted(README_MARKS)}"
-        )
 
 
 class TheWiringDeliversOnBothStarts(unittest.TestCase):
