@@ -72,23 +72,21 @@ plugin owns it. The rule text ships beside it as prose, and
 `hooks/deliver-rule.py` delivers it, so the enforced vocabulary is readable
 and checkable from here without reaching into anything outside the plugin.
 
-`tests/test_delivery.py` (`test_the_shipped_rule_text_and_the_hooks_name_the_same_four_marks`, line 58) binds the sides. Both artifacts ship in this
-directory, so the comparison needs no path from anyone and takes no setting:
-it reads `rule-text/epistemic-marks.md`, scans it for anything mark-shaped,
-and compares that set against the tuple. A disagreement is this plugin's own
-defect, which is why nothing about the check is optional.
+`tests/test_delivery.py` covers delivery. It copies the plugin's code into a
+temp folder beside a sample rule file, runs the real `hooks/deliver-rule.py`
+there, and checks three outcomes: the part of the file below the divider
+reaches the model's context, the part above it stays out, and no
+`systemMessage` is sent, so the user's transcript never prints the rule text.
+The test needs no path from anyone and takes no setting.
 
-**What it buys.** Divergence turns into a red test naming the token. One edit
-changes a mark's name, its label and both its acts together. Adding a mark to
-the rule text without adding it here fails a check, and so does the reverse.
-The check runs identically for everyone, since there is no configuration for
-an installation to get wrong or leave unset.
+**What it buys.** A change to delivery turns into a red test. The check runs
+identically for everyone, since there is no configuration for an installation
+to get wrong or leave unset.
 
-**What it sacrifices.** The duplication survives. Two artifacts still state
-four tokens, and whoever changes one still has to change the other. The test
-only reports the mismatch; it repairs nothing. Matching token sets are nearly
-all it compares: it also pins each mark's name, which `scan.py` needs a
-writer to be able to use, and nothing else about the wording.
+**What it sacrifices.** The duplication survives. The rule text and
+`epistemic_marks/marks.py` both state the four tokens, and whoever changes one
+still has to change the other. No test compares the shipped rule text's wording
+or its tokens with the tuple.
 
 ## The division of labour
 
@@ -371,9 +369,9 @@ seen a rule corpus. There is no install order, no optional dependency, and no
 behavior that differs between two machines because of what else is on them.
 
 **What it sacrifices.** This plugin ships and maintains its own copy of a rule
-written in the corpus prose form. The two can drift, with only
-`tests/test_delivery.py:58` watching the half that lives here — and what
-it compares is the token set, not the wording.
+written in the corpus prose form. The two can drift;
+`tests/test_delivery.py` checks the delivery of a sample file and leaves the
+shipped text's wording and tokens unchecked.
 
 ## What this leaves to whoever changes the plugin
 

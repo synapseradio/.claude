@@ -175,8 +175,9 @@ def assess(turn, reply, lines_by_mark, carried) -> Findings:
     fresh = unrecorded(lines_by_mark, turn.sent)
     # A marked line already sent back for its check may stand, since the
     # check it waits on can be out of reach, but only at the head of the
-    # reply, where the rule text tells the writer to put it. So the loop ends
-    # when the reply does what the block asked; the harness's own end is its
+    # reply: the check controls where marked lines sit, ahead of every
+    # unmarked line. So the loop ends when the reply does what the block
+    # asked; the harness's own end is its
     # override after eight consecutive continuations, per
     # https://code.claude.com/docs/en/hooks
     standing = {}

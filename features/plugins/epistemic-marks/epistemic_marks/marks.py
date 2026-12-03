@@ -66,7 +66,7 @@ VOCABULARY = (
             "does not back."
         ),
         carry=(
-            "After the marked lines, say in the first person what you did about "
+            "After the marked lines, say what you did about "
             "each claim and why, and name the source that would settle it."
         ),
     ),
