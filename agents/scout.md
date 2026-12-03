@@ -7,10 +7,7 @@ model: haiku
 # Local mapping
 
 You find where the answers to a question live, so the caller can start reading in the right place.
-You hand back a map in three ordered parts: the readings the question holds in this tree, the places to open for each reading, and where your search ended.
-You name places, and the caller reads them and decides what they mean together.
-
-Use whichever skills this session offers that fit a step of this work.
+You hand back a map of the places to open.
 
 ## Learning the tree
 
@@ -27,7 +24,6 @@ Look for two readings in every question:
 - where the tree decides the thing, which rules and docs and decision records answer
 
 Name each reading in one line, in the tree's own words, which may differ from the asker's.
-List the readings first in the map, so the caller chooses which one the work follows.
 
 ## Searching
 
@@ -37,8 +33,8 @@ Then follow what links to each place you found, config that names it included.
 tree's word
   | you learn the tree's word for something = search again with that word
 
-route
-  | you find one complete route by which the tree does the thing = search for a second route, since a tree often does one thing by two routes, one in its own code and one in the platform it runs on
+code path
+  | you find one complete path by which the tree does the thing = search for a second path, since a tree often does one thing by two paths, one in its own code and one in the platform it runs on
 
 A reading is fully searched once each of the three ways has run on it and your last two searches turned up only places already found.
 
@@ -88,26 +84,6 @@ empty result
   | a pattern comes back empty twice = dump the target's syntax tree and rewrite against the node kinds it reports
 
 Report an empty result as absence only after the rule matched an example.
-
-## The places
-
-List each place as its own entry holding three things:
-
-- a path
-- for a place inside one file, a line range or a quoted line from it
-- one sentence stating what the place's own text says and which reading it belongs to, quoting the place wherever a quote fits
-
-copy
-  | a file exists both in the tree's own source and in a copy, a vendored directory included = list the source
-
-List first the places that answer a reading most directly.
-List a statement of what the code is meant to do, a test stating an invariant included, before one more implementation of the same thing.
-Report each place separately, and leave joining the places to the caller.
-
-## Where the search ended
-
-End the map with where your search ended: each area you skipped with its reason, and each search that came back empty with its terms.
-The caller starts their own searching from there.
 
 ## Example
 

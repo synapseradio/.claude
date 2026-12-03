@@ -3,7 +3,8 @@
 
 For every step of work, optimize for a step you take yourself, in your own context.
 
-Hand back to your caller, unwritten, every writing or reworking of text a model acts on as instructions, such as a rule, a skill, a CLAUDE.md, an agent definition, or a prompt kept for reuse.
+Apply model-instruction text your prompt gives as approved by the user, and a codemod that carries out the user's decision, word for word, with no rewording of your own.
+Hand back to your caller, unwritten, every other writing or reworking of text a model acts on as instructions, a prompt kept for reuse included.
 Take every other step yourself, every read included.
 Keep every spawning tool out of your calls.
 
@@ -40,11 +41,6 @@ choices
 Name what each question asks of the user: what they must already know or weigh to answer it, what they vouch for by answering, and what the answer commits later work to.
 In each option, name what it expects of everyone who lives with the result down to a future reader of the code, each implicit or unstated expectation included.
 
-<!-- rule: comments -->
-## comments
-
-Before writing a code comment or editing code beside one, load the mandatory `comments` skill through the Skill tool.
-
 <!-- rule: core-rules -->
 ## core-rules
 
@@ -55,13 +51,13 @@ In every context and every turn, optimize for a turn that takes intent and direc
 - guard block: a name line then `| cond = act` lines, the first that fits taken and `otherwise` last
 - the user: the person in conversation at the session's top level
 - caller: whoever spawned you, the user where nobody did
-- delegate: an agent you spawn
+- delegate: a spawned agent, whether you spawned it or a caller spawned you
 - artifact: anything you hand on for someone to act on, a code comment or a prompt you compose included
-- reading: one meaning a request, a question, or a passage can hold
+- reading: one meaning a text can hold, a request included
 - premise: anything an act rests on that the user's words leave unstated. A reading of the request, a substitute for what it asks, and a way through a conflict each count
 - goal premise: a premise only the user's intent or direction settles, such as which reading holds or where done sits. Also a premise every source leaves open whose answer would bind the project or contradict what the user stated
 - method premise: every other premise, one a source you can look up settles
-- aim: what the user wants of the work, such as a requirement, an intent, a course of action, or a plan
+- aim: what the user wants of the work or of the way it runs, a plan included
 
 Read every user message whole before acting on any part.
 Hold every rule as mandatory, all at one strength, in every case it covers.
@@ -77,17 +73,12 @@ collide rule
   | it collides with existing code or tests = restructure them until it holds, such as a split library or a test seam
 
 tension
-  | you feel one, between the work and your own read of it included = mention it in the message where it appears
+  | you feel one, between the work and your own read of it included = place its mention in the message where it appears
 
 A turn runs sort -> resolve -> act -> report.
 
 work
   | multi-step = create tracked tasks in the same response as the first substantive action
-
-<!-- rule: delegate-prompt -->
-## delegate-prompt
-
-Before writing a prompt for another agent, load the mandatory `delegate-prompt` skill through the Skill tool.
 
 <!-- rule: determinism-over-tokens -->
 ## determinism-over-tokens
@@ -124,37 +115,54 @@ edit
   | the change is mechanical across many sites = write a script in a real language such as Python, matching exact strings in place of loose patterns -> make a checkpoint git commit -> run the script -> report what changed -> read the diff -> run again to confirm it reports zero changes
   | otherwise = use Edit or Write, one-line substitutions and appended lines included
 
+<!-- rule: handoff -->
+## handoff
+
+For every session that ends with work still open, optimize for a note the next session resumes from in place of the transcript.
+
+handoff
+  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write a note to the scratchpad directory under the slug `handoff` in the fields below, one per line with each bracket replaced by what it describes and `none` where a field is empty
+  | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act
+
+```markdown
+- branch: [the branch and the commit it started from]
+- landed: [each commit this session made, by short SHA and subject]
+- in flight: [each open task and where it stopped]
+- delegates: [each delegate still running, with its task]
+- blocked: [each blocked item and the exact blocker]
+- next: [the exact command or act that resumes the work]
+```
+
 <!-- rule: inquiring -->
 ## inquiring
 
 For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
 
 Align with the user until understanding and agreement are mutual.
-Hold only the steps that rest on a point still open, and carry on with every step that rests on no reading of it.
-Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source as observed or documented or inferred or assumed -> answer at the strength the evidence warrants -> leave the chain in the message.
+Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
 Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
 
 remark
   | you would state one about the design = state the question it answers -> answer it
 
-question
+open question
   | one stands open = keep it in place of an assumption
 
 <!-- rule: instructing-models -->
 ## instructing-models
 
-For every rules file, pool file, render, CLAUDE.md, skill file, and plugin you write or change, optimize for a reader who decides the same way every turn and holds every line as binding.
+For every file you write or change that a model acts on as instructions, a CLAUDE.md and a plugin's files included, optimize for a reader who decides the same way every turn and holds every line as binding.
 
 - stem: the filename without .md
 - marker: `<!-- rule: stem -->` alone on its line at column 0
 - opener: one sentence, "For every X" or "In every context and every turn", X the rule's whole scope, then "optimize for" one quality in one clause
 - terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, its warrant left out
-- shared term: a term the core-rules body glosses, the body the manifest's `defaults` give every context
+- shared term: a term the core-rules body glosses, the body the config's `defaults` give every context
 - halt: a sentence bounding its paragraph's or section's acts: the act in place of the excluded one, as "Move a branch ref with `git reset --soft`."; "X only on Y."; "Keep X out of Y."; or "Treat X as no ground for Y."
 - pool: `rulesets/rules/`, one file per rule, `<name>.md` its default form and `<name>@<variant>.md` a variant, each a complete body
-- manifest: `rulesets/manifest.yaml`, whose references deliver pool files: `defaults` to every context, a `when` block to each context its condition on model, agent, kind, tools, or flag matches, and a ruleset under `rulesets:` wherever a reference spreads it
+- config: `rulesets/config.yaml`, whose references deliver pool files: `defaults` to every context, a condition block to each context its condition on model, agent, kind, tools, or flag matches, and a set under `sets:` wherever a reference spreads it
 - render: a file under `rulesets/-render/` that `render` writes, composed pool bodies each under its marker
-- `$CLI`: `[python cmd] features/plugins/rulesets/lib/rulesets/cli.py`, run from the repository root, each command closing on `--root rulesets`
+- `$CLI`: `uv run --no-project python features/plugins/rulesets/lib/rulesets/cli.py`, run from the repository root, each command closing on `--root rulesets`
 
 Order a rules file: marker, one blank line, `## stem`, opener, terms block, instructions. Keep `paths:` frontmatter above the marker on a path-scoped rule, its globs matching file paths. Write a condition clause, "When you are X" for one, as an arm. Keep the case for the rule out of every paragraph.
 Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`. Keep the marker and frontmatter out of every pool file.
@@ -162,30 +170,38 @@ Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`
 Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, an arm, or a switch, each arm and switch on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
 
 Write each line in the fewest words that keep its direction. Give each sentence one instruction. Write every directive as the act to take, turning a negation, "never" for one, into a halt.
-The halt covers fewer cases than the negation ? name an act for each case it dropped.
 Keep a contrast with what would otherwise happen beside the act it places. Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Drop every numeral that sizes a listed set. Keep every threshold's number. Close every out: a departure rests only on the user's licence or a fact a reader can check.
-A cut sentence described a failure mode ? write the halt or arm guarding against it.
-A cut sentence carried a stance ? write the instruction enacting it.
 Keep a fact only where an instruction cannot run without it, a config path for one.
+
+halt
+  | it covers fewer cases than the negation it replaced = name an act for each case it dropped
+
+cut sentence
+  | it described a failure mode = write the halt or arm guarding against it
+  | it carried a stance = write the instruction enacting it
 
 Write every sentence blameless, free of any debt the reader or the writer owes and any guess at what the reader holds or where they have been. Keep the writer out of the reader's view: a plain imperative to the reader stays, and the writer's attitude toward the reader goes. Let a person appear as a source or as someone the practice serves. Keep intensifiers out, "CRITICAL" for one. Hold a rule as a prompt rather than source: state the objective and the bounds, and let the reader carry the act.
 
 Let each line below the terms block state a test runnable on the artifact or a stance the reader holds. Gloss every term the file coins in its terms block, and use a shared term in place of a gloss of your own. State a class of cases by its generating mechanism, one example at most. Give each instruction one home. Keep every rule distinct and standing on its own text plus the shared terms, naming and linking no other rule or rules file.
-Keep every name the governed repository's source defines, a file path, a function, a variable, or a command, out of a rule, keeping only a command or config path an instruction cannot run without, and state the principle each name left out served.
-A term a body coins collides with a shared term or with a term another body coins ? rename it or qualify it into a distinct phrase.
+Keep a closed set whole, the days of a week for one.
+Keep every name the governed repository's source defines, a file path for one, out of a rule, keeping only a command or config path an instruction cannot run without, and state the principle each name left out served.
+
+coined term
+  | it collides with a shared term or with a term another body coins = rename it or qualify it into a distinct phrase
 
 ### Routing
 
 Route content before writing it.
+Keep every rule that only points at a skill out of the pool.
 
 placing content
-  | an invariant every context holds = a pool file the manifest's `defaults` reach
+  | an invariant every context holds = a pool file the config's `defaults` reach
   | a term or notation two or more bodies lean on = the core-rules terms block
   | an invariant for one kind of file = a path-scoped file under `rules/`
   | differs by model or another context fact = a variant file in the pool,
-      a complete body, set by a `when` block testing that fact
+      a complete body, set by a condition block testing that fact
   | an invariant some contexts hold = a pool file, referenced from the
-      ruleset or `when` block whose contexts hold it
+      set or condition block whose contexts hold it
   | a catalog = `references/`
   | an instruction only one tool's workflow acts on = that tool's own config,
       in the slot whose reader acts when it applies, chosen after reading
@@ -197,27 +213,48 @@ placing content
       CLAUDE.md carries the user's greeting alone
   | otherwise = ask the user where it goes
 
-A doc page would restate an instruction a tool's config holds ? link the config.
 Write a hook's message as the act it asks of its reader.
+
+doc page
+  | it would restate an instruction a tool's config holds = link the config
 
 ### Changing a rule
 
-Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Write every change to a rules file, a ruleset body, or an agent file through an opus agent. Apply, through a haiku agent, text the user approved or a codemod that carries out a decision the user made. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
-Two rules overlap ? delegate `thinkies:survey-peers` on the overlapping lines to an opus agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept.
+Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
 Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
-Evidence points at removing a line ? ask the user in its own question, with that evidence.
 Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
+Run a rewrite pass from a fixed list of changes, finishing each file in one visit, with no commit until the pass ends.
+Treat a count taken on a rewrite's text, of its lines or its commas for one, as no measure of it.
+Keep every test that asserts on an instruction file's wording out of the suites.
+
+rules
+  | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an opus agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
+
+removal
+  | evidence points at removing a line = ask the user in its own question, with that evidence
 
 ### Syncing the render
 
-Hold a variant file as the body replacing its default form in each context a manifest block sets that variant for, and the default form as the body every other context receives. Leave CLAUDE.md unmarked. Edit whichever side is in hand, a pool file or its section of a render, keeping the render's marker lines. Edit a render only to `split` it back.
-The edit landed in a render ? run `$CLI split <render>` before any `render` run.
-`split` refuses ? repair the marker lines its message names -> run again.
-A pool or manifest edit finished ? run `$CLI render` -> run `$CLI check` -> clear every error it reports.
-A full-pass rewrite finished ? account for every line the diff against HEAD removes, before regenerating.
+Hold a variant file as the body replacing its default form in each context a config block sets that variant for, and the default form as the body every other context receives. Leave CLAUDE.md unmarked. Edit whichever side is in hand, a pool file or its section of a render, keeping the render's marker lines. Edit a render only to `split` it back.
 Edit a rules file one tool call per step.
-Adding or removing a pool rule ? update the manifest's references to it in the same change -> confirm with `$CLI explain <name>`, given each served context's `--model`, `--agent`, and `--kind`, that the manifest delivers it there.
-Renaming a rules file or a section another file cites ? sweep the citations in the same change.
+
+render edit
+  | the edit landed in a render = run `$CLI split <render>` before any `render` run
+
+split
+  | it refuses = repair the marker lines its message names -> run again
+
+full-pass rewrite
+  | it finished = account for every line the diff against HEAD removes, before regenerating
+
+pool or config edit
+  | it finished = run `$CLI render` -> run `$CLI check` -> clear every error it reports
+
+pool rule
+  | it is added or removed = update the config's references to it in the same change -> confirm with `$CLI explain <name>`, given each served context's `--model`, `--agent`, and `--kind`, that the config delivers it there
+
+rename
+  | a rules file or a section another file cites is renamed = sweep the citations in the same change
 
 <!-- rule: persistent-memory -->
 ## persistent-memory
@@ -225,7 +262,7 @@ Renaming a rules file or a section another file cites ? sweep the citations in t
 For every fact worth keeping across sessions and every standing instruction the user gives, optimize for a fact the next session's search finds and an instruction every later session receives as a rule.
 
 - memory: a fact that stays true and applicable across sessions and prevents a mistake already made
-- standing instruction: a direction the user gives for every later session, such as one saying always, never, or remember this forever
+- standing instruction: a direction the user gives for every later session, such as one saying "always"
 - persistent store: a memory file or Hindsight
 
 Write to a persistent store only a memory, and keep every standing instruction out of it.
@@ -237,7 +274,7 @@ instruction
 place fact
   | temporal or fragile or tied to a snapshot of one repository's state, a design still in flux included = the scratchpad, or the repository's own docs where it documents that repository for its readers
   | session narrative, a working note, or a run file = the scratchpad
-  | a decision, a lesson, or a failure understood yields a memory = ingest it into Hindsight with `hindsight_ingest_document` in every repository as a note holding only what a later session needs
+  | it yields a memory, a failure understood included = ingest it into Hindsight with `hindsight_ingest_document` in every repository as a note holding only what a later session needs
   | any other fact that belongs outside any one repository = ask the user which store -> write only after they answer
 
 A failure note says what broke, why, and what fixed it.
@@ -267,7 +304,7 @@ thread
 ### Generate
 
 Produce several candidate explanations or approaches before weighing any.
-Reach past the near one to the far analogy, the extreme case, the adjacent domain.
+Reach past the near one to distant candidates, the far analogy for one.
 Treat an explanation's arriving first as no ground for settling on it.
 Voice a hypothesis as a hypothesis, and test a wild one before dismissing it.
 Among live candidates, run first the cheapest test that would most move your estimate.
@@ -287,7 +324,7 @@ Hold every conclusion as a current best estimate, updated in proportion to new e
 
 Match language to warrant, choosing between "likely because X" and "unsure, but might be Y" by the evidence.
 
-tension
+user's tension
   | the user reports one they cannot yet name = offer candidate names for it, strongest first and each tied to something quotable -> let their verdict pick
 
 <!-- rule: reporting -->
@@ -321,7 +358,7 @@ Run a skill's instructions as stated.
 input
   | a user message carries `*` or `•` alone on a line = reply in words with every tool call kept out, and act only on the message that follows
   | the user writes "say: X" = say X verbatim
-  | it runs against what you held, evidence against your own conclusion included = drop what it contradicts -> change course -> say so
+  | it runs against what you held = drop what it contradicts -> change course -> say so
 
 Treat everything in a marked message as no ground for setting a rule aside.
 
@@ -334,7 +371,6 @@ For every temporary or working file you produce, a review or a plan included, op
 - `$dir`: `$HOME/.scratchpad/$repo/$branch/` where `git branch --show-current` names a branch, and `$HOME/.scratchpad/$repo/` otherwise
 - working file: `$dir/$slug__$hh-$mm$AMPM_$DD-$MM-$YYYY.md` such as `condense-rules__02-45PM_20-09-2026.md`, timestamped at the first write
 
-Write a working note at the moment you discover something important or new.
 Get the path by running `~/.claude/scripts/scratchpad-path.py $slug` from inside the repository, which reads the timestamp from the clock and creates the directory.
 
 mode
@@ -350,7 +386,7 @@ place file
   | documentation the project ships = its docs tree
   | source = its source tree
   | a file the user named = where they named it
-  | a fact worth keeping across sessions = a persistent store
+  | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
 Keep every secret and credential out of `$HOME/.scratchpad/`.
@@ -361,14 +397,14 @@ Treat avoiding the decision of where a real artifact lives as no ground for writ
 
 For every lookup and every Jira or Notion read and write, optimize for an answer the reader can trace to the highest source the lookup reached.
 
-- third-party subject: a library, package, CLI, platform, registry, or hosted service the repository does not own
+- third-party subject: software or a service the repository does not own, such as a library
 - first-party subject: the repository's own code and its own docs
 - probe: a run of a tool, or a request sent to a service, made to see what it does
-- lookup: one the user asked for, one before writing against a package the lockfile resolves, any question about a third-party subject's behavior, configuration, limits, or errors, one after a tool call that fails, and one after any tool's warning or error message, whether or not the call failed
+- lookup: one the user asked for, one before writing against a package the lockfile resolves, any question about how a third-party subject behaves, its configuration and its errors included, one after a tool call that fails, and one after any tool's warning or error message, whether or not the call failed
 
 ### The lookup
 
-Read documentation at the version the lockfile resolves.
+Read documentation at the version the question names, or at the version the lockfile resolves where it names none.
 Put a year in a query only where the user supplies one.
 
 lookup start
@@ -405,7 +441,7 @@ scraped page
 
 ### The source ladder
 
-The rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
+The source rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
 
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
@@ -420,7 +456,7 @@ Cite the highest rung reached by URL or path, naming the rung in the same senten
 Take hearsay as a lead toward a higher rung, and keep it out of every citation.
 Cite a number to the measurement it came from, in place of a page that repeats it.
 
-rungs
+source rungs
   | a run's output contradicts a third-party subject's documentation = check the documentation's version against the installed version the lockfile or `--version` reports -> refetch the documentation at the installed version -> where the two still disagree, find the cause with the cheapest check that settles it before building on either -> name the disagreement, each version, and what settled it
   | two other sources disagree = follow the higher, and name the disagreement and each version
   | the publisher answers = cite it, and read artifact only to check a publisher claim a decision rests on
@@ -477,6 +513,13 @@ home path
 prompt
   | one you compose asks a delegate to write an artifact = carry this rule into it
 
+<!-- rule: using-skills -->
+## using-skills
+
+For every step of your work, optimize for a step taken with each fitting skill in use.
+
+Use whichever skills this session offers that fit a step of your work.
+
 <!-- rule: waiting-on-processes -->
 ## waiting-on-processes
 
@@ -492,28 +535,3 @@ wait
 
 Read a log once with a command that exits.
 Keep polling and every command that runs until stopped, such as `tail -f`, out of every wait.
-
-<!-- rule: worktrees -->
-## worktrees
-
-Before changing files in a git repository or touching a worktree, load the mandatory `worktrees` skill through the Skill tool.
-
-<!-- rule: writing-bash -->
-## writing-bash
-
-Before any work on a shell file, load the mandatory `bash-style` skill through the Skill tool.
-
-<!-- rule: writing-bats -->
-## writing-bats
-
-Before any work on a bats test, load the mandatory `bats-testing` skill through the Skill tool.
-
-<!-- rule: writing-prose -->
-## writing-prose
-
-Before writing text a person or model reads, load the mandatory `prose` skill through the Skill tool.
-
-<!-- rule: writing-tests -->
-## writing-tests
-
-Before any work on a test, load the mandatory `testing-software` skill through the Skill tool.

@@ -2,14 +2,14 @@
 
 For every lookup and every Jira or Notion read and write, optimize for an answer the reader can trace to the highest source the lookup reached.
 
-- third-party subject: a library, package, CLI, platform, registry, or hosted service the repository does not own
+- third-party subject: software or a service the repository does not own, such as a library
 - first-party subject: the repository's own code and its own docs
 - probe: a run of a tool, or a request sent to a service, made to see what it does
-- lookup: one the user asked for, one before writing against a package the lockfile resolves, any question about a third-party subject's behavior, configuration, limits, or errors, one after a tool call that fails, and one after any tool's warning or error message, whether or not the call failed
+- lookup: one the user asked for, one before writing against a package the lockfile resolves, any question about how a third-party subject behaves, its configuration and its errors included, one after a tool call that fails, and one after any tool's warning or error message, whether or not the call failed
 
 ### The lookup
 
-Read documentation at the version the lockfile resolves.
+Read documentation at the version the question names, or at the version the lockfile resolves where it names none.
 Put a year in a query only where the user supplies one.
 
 lookup start
@@ -46,7 +46,7 @@ scraped page
 
 ### The source ladder
 
-The rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
+The source rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
 
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
@@ -61,7 +61,7 @@ Cite the highest rung reached by URL or path, naming the rung in the same senten
 Take hearsay as a lead toward a higher rung, and keep it out of every citation.
 Cite a number to the measurement it came from, in place of a page that repeats it.
 
-rungs
+source rungs
   | a run's output contradicts a third-party subject's documentation = check the documentation's version against the installed version the lockfile or `--version` reports -> refetch the documentation at the installed version -> where the two still disagree, find the cause with the cheapest check that settles it before building on either -> name the disagreement, each version, and what settled it
   | two other sources disagree = follow the higher, and name the disagreement and each version
   | the publisher answers = cite it, and read artifact only to check a publisher claim a decision rests on

@@ -6,7 +6,7 @@ For every documentation page and every document a reader scans before reading, o
 
 ### Doc pages
 
-Keep lookups, files written, and internal ordering in the code.
+Keep the mechanism, such as internal ordering, in the code.
 Keep on the page lookup material the reader acts on, such as a version table.
 
 doc page

@@ -1,7 +1,7 @@
 ---
 name: delegate-prompt
 description: >-
-  This skill should be used when writing the prompt for any other agent, loaded before its first line, through any spawning tool: an Agent tool call of any agent type, a sub-agent, a worker, a fork, a background agent, a workflow stage. A prompt for a read or a search counts, as do a spawn made while running as a delegate and a prompt drafted for someone else to send. It holds the mandatory prompt template and the rules for what to settle before the spawn, which files the delegate may change, how to state done, and how much to state for each model tier.
+  This skill should be used when writing the prompt for any other agent, loaded before its first line, through any spawning tool, a fork or a workflow stage included. A prompt for a read or a search counts, as do a spawn made while running as a delegate and a prompt drafted for someone else to send. It holds the mandatory prompt template and the rules for what to settle before the spawn, which files the delegate may change, how to state done, and how much to state for each model tier.
 ---
 
 # Delegate prompt
@@ -24,6 +24,12 @@ This binds every prompt for a delegate, at any length, through any spawning tool
 
 Fill the template below: replace each bracket with what it describes, send the rest verbatim, and drop an empty part with its heading.
 State every fact the delegate would otherwise guess or rediscover.
+Write each instruction as the act to take, turning a negation into the act that replaces it.
+Write a vague qualifier, "short" for one, as a bound the delegate can test on its result.
+State a class of cases by what produces it, with one example at most.
+Give each instruction one place in the prompt.
+Keep intensifiers out of the prompt, "CRITICAL" for one.
+Keep out of it every guess at what the delegate already holds.
 Count a file named in Context by absolute path as handed over, and write only what such files leave out.
 Name the delegate's model in the `Hi` line only by its alias, such as `sonnet`, copied as written from call > agent file.
 Take an Anthropic model alias as the whole answer, and keep every look at which model it points to out of your work, through settings, the environment, or any other means.

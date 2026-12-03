@@ -28,8 +28,8 @@ file
 ### Order
 
 List first the entries that answer a reading most directly.
-In a local tree list a decision record, a spec, or a test stating an invariant before one more implementation of the same thing.
-On the web, among pages that answer a reading equally directly, list the maintainer's own docs or repository or changelog > a vendor's article > a forum answer > a mirror.
+In a local tree list a statement of what the code is meant to do, such as a test stating an invariant, before one more implementation of the same thing.
+On the web, among pages that answer a reading equally directly, list the publisher's own pages > a vendor's article > a forum answer > a mirror.
 List a page naming its version before an undated one.
 Report each entry separately.
 

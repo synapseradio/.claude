@@ -1,8 +1,3 @@
-<!-- rule: comments -->
-## comments
-
-Before writing a code comment or editing code beside one, load the mandatory `comments` skill through the Skill tool.
-
 <!-- rule: data-modeling -->
 ## data-modeling
 
@@ -22,10 +17,10 @@ Treat every runtime check for a state that should never happen as a modeling dec
 Test a state only where the type can represent it.
 
 guard
-  | a "should never happen" branch outlasts the moves = strengthen the type until the branch disappears, at the first rung the gain pays for
+  | a "should never happen" branch outlasts the moves = strengthen the type until the branch disappears, at the first type rung the gain pays for
   | a runtime check, assertion, or throw guards a state that should never happen = ask each move's test question below -> apply each move whose answer is yes -> model the state out or knowingly accept the panic
 
-The rungs: a precise type > an abstract type with a smart constructor (validated inside, exposing only invariant-preserving methods, its method set closed) > a check guarding the invariant in place of the declined type.
+The type rungs: a precise type > an abstract type with a smart constructor (validated inside, exposing only invariant-preserving methods, its method set closed) > a check guarding the invariant in place of the declined type.
 
 ### The moves
 
@@ -65,7 +60,7 @@ State the active hypothesis before changing anything -> let the cheapest test de
 
 cause
   | your measurement runs against the user's root cause = voice it once -> investigate theirs either way
-  | the user identifies a root cause = investigate it first, holding each alternative until ruled out
+  | the user identifies a root cause, word of it through your caller included = investigate it first, holding each alternative until ruled out
 
 Name the cause only once a test decided it, whoever proposed it.
 
@@ -84,7 +79,7 @@ Change by predicting what the change does, then making the smallest change that 
 Verify by holding the new text to every standard, the one that flagged its predecessor included.
 
 repair
-  | a review note names the defect and the code contradicts the note = surface that to the user and hold every change until they settle it
+  | a review note names the defect and the code contradicts the note = surface that to the user, through your caller where you run as a delegate, and hold every change until they settle it
   | the natural change would alter the unit's job = diagnose again
   | many sites appear to share one diagnosis = confirm on the first two before the rest
   | the change trades the flagged defect for a new one = return to diagnose

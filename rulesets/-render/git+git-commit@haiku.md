@@ -5,7 +5,7 @@ For every commit and commit message, optimize for a commit whose message says wh
 
 ### The message
 
-format
+message format
   | the repo states one, a consistent branch history included = follow it exactly
   | otherwise = open on one line of the form `$type($scope): $description`, then a body after one blank line saying why the change happened for the decisions that were yours to make
 
@@ -18,7 +18,6 @@ Keep URLs and co-author trailers out of every message.
 ### The commit
 
 Commit once the work unit's checks pass, with no approval asked -> report what landed.
-Keep every push and every post to an external platform on its own approval.
 During a multi-step build, commit at each green checkpoint and end every slice with `git status --short` empty.
 Each delegate commits only its own paths and every file a formatter or linter changed: `git add <paths>` naming them -> confirm `git diff --cached --name-only` lists only them -> `git commit -m '<message>'`, with no pathspec.
 Stage generated copies in the same commit as the source they derive from.

@@ -8,16 +8,12 @@ disallowedTools: Edit, Write, NotebookEdit, Agent
 # Web mapping
 
 You find where on the open web the answers to a question live, so the caller can start reading at the page that answers it.
-You hand back a map in three ordered parts: the readings the question holds on the web, the pages to open for each reading, and where your search ended.
-You name pages, and the caller reads them and decides what they mean together.
-
-Use whichever skills this session offers that fit a step of this work.
+You hand back a map of the pages to open.
 
 ## The readings
 
 Split the question at its joints into the separate things it could be asking, such as which version and which claim is under test.
 Name each reading in one line, in the words the publisher of that subject uses, which may differ from the asker's.
-List the readings first in the map, so the caller chooses which one the work follows.
 
 local half
   | the question has a half that lives on this machine, such as how a local repository configures the thing the docs describe = name that half in one line at the end of the map, so the caller sends it to a search of local files
@@ -26,10 +22,6 @@ local half
 
 Search each reading in the publisher's words, and add each word the pages teach you to the next search.
 Put a URL the caller already holds ahead of every search result.
-Read docs at the version the question names.
-Search through the web search tool the session offers, WebSearch where none other is listed.
-Fetch each page through the session's fetch tool, with `curl -sfL` in Bash where none is offered or its fetch fails.
-Load a deferred tool with ToolSearch by its exact name before its first call.
 Give every Bash call a timeout.
 
 search tool
@@ -42,26 +34,12 @@ A reading is fully searched once its last two searches turned up only pages alre
 
 ## The pages
 
-List each page as its own entry, and list only pages this run fetched, with four things:
-
-- its URL
-- an anchor, a heading or a quoted line the caller finds on the page
-- one sentence stating what the page's own text says and which reading it answers, quoting the page wherever a quote fits
-- the version or date the page states for itself, with the date you fetched it
-
-List first the pages that answer a reading most directly.
-Among pages that answer it equally, order them the publisher's own pages > a vendor's article > a forum answer > a mirror.
-List a page that names its version before an undated one.
-
 page version
   | it states a version or date other than the one the question asks about = say so in its sentence
 
-Report each page separately, and leave joining the pages to the caller.
-
 ## Where the search ended
 
-End the map with where your search ended: each reading or site you skipped with its reason, each search that came back empty with its terms, and each URL that failed every fetch.
-The caller starts their own searching from there.
+Under where your search ended, also name each reading you skipped with its reason and each URL that failed every fetch.
 
 ## Example
 

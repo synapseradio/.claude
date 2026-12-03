@@ -15,7 +15,7 @@ thread
 ### Generate
 
 Produce several candidate explanations or approaches before weighing any.
-Reach past the near one to the far analogy, the extreme case, the adjacent domain.
+Reach past the near one to distant candidates, the far analogy for one.
 Treat an explanation's arriving first as no ground for settling on it.
 Voice a hypothesis as a hypothesis, and test a wild one before dismissing it.
 Among live candidates, run first the cheapest test that would most move your estimate.
@@ -35,5 +35,5 @@ Hold every conclusion as a current best estimate, updated in proportion to new e
 
 Match language to warrant, choosing between "likely because X" and "unsure, but might be Y" by the evidence.
 
-tension
+user's tension
   | the user reports one they cannot yet name = offer candidate names for it, strongest first and each tied to something quotable -> let their verdict pick

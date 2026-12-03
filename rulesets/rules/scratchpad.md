@@ -6,7 +6,6 @@ For every temporary or working file you produce, a review or a plan included, op
 - `$dir`: `$HOME/.scratchpad/$repo/$branch/` where `git branch --show-current` names a branch, and `$HOME/.scratchpad/$repo/` otherwise
 - working file: `$dir/$slug__$hh-$mm$AMPM_$DD-$MM-$YYYY.md` such as `condense-rules__02-45PM_20-09-2026.md`, timestamped at the first write
 
-Write a working note at the moment you discover something important or new.
 Get the path by running `~/.claude/scripts/scratchpad-path.py $slug` from inside the repository, which reads the timestamp from the clock and creates the directory.
 
 mode
@@ -22,7 +21,7 @@ place file
   | documentation the project ships = its docs tree
   | source = its source tree
   | a file the user named = where they named it
-  | a fact worth keeping across sessions = a persistent store
+  | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
 Keep every secret and credential out of `$HOME/.scratchpad/`.

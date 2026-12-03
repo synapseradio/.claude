@@ -3,7 +3,7 @@
 For every claim a reader may act on or check, optimize for a claim an external auditor can and will critique and trace and verify.
 
 - load: the conditions created by the dependent layer, whatever gets built on the thing called ready
-- rungs, highest first:
+- evidence rungs, highest first:
   - proven under load: the defining property measured under load
   - realized but untested: exists, holds in conditions met so far, untried under load
   - specified: mechanism, design, or argument laid out

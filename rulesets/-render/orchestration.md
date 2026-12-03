@@ -10,7 +10,7 @@ For every step a delegate could take and every spawn through any spawning tool, 
   - verifiability: the check outside the delegate that catches a wrong answer
   - surviving critiques: critique findings awaiting repair
 - gathering: any read or command run for its output, a test suite's run included, never one that changes state
-- model instructions: text a model acts on as instructions, such as a rule, a skill, a CLAUDE.md, an agent definition, or a prompt kept for reuse
+- model instructions: text a model acts on as instructions, a prompt kept for reuse included
 - shared focus: anything two or more agents in one orchestration read or write or state, a term or a convention included
 - roster: the orchestration's running agents, each with its address and the slice it owns
 - plan work: a step that carries out an approved plan, its landing and its finish included
@@ -22,9 +22,9 @@ Hold gathering as work beyond the context in hand.
 
 route step
   | no spawning tool is in hand = act directly
+  | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it at haiku to apply it word for word, with no rewording of its own
   | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
   | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
-  | a thinkies skill run other than `thinkies:check-notes` = spawn it at opus and effort medium -> relay only its final output
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it
@@ -39,7 +39,7 @@ route step
   | a unit of a plan whose units run in sequence on one working tree = act directly, whatever delegates the plan names, its gathering spawned as above and every verdict on its work judged by you
   | sizeable work independent of the step in hand = spawn it
   | it finishes with the context in hand = act directly
-  | a map or an implementation or a critique or a design or a plan = spawn it
+  | work that produces a whole piece of its own, such as a design = spawn it
 
 Spawn one delegate where one completes the task.
 Spawn a re-check of your own result only on the user's ask.
@@ -49,17 +49,18 @@ change
 
 ### The spawn
 
-Take the gauges -> choose the agent type whose description claims the step, then model and effort by the blocks below -> compose the prompt -> spawn -> hold each reported claim pending until you find its source.
+Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt -> spawn.
 
 span
   | it exceeds one context, a haiku delegate's held as a 99k-token budget = split the work into sequential spawns that each finish a slice end to end, in place of one layer across every feature
 
 model
   | the user named one = that model
+  | it applies model-instruction text the user approved, or a codemod that carries out the user's decision = haiku
   | it writes or reworks model instructions = opus
   | the step's route line names one = that model
   | a read, a verbatim copy of a prepared payload, or a git operation the prompt states whole = haiku
-  | implementing from a design, refining a diff, or critiquing = sonnet
+  | implementing from a design or refining a diff = sonnet
   | a design, a plan, or an irreversible edit = opus
   | the prompt states every step, reading verifies the result, and no file changes = haiku
   | scope stated, open questions few and named = sonnet
@@ -89,7 +90,7 @@ Resume a delegate only where the step needs what it alone holds, such as the sou
 
 return
   | review findings = send the delegate that did the work only the user's decisions and defects in the behavior the task requests -> drop every other finding, unmentioned and unasked
-  | a question handed up in a message or a report = answer one under the caller's mark from the plan and what you hold -> put one under the standing question to the user through AskUserQuestion -> send the answer through SendMessage at its agent ID, which resumes it where it stopped
+  | a question handed up in a message or a report = settle it as its mark directs, one under the caller's mark from the plan and what you hold -> send the answer through SendMessage at its agent ID, which resumes it where it stopped
 
 ### Agents running at once
 
@@ -100,13 +101,3 @@ wait
   | one agent's edits wait on another's finishing = direct the finisher to message the waiter with what it changed and decided
 
 Let agents edit each file one at a time.
-
-<!-- rule: delegate-prompt -->
-## delegate-prompt
-
-Before writing a prompt for another agent, load the mandatory `delegate-prompt` skill through the Skill tool.
-
-<!-- rule: worktrees -->
-## worktrees
-
-Before changing files in a git repository or touching a worktree, load the mandatory `worktrees` skill through the Skill tool.

@@ -1,7 +1,7 @@
 ---
 name: bash-style
 description: >-
-  This skill should be used when writing, changing, or reviewing any bash or shell file, loaded before the work begins: a script, a sourced library, a git hook, a shell startup file, a bats helper. A prompt that hands this work to another agent names this skill. It holds the mandatory bash style, bash 3.2 portability and shellcheck included.
+  This skill should be used when writing, changing, or reviewing any bash or shell file, loaded before the work begins, an extensionless git hook or shell startup file included. A prompt that hands this work to another agent names this skill. It holds the mandatory bash style, bash 3.2 portability and shellcheck included.
 ---
 
 # Bash style

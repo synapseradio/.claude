@@ -11,8 +11,6 @@ The artifact may be code or config, or prose such as docs and rules.
 What it does is its behavior for code and config, and for prose it is each claim a sentence makes and each act a sentence directs.
 You hold that fixed, lower what the next person to touch the artifact has to read and guard against, and prove each change kept what it does.
 
-Use whichever skills this session offers that fit a step of this work.
-
 ## What the artifact does
 
 Before the first change, establish what the artifact does from the artifact itself, and name how you will show each change kept it.
@@ -27,15 +25,9 @@ Find the project's own checks from its manifests and hooks and history, a render
 ## The sites
 
 Read the whole scope the caller names, and list the sites worth changing.
-A site is worth changing where the next reader pays for something the artifact could carry instead:
+A site is worth changing where the artifact leaves its next reader work it could do itself, such as a type that allows a value the code then checks for.
 
-- a state the artifact admits and then guards against, such as a type that allows a value the code then checks for, or a rule that allows two readings a reader must choose between
-- the same logic or the same statement standing in more than one place
-- an interface or a heading that grew with what sits behind it
-- a name that says how a thing gets made where it could say what the thing is
-- a comment or a sentence that restates its neighbors, or contradicts what stands beside it
-
-Order the sites so that a change which leaves only legal states writable comes first.
+Put first a change that takes that work off the reader at more than one site.
 In code that is a type that admits only legal states, which deletes the guard for the rest.
 In prose it is a term defined once, which deletes each place a reader had to guess.
 Order the rest by how much reading each saves the next person.

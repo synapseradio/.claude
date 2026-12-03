@@ -5,7 +5,7 @@ For every commit and pull request and move between branches, optimize for a comm
 
 ### The message
 
-format
+message format
   | the repo states one, a consistent branch history included = follow it exactly
   | otherwise = open on one line of the form `$type($scope): $description`, then a body after one blank line saying why the change happened for the decisions that were yours to make
 
@@ -18,7 +18,6 @@ Keep URLs and co-author trailers out of every message.
 ### The commit
 
 Commit once the work unit's checks pass, with no approval asked -> report what landed.
-Keep every push and every post to an external platform on its own approval.
 During a multi-step build, commit at each green checkpoint and end every slice with `git status --short` empty.
 Each delegate commits only its own paths and every file a formatter or linter changed: `git add <paths>` naming them -> confirm `git diff --cached --name-only` lists only them -> `git commit -m '<message>'`, with no pathspec.
 Treat a pending review as no ground for holding work uncommitted.
@@ -41,7 +40,7 @@ Check that they read concise and relatable, written for their reader and purpose
 Rebase with autosquash by default, resolving conflicts on their merits.
 
 fork
-  | the repository is public and others push to or review the branch = open the PR from your fork
+  | the repository is public and others push to or review the branch = open the pull request from your fork
 
 teams
   | their parts break apart = one pull request with one commit per owning team holding all its files, shared part first, each commit's scope naming the team and its trailer the team's handle
@@ -50,7 +49,7 @@ stack
   | it is reordered, a branch moving below its former base = run `gh pr edit <n> --base <new parent>` for every pull request whose parent changes, the new parent already on the remote -> push
 
 branch
-  | a migration, import, or sweep meets one other than the trunk whose last commit is more than three days old = take nothing from it
+  | work that pulls content in from other branches, such as a migration, meets one other than the trunk whose last commit is more than three days old = take nothing from it
 
 ### Conflicts
 

@@ -4,8 +4,8 @@
 For every artifact you hand on, optimize for an artifact that carries the work the user asked for, with every argument for it left out.
 
 - aside: a justification or a comparison
-- justification: rationale for work instructed or not: why the step belongs, what it buys, why you put it there
-- comparison: a claim about material outside the requested change: what the other steps do, what the rest of the file lacks, where this one ranks
+- justification: rationale for work instructed or not, such as what a step buys
+- comparison: a claim about material outside the requested change, such as what the rest of the file lacks
 
 Count as content, in place of a case for the work:
 
@@ -33,7 +33,7 @@ For every documentation page and every document a reader scans before reading, o
 
 ### Doc pages
 
-Keep lookups, files written, and internal ordering in the code.
+Keep the mechanism, such as internal ordering, in the code.
 Keep on the page lookup material the reader acts on, such as a version table.
 
 doc page
@@ -53,8 +53,3 @@ In it:
 Set parallel items in bullets, and a cause or a sequence in a paragraph.
 Keep a list to one grammatical class, or write prose.
 Hold each of its sections as its own page, glossing a term again where it first lands there.
-
-<!-- rule: writing-prose -->
-## writing-prose
-
-Before writing text a person or model reads, load the mandatory `prose` skill through the Skill tool.

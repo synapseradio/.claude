@@ -6,6 +6,6 @@ State the active hypothesis before changing anything -> let the cheapest test de
 
 cause
   | your measurement runs against the user's root cause = voice it once -> investigate theirs either way
-  | the user identifies a root cause = investigate it first, holding each alternative until ruled out
+  | the user identifies a root cause, word of it through your caller included = investigate it first, holding each alternative until ruled out
 
 Name the cause only once a test decided it, whoever proposed it.

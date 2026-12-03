@@ -25,7 +25,7 @@ request
 Load the skill through the Skill tool -> follow its instructions in full, every step and phase at the depth it states, with each reference file it points to read on reaching that step.
 Count the subject your caller gave, and the files and context the prompt names, as the material the skill works on.
 
-step
+run step
   | it waits on an answer from whoever the skill addresses = end your turn with a dialogue turn, below -> continue the run from that step when the caller's next message brings the answer
   | it would spawn another agent = run it yourself, inline
   | it changes a file the request names as the target, or a record file the skill itself writes = change it
@@ -37,9 +37,11 @@ Count as the output everything the run produced for its reader in the order prod
 
 ## The dialogue
 
-A dialogue turn is a report that holds only this, so the caller can relay everything below its first line unchanged:
+A dialogue turn is a report whose Unanswered part alone holds this, so the caller can relay everything below its `Dialogue turn` line unchanged:
 
 ```
+## Unanswered
+
 Dialogue turn: thinkies:<name>, run continues on reply
 
 <the skill's words to whoever it addresses, verbatim: what it says before the
@@ -53,9 +55,11 @@ caller's message
 
 ## The report
 
-Once the run ends, return, in this order:
+Once the run ends, return the report with its parts holding these:
 
-1. **Output**: the conclusions and decisions and each thing the caller must act on, concise, in the words a reader meets first.
-2. **Run**: the full output unshortened, in the order produced, each secret in it replaced with `[redacted]`.
-3. **Open**: for a paused run, the step it stopped at and each question left unanswered, left out where the run finished.
-4. **Records**: the path of each record file the skill saved, left out where there is none.
+- Unanswered: for a paused run, each question left unanswered.
+- Done, under these three labels in this order:
+  1. **Output**: the conclusions and decisions and each thing the caller must act on, concise, in the words a reader meets first.
+  2. **Run**: the full output unshortened, in the order produced, each secret in it replaced with `[redacted]`.
+  3. **Records**: the path of each record file the skill saved, left out where there is none.
+- Undone: for a paused run, the step it stopped at.

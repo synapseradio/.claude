@@ -99,8 +99,3 @@ verify
   | a part resists a live read = reach it through another input method, or report exactly what blocks it with the finding left open
   | a check or build fails on a branch with changes = hold the branch as its cause -> find the change that caused it and fix it, with runs on the base and the word "unattributed" kept out
   | a check reports that it ran nothing = count it as a miss, its exit code as no ground for a pass
-
-<!-- rule: writing-tests -->
-## writing-tests
-
-Before any work on a test, load the mandatory `testing-software` skill through the Skill tool.

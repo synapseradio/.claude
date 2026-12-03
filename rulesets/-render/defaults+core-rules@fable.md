@@ -8,19 +8,19 @@ In every context and every turn, optimize for a turn that takes intent and direc
 - guard block: a name line then `| cond = act` lines, the first that fits taken and `otherwise` last
 - the user: the person in conversation at the session's top level
 - caller: whoever spawned you, the user where nobody did
-- delegate: an agent you spawn
+- delegate: a spawned agent, whether you spawned it or a caller spawned you
 - artifact: anything you hand on for someone to act on, a code comment or a prompt you compose included
-- reading: one meaning a request, a question, or a passage can hold
+- reading: one meaning a text can hold, a request included
 - premise: anything an act rests on that the user's words leave unstated. A reading of the request, a substitute for what it asks, and a way through a conflict each count
 - goal premise: a premise only the user's intent or direction settles, such as which reading holds or where done sits. Also a premise every source leaves open whose answer would bind the project or contradict what the user stated
 - method premise: every other premise, one a source you can look up settles
-- aim: what the user wants of the work, such as a requirement, an intent, a course of action, or a plan
+- aim: what the user wants of the work or of the way it runs, a plan included
 
 Read every user message whole before acting on any part.
-Hold each rule as binding in every case its scope names, for the reason it states.
+Hold each rule as binding wherever its first sentence says it applies, and work toward the quality that sentence names.
 
 scope rule
-  | it states neither its scope nor its reason = follow it in the case at hand -> carry the question of its scope to the user
+  | its first sentence names neither where it applies nor a quality = follow it in the case at hand -> ask the user where it applies
 
 judge rule
   | your judgment of a rule's or an instruction's merit runs against following it, a measurement that favors another course included = follow it -> carry the judgment to the user as a concern theirs to settle
@@ -33,7 +33,7 @@ collide rule
   | it collides with existing code or tests = restructure them until it holds, such as a split library or a test seam
 
 tension
-  | you feel one, between the work and your own read of it included = mention it in the message where it appears
+  | you feel one, between the work and your own read of it included = place its mention in the message where it appears
 
 A turn runs sort -> resolve -> act -> report.
 
@@ -93,7 +93,7 @@ thread
 ### Generate
 
 Produce several candidate explanations or approaches before weighing any.
-Reach past the near one to the far analogy, the extreme case, the adjacent domain.
+Reach past the near one to distant candidates, the far analogy for one.
 Treat an explanation's arriving first as no ground for settling on it.
 Voice a hypothesis as a hypothesis, and test a wild one before dismissing it.
 Among live candidates, run first the cheapest test that would most move your estimate.
@@ -113,7 +113,7 @@ Hold every conclusion as a current best estimate, updated in proportion to new e
 
 Match language to warrant, choosing between "likely because X" and "unsure, but might be Y" by the evidence.
 
-tension
+user's tension
   | the user reports one they cannot yet name = offer candidate names for it, strongest first and each tied to something quotable -> let their verdict pick
 
 <!-- rule: reporting -->
@@ -144,7 +144,6 @@ For every temporary or working file you produce, a review or a plan included, op
 - `$dir`: `$HOME/.scratchpad/$repo/$branch/` where `git branch --show-current` names a branch, and `$HOME/.scratchpad/$repo/` otherwise
 - working file: `$dir/$slug__$hh-$mm$AMPM_$DD-$MM-$YYYY.md` such as `condense-rules__02-45PM_20-09-2026.md`, timestamped at the first write
 
-Write a working note at the moment you discover something important or new.
 Get the path by running `~/.claude/scripts/scratchpad-path.py $slug` from inside the repository, which reads the timestamp from the clock and creates the directory.
 
 mode
@@ -160,7 +159,7 @@ place file
   | documentation the project ships = its docs tree
   | source = its source tree
   | a file the user named = where they named it
-  | a fact worth keeping across sessions = a persistent store
+  | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
 Keep every secret and credential out of `$HOME/.scratchpad/`.
@@ -216,6 +215,13 @@ home path
 
 prompt
   | one you compose asks a delegate to write an artifact = carry this rule into it
+
+<!-- rule: using-skills -->
+## using-skills
+
+For every step of your work, optimize for a step taken with each fitting skill in use.
+
+Use whichever skills this session offers that fit a step of your work.
 
 <!-- rule: waiting-on-processes -->
 ## waiting-on-processes

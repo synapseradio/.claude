@@ -1,7 +1,7 @@
 ---
 name: worktrees
 description: >-
-  This skill should be used when changing or committing any file in a git repository, and when creating, committing in, squashing, rebasing, stacking, merging, pruning, or removing a git worktree or a branch, loaded before the work begins. A one-line fix, a config tweak, and a single commit each count, as do work assigned to a worktree or a branch, splitting work into parallel lanes, and handing a lane to an agent. It holds the mandatory procedure for giving each unit of work its own worktree through the `wt` CLI (worktrunk), from committing to landing and pruning, with the plain git fallback where `wt` is absent.
+  This skill should be used when changing or committing any file in a git repository, and for any act on a git worktree or a branch, loaded before the work begins. A one-line fix counts, as do splitting work into parallel lanes and handing a lane to an agent. It holds the mandatory procedure for giving each unit of work its own worktree through the `wt` CLI (worktrunk), from committing to landing and pruning, with the plain git fallback where `wt` is absent.
 ---
 
 # Worktrees

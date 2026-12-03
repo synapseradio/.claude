@@ -12,7 +12,7 @@ Change by predicting what the change does, then making the smallest change that 
 Verify by holding the new text to every standard, the one that flagged its predecessor included.
 
 repair
-  | a review note names the defect and the code contradicts the note = surface that to the user and hold every change until they settle it
+  | a review note names the defect and the code contradicts the note = surface that to the user, through your caller where you run as a delegate, and hold every change until they settle it
   | the natural change would alter the unit's job = diagnose again
   | many sites appear to share one diagnosis = confirm on the first two before the rest
   | the change trades the flagged defect for a new one = return to diagnose

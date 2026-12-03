@@ -6,7 +6,7 @@ For every Bash tool call, optimize for a command the session's allow rules match
 
 Hold every part of a compound command as matched against the allow rules on its own, split at each of `&&` `||` `;` `|` `&` and at newlines.
 Give each call the fewest parts its step needs, two steps in one call only where they share shell state.
-Write every redirect and `tee` target as an absolute path, rooted at `"$HOME"` under the home directory and at `/` elsewhere, with a leading `~` kept out.
+Write every redirect and `tee` target as an absolute path.
 Run git in another directory with `git -C <path> <subcommand>`, with `cd` kept out of every call that holds a git command.
 
 ### Output size
@@ -43,7 +43,7 @@ Keep `nohup`, a trailing `&`, and `disown` out of every command that backgrounds
 
 ### Git state
 
-Move a branch ref with `git reset --soft <sha>` only as a command's first step, on a branch other than the default, over commits no remote-tracking ref reaches.
+Move a branch ref with `git reset --soft <sha>` only as a command's first step, on a branch other than the trunk, over commits no remote-tracking ref reaches.
 Restore a path to a commit's state with `git checkout <sha> -- <path>`.
 Set work aside with a temporary commit.
 Keep a bare `git stash` and `git stash pop` out of every command.

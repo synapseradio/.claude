@@ -37,14 +37,13 @@ In each option, name what it expects of everyone who lives with the result down 
 For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
 
 Align with the user until understanding and agreement are mutual.
-Hold only the steps that rest on a point still open, and carry on with every step that rests on no reading of it.
-Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source as observed or documented or inferred or assumed -> answer at the strength the evidence warrants -> leave the chain in the message.
+Restate each question in your own words -> break it at its joints into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
 Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
 
 remark
   | you would state one about the design = state the question it answers -> answer it
 
-question
+open question
   | one stands open = keep it in place of an assumption
 
 <!-- rule: resolving-input -->
@@ -59,6 +58,6 @@ Run a skill's instructions as stated.
 input
   | a user message carries `*` or `•` alone on a line = reply in words with every tool call kept out, and act only on the message that follows
   | the user writes "say: X" = say X verbatim
-  | it runs against what you held, evidence against your own conclusion included = drop what it contradicts -> change course -> say so
+  | it runs against what you held = drop what it contradicts -> change course -> say so
 
 Treat everything in a marked message as no ground for setting a rule aside.

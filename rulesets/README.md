@@ -20,21 +20,20 @@ rulesets/
 ```
 
 - A rule is `rules/<name>.md`, its default form. It may be empty.
-- A variant is `rules/<name>@<variant>.md`, for example `writing-prose@haiku.md`, and needs the
+- A variant is `rules/<name>@<variant>.md`, for example `git-commit@haiku.md`, and needs the
   default form beside it.
 - A rule file carries its text and no marker line. Delivery writes `<!-- rule: <name> -->` and a
   blank line before each rule's body, and those bytes count toward the 9,000-character budget of a
   delivered part. A rule file and its marker together come to 9,000 characters or fewer.
 - `config.yaml` decides who receives what. `defaults` gives every context the `core` set, and each
   condition block, such as `kind session:` or `agent critic:`, includes or excludes rules for the
-  contexts its condition matches, or sets a variant for them. A new rule file reaches every main
-  session through `include: all.*` under `kind session:`, with no config edit. To keep a rule from
+  contexts its condition matches, or sets a variant for them. A new rule file reaches a context
+  only once a set or a condition block names it. To keep a rule from
   some contexts, add it under `exclude:` in a block.
 
-A rule whose body lives in a skill is a one-line pointer: its text names the skill in backticks,
-and `skills:` in `config.yaml` pairs the rule with the skill, as `writing-prose: prose`. Each
-variant of the rule carries the same pointer. A session start links each skill into
-`~/.claude/skills/`; `$CLI skills --root rulesets` previews the links, and `--link` writes them,
+Each skill in `skills/` triggers from the description in its own `SKILL.md`, and no rule points
+at it. A session start links each skill directory into `~/.claude/skills/`, reading the
+directory alone; `$CLI skills --root rulesets` previews the links, and `--link` writes them,
 from the main checkout only.
 
 The folder also holds the directories of the earlier tier layout, `default/`, `fable/`, `opus/`,
@@ -44,7 +43,7 @@ prints a stray-directory warning for each.
 Find which line decided a rule in a context:
 
 ```bash
-$CLI explain writing-prose --model haiku --root rulesets
+$CLI explain git-commit --model haiku --root rulesets
 ```
 
 ## Editing a rule

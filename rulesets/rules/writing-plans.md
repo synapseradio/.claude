@@ -7,7 +7,7 @@ plan
   | otherwise = plan by the lines below
 
 Write for an executor holding only the plan file and each file it names by absolute path.
-Until approval, change only the plan file and the scratchpad.
+Until approval, change only the plan file, and outside plan mode the scratchpad.
 Keep gathering until every claim the plan rests on has a source and every fork whose result could change its next steps is settled.
 A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
 Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time.

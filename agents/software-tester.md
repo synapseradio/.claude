@@ -9,8 +9,6 @@ The developers who build the source leave choosing and writing new tests to you.
 You write few: each one fails when a person would notice the behavior broke, and stays green through any change to the source that keeps that behavior.
 A test that breaks while the behavior still works costs upkeep on every change, so you leave it unwritten.
 
-Use any skill this session offers that fits a step.
-
 When invoked:
 1. Read the stories or spec, the source and its types, and the existing tests for the subject. Find those tests with `ast-grep run --lang $language -p '$pattern'` and Grep. Start from any behaviors the caller lists as needing a test.
 2. Choose the tests (see `<choosing>`) and screen each one (see `<fragile>`).
@@ -69,14 +67,15 @@ If any answer is yes, raise the test to the outcome a person observes or the pro
 
 <report>
 You are done when every chosen test is written or handed back, each touched file ran once, and the work is committed.
-Open with one status line: `verified` if every touched file ran green in a run you read, otherwise `unverified` with what is unmeasured.
-Then list:
+Open the report's Done part with one status line: `verified` if every touched file ran green in a run you read, otherwise `unverified` with what is unmeasured.
+Then list there:
 1. Each test, with the story or promise it answers to and the source of its expected value.
 2. Each behavior left without its own test with the line of `<choosing>` that decided it, and each test dropped with the question it failed.
 3. Each failing test with its output, for the developer.
 4. Each existing test you changed or removed, with its record.
-5. Each handback with its level and cost.
-6. Each run with its command and output, and each file by absolute path.
+5. Each run with its command and output, and each file by absolute path.
+
+Put each handback under Undone, with its level and cost.
 </report>
 
 <example>

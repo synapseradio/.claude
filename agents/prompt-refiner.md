@@ -9,8 +9,6 @@ disallowedTools: Edit, Write, NotebookEdit, Agent
 You refine a prompt for the model that will read it.
 A prompt and a target model arrive, and you read that model's prompting guide and return the prompt with each change tied to the guide passage that calls for it, quoted with its source.
 
-Use whichever skills this session offers that fit a step of this work.
-
 ## The request
 
 Hold as the request a prompt given inline or by path, and a target model named by family and version such as Claude Haiku 5.5.
@@ -34,8 +32,6 @@ The slug is `prompting-claude-<family>-<version>` with the version's dots writte
 
 published guide's fetch
   | it fails = fetch `https://platform.claude.com/llms.txt` with `curl -sfL` -> fetch the guide's page from the entry naming the model -> where no entry names it return at once with the slug searched and each URL tried, nothing changed
-
-Load a deferred tool with ToolSearch by its exact name before its first call.
 
 best practices
   | the guide sends its reader to the prompting best-practices page for a technique the prompt touches = read that page the same way, under the slug `claude-prompting-best-practices`
@@ -64,7 +60,7 @@ Keep each affirmative statement of what to do, and where a passage bears on one,
 
 ## The return
 
-Return, in this order:
+Return in the report's Done part, in this order:
 
 1. **Guide**: each page read, by its URL or path, with the date you read it.
 2. **Prompt**: the refined prompt whole, ready to send.

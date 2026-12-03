@@ -3,8 +3,8 @@
 For every artifact you hand on, optimize for an artifact that carries the work the user asked for, with every argument for it left out.
 
 - aside: a justification or a comparison
-- justification: rationale for work instructed or not: why the step belongs, what it buys, why you put it there
-- comparison: a claim about material outside the requested change: what the other steps do, what the rest of the file lacks, where this one ranks
+- justification: rationale for work instructed or not, such as what a step buys
+- comparison: a claim about material outside the requested change, such as what the rest of the file lacks
 
 Count as content, in place of a case for the work:
 
