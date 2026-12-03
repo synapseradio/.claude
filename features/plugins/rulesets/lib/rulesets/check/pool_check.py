@@ -59,8 +59,8 @@ def pool_errors(pool: Pool) -> tuple[CheckError, ...]:
                         "so whether it holds a condition is unknown",
                     )
                 )
-            with_marker = len(delivered(rule.name, file.text))
-            if with_marker > PART_BUDGET:
+            as_delivered = len(delivered(rule.name, file.text))
+            if as_delivered > PART_BUDGET:
                 errors.append(
                     CheckError(
                         "oversize-body",
@@ -68,7 +68,7 @@ def pool_errors(pool: Pool) -> tuple[CheckError, ...]:
                         file.path,
                         None,
                         f"`{file.path.name}` is {len(file.text)} characters, "
-                        f"{with_marker} with its marker, past the "
+                        f"{as_delivered} as delivered, past the "
                         f"{PART_BUDGET}-character part budget",
                     )
                 )

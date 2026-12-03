@@ -12,9 +12,9 @@ reference in the config.
 `check` reports each of these, as an error (e) or a warning (w):
 
 - One rule per file, holding the rule's text alone. Delivery writes the marker line
-  `<!-- rule: NAME -->` and a blank line before each body, so a file that opens on a marker draws
+  `<!-- rule: NAME -->` and a blank line before each body that does not open with its own heading, so a file that opens on a marker draws
   `marker-for-another-rule` (w) where the marker names another rule or form.
-- A body of at most 9,000 characters, counting the marker line and the blank line after it;
+- A body of at most 9,000 characters, counting the marker line and the blank line after it where delivery writes them;
   beyond that, `oversize-body` (e), and delivery withholds the rule.
 - No naming another rule: its name in backticks, its file name, a link to its file, or the
   phrases "rule name" and "the name rule" draw `cross-reference` (w). A bare word is no mention.
@@ -79,7 +79,7 @@ text with `CLI render --out` (inspecting reference, case 15).
 ## 6. Split a rule over 9,000 characters
 
 1. Find the seam where the text divides into two instructions, each standing on its own text.
-2. Write two new rules, each under 9,000 characters with its marker. Neither names the other.
+2. Write two new rules, each under 9,000 characters as delivered. Neither names the other.
 3. Split each variant at the same seam, since a variant replaces the whole body.
 4. Replace every reference to the old rule with references to both, then remove the old rule
    (case 4).

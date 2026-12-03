@@ -980,8 +980,55 @@ class TestTermsOfDelivery:
         body = (world.rulesets / "rules" / "voice@terse.md").read_bytes()
         assert body == b"terse voice", "the variant file ends without a newline"
         assert (line["rule"], line["variant"]) == ("voice", "terse")
-        assert delivery.received.encode() == b"<!-- rule: voice -->\n\n" + body
+        assert delivery.received.encode() == b"<!-- rule: voice -->\n\n" + body + b"\n"
         assert line["digest"] == hashlib.sha256(body).hexdigest()
+
+
+class TestARuleOpeningWithItsOwnHeadingArrivesWithoutAMarker:
+    def received(self, world, rules: dict[str, str]) -> str:
+        for name, text in rules.items():
+            world.rule(name, text)
+        world.write_config(DECLARED + "defaults: " + " ".join(rules) + "\n")
+        return world.start_session().received
+
+    def test_the_heading_stands_for_the_marker(self, world) -> None:
+        received = self.received(world, {"voice": "## voice\n\nSpeak plainly.\n"})
+
+        assert received == "## voice\n\nSpeak plainly.\n"
+
+    def test_a_rule_with_no_heading_keeps_its_marker(self, world) -> None:
+        received = self.received(world, {"voice": "Speak plainly.\n"})
+
+        assert received == "<!-- rule: voice -->\n\nSpeak plainly.\n"
+
+    def test_a_heading_for_another_name_keeps_the_marker(self, world) -> None:
+        received = self.received(world, {"voice": "# tone\n\nSpeak plainly.\n"})
+
+        assert received == "<!-- rule: voice -->\n\n# tone\n\nSpeak plainly.\n"
+
+    def test_a_heading_that_only_starts_with_the_name_keeps_the_marker(self, world) -> None:
+        received = self.received(world, {"voice": "# voices\n"})
+
+        assert received == "<!-- rule: voice -->\n\n# voices\n"
+
+    def test_a_variant_is_judged_by_the_rules_name(self, world) -> None:
+        world.rule("voice", "# voice\n\ndefault\n")
+        world.rule("voice@terse", "# voice\n\nterse\n")
+        world.write_config(DECLARED + "defaults: voice\nagent critic:\n  include: voice@terse\n")
+
+        assert world.start_delegate("critic").received == "# voice\n\nterse\n"
+
+    def test_a_heading_line_ending_in_a_carriage_return_counts(self, world) -> None:
+        received = self.received(world, {"voice": "# voice\r\nSpeak plainly.\r\n"})
+
+        assert received == "# voice\r\nSpeak plainly.\r\n"
+
+    def test_a_text_without_a_final_line_break_gets_one_so_the_next_rule_starts_a_line(
+        self, world
+    ) -> None:
+        received = self.received(world, {"aa-voice": "# aa-voice", "bb-tone": "# bb-tone\n"})
+
+        assert received == "# aa-voice\n# bb-tone\n"
 
 
 SONNET = "claude-sonnet-5-5"
@@ -1141,9 +1188,9 @@ class TestASessionReceivesAllItsRulesAtEveryStart:
     @pytest.mark.parametrize(
         ("sizes", "parts"),
         [
-            ({"a-rule": 4477, "b-rule": 4478, "c-rule": 4476}, [["a-rule"], ["b-rule", "c-rule"]]),
-            ({"a-rule": 4477, "b-rule": 4477, "c-rule": 10}, [["a-rule", "b-rule"], ["c-rule"]]),
-            ({"a-rule": 4477, "b-rule": 4478, "c-rule": 10}, [["a-rule"], ["b-rule", "c-rule"]]),
+            ({"a-rule": 4476, "b-rule": 4477, "c-rule": 4475}, [["a-rule"], ["b-rule", "c-rule"]]),
+            ({"a-rule": 4476, "b-rule": 4476, "c-rule": 10}, [["a-rule", "b-rule"], ["c-rule"]]),
+            ({"a-rule": 4476, "b-rule": 4477, "c-rule": 10}, [["a-rule"], ["b-rule", "c-rule"]]),
             ({"a-rule": 4489, "b-rule": 4489}, [["a-rule"], ["b-rule"]]),
         ],
         ids=[
@@ -1156,7 +1203,7 @@ class TestASessionReceivesAllItsRulesAtEveryStart:
     def test_a_ruleset_over_9000_characters_divides_into_whole_sorted_parts(
         self, world, sizes, parts
     ) -> None:
-        # Each marker and its blank line add 23 characters to a delivered body.
+        # Each marker and its blank line, and the line break these bodies lack, add 24 characters to a delivered body.
         bodies = {name: name[0] * size for name, size in sizes.items()}
         for name, text in bodies.items():
             world.rule(name, text)

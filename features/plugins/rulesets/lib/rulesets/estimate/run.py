@@ -7,11 +7,12 @@ import pathlib
 
 from rulesets.compose.composition import Composition, DeliveredRule, compose
 from rulesets.context_matrix import NONE, Context, contexts
+from rulesets.delivery.rule_bodies import bodies_of
 from rulesets.estimate.figures import estimated_tokens, figure_for
 from rulesets.facts.named_context import named_context
-from rulesets.render.context_render import render_context
 from rulesets.session.state import SessionState
 from rulesets.source.directory import Present, RulesetsDirectory, read_directory
+from rulesets.source.pool import Pool
 
 _SOURCE = "source"
 _COMPOSITIONS = "compositions.txt"
@@ -37,7 +38,7 @@ class Row:
 
 
 def composed_text(directory: RulesetsDirectory, context: Context) -> str:
-    """The text `render --out` writes for the context."""
+    """The text delivery sends for the context."""
     config = directory.config.config if isinstance(directory.config, Present) else None
     facts = named_context(
         context.model,
@@ -47,11 +48,11 @@ def composed_text(directory: RulesetsDirectory, context: Context) -> str:
         [context.flag] if context.flag else [],
         config,
     )
-    return render_context(compose(directory, facts, SessionState()), directory.pool)
+    return _sent(compose(directory, facts, SessionState()), directory.pool)
 
 
 def read_baseline(snapshot: pathlib.Path) -> Baseline | None:
-    """The characters of each context's composed text a snapshot recorded, by context name.
+    """The characters of each context's delivered text a snapshot recorded, by context name.
 
     None where `snapshot` is no snapshot. The text is each recorded rule read from the
     snapshot's own copy of the pool.
@@ -64,8 +65,12 @@ def read_baseline(snapshot: pathlib.Path) -> Baseline | None:
     for line in recorded.read_text(encoding="utf-8").splitlines():
         label, _, listed = line.partition("\t")
         rules = tuple(_delivered(form) for form in listed.split() if form != NONE)
-        sizes[label] = len(render_context(Composition(rules, ()), pool))
+        sizes[label] = len(_sent(Composition(rules, ()), pool))
     return sizes
+
+
+def _sent(composition: Composition, pool: Pool) -> str:
+    return "".join(body.delivered for body in bodies_of(composition, pool))
 
 
 def _delivered(form: str) -> DeliveredRule:

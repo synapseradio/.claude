@@ -13,17 +13,18 @@ session starts. Read it to look up why a delivery happened as it did.
 | The main session, after a model switch | when the switch composes different rules | `PostModelSwitch` |
 
 Each delivery carries the whole composition for that context, never a difference. The rules arrive
-in name order. Before each rule's body, delivery writes the line `<!-- rule: <name> -->` and a blank
-line, so a rule file carries no marker line of its own. A rule at a variant arrives under the same
-marker, with the variant's text and the variant left unnamed. The same composition always yields the
-same bytes.
+in name order. A rule whose text opens with its own heading, one to six `#`, a space, and the rule's
+name, arrives as it is, since the heading names it. Before any other rule's body, delivery writes the
+line `<!-- rule: <name> -->` and a blank line, so a rule file carries no marker line of its own. A
+rule at a variant is sent the same way, with the variant's text and the variant left unnamed. A line
+break ends each rule that lacks one. The same composition always yields the same bytes.
 
 ### Parts of a delivery
 
 A delivery splits into parts. One hook entry carries one part, and a part holds whole rule bodies up
-to 9,000 characters, counting each rule's marker and blank line. A rule never splits across parts.
+to 9,000 characters, counting each rule's marker and blank line where it has them. A rule never splits across parts.
 A delivery carries at most `MAX_PARTS` parts, the constant in `lib/rulesets/delivery/parts.py`; a
-rule that would need a part past that count is left out, and `check` warns about the context. A rule whose body and marker pass 9,000 characters on their own is
+rule that would need a part past that count is left out, and `check` warns about the context. A rule whose text as delivered passes 9,000 characters on its own is
 a `check` error, and delivery withholds it.
 
 ### The model a delegate composes for

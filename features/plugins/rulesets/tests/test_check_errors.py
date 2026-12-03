@@ -479,8 +479,9 @@ SILENT_CASES = [
     pytest.param(
         {CONFIG: "models: opus opus-4-8[1m]\n"}, id="model-name-holding-brackets-written-as-a-word"
     ),
-    # 8,978 characters plus the 22-character marker line make the 9,000 `docs/commands.md` allows.
-    pytest.param({"rules/voice.md": "x" * 8_978}, id="body-exactly-at-the-budget"),
+    # 8,977 characters, the 22-character marker line, and a closing line break make the 9,000
+    # `docs/commands.md` allows.
+    pytest.param({"rules/voice.md": "x" * 8_977}, id="body-exactly-at-the-budget"),
     pytest.param(VOICE_FILES, id="missing-config-reads-as-every-rule"),
     pytest.param({}, id="directory-holding-nothing"),
     pytest.param(

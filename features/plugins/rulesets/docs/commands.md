@@ -45,7 +45,7 @@ Errors include these, each with the form to write instead:
 | Error | Where |
 | --- | --- |
 | a variant with no default form | the pool |
-| a rule file longer than 9,000 characters with its marker | the pool |
+| a rule file longer than 9,000 characters as delivered | the pool |
 | frontmatter that carries a condition | a rule file |
 | a cycle among sets | the config |
 | a reference to a name nothing declares | the config |
@@ -109,8 +109,8 @@ $CLI render --model haiku --out haiku.md --root ~/.claude/rulesets
 
 Writes the rules that context receives, sorted by name, each under a marker line
 `<!-- rule: voice -->`, or `<!-- rule: voice variant: terse -->` for a variant. A withheld rule is
-left out. A render is for reading and editing; its text is not the text delivery sends, which writes
-a blank line after each marker.
+left out. A render is for reading and editing; its text is not the text delivery sends, which omits the marker
+from a rule that opens with its own heading and writes a blank line after each other marker.
 
 With no `--out`, `render` ignores any context named and replaces the contents of `-render/` with a
 tree: `defaults.md`, `all.md`, one `<set>.md` for each declared set, and a

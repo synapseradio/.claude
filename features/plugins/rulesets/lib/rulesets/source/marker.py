@@ -31,6 +31,22 @@ def read_marker(line: str) -> Marker | None:
     return Marker(rule=found["rule"], variant=found["variant"])
 
 
-def delivered(rule: str, text: str) -> str:
-    """A rule's text as delivery puts it into a context: the rule's marker, a blank line, the text."""
+def under_marker(rule: str, text: str) -> str:
+    """A rule's text under its marker and a blank line, whether or not the text names itself."""
     return f"{marker(rule, None)}\n\n{text}"
+
+
+def _opens_with_own_heading(rule: str, text: str) -> bool:
+    first_line = text.partition("\n")[0].removesuffix("\r")
+    return re.fullmatch(rf"#{{1,6}} +{re.escape(rule)}", first_line) is not None
+
+
+def delivered(rule: str, text: str) -> str:
+    """A rule's text as delivery puts it into a context.
+
+    A text that opens with its own heading goes as it is, since the heading names the rule. Any
+    other text goes under the rule's marker. A line break ends the result so the next rule's
+    opening starts on a line of its own.
+    """
+    sent = text if _opens_with_own_heading(rule, text) else under_marker(rule, text)
+    return sent if sent.endswith("\n") else f"{sent}\n"

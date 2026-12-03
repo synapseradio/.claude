@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rulesets.source.marker import delivered, marker
+from rulesets.source.marker import marker, under_marker
 
 
 def _opening_line(rule: str) -> bytes:
@@ -21,4 +21,4 @@ def under_delivery_marker(rule: str, data: bytes) -> bytes:
     """`data` as delivery would deliver a rules-folder file: under its marker unless it opens with one."""
     if data.startswith(_opening_line(rule)):
         return data
-    return delivered(rule, "").encode() + data
+    return under_marker(rule, "").encode() + data

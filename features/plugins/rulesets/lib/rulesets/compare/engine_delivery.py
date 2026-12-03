@@ -8,7 +8,7 @@ from rulesets.compose.composition import compose
 from rulesets.facts.named_context import named_context
 from rulesets.session.state import SessionState
 from rulesets.source.directory import Present, RulesetsDirectory
-from rulesets.source.marker import delivered
+from rulesets.source.marker import under_marker
 
 
 def engine_rules(directory: RulesetsDirectory, context: ContextKey) -> dict[str, DeliveredText]:
@@ -21,6 +21,6 @@ def engine_rules(directory: RulesetsDirectory, context: ContextKey) -> dict[str,
         rule = directory.pool.rules[entry.rule]
         file = rule.variants[entry.variant] if entry.variant else rule.default
         if file is not None:
-            text = delivered(entry.rule, file.text)
+            text = under_marker(entry.rule, file.text)
             found[entry.rule] = DeliveredText(text.encode("utf-8"), entry.variant)
     return found

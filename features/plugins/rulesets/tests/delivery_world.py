@@ -134,8 +134,16 @@ def select_commands(groups: list[dict], value: str) -> list[str]:
 
 
 def delivered(rule: str, body: str) -> str:
-    """A rule's body as a context receives it: the rule's marker, a blank line, then the body."""
-    return f"<!-- rule: {rule} -->\n\n{body}"
+    """A rule's body as a context receives it.
+
+    Under the rule's marker and a blank line unless the body opens with its own heading, and
+    ending in a line break.
+    """
+    if re.match(rf"#{{1,6}} +{re.escape(rule)}\r?(\n|$)", body):
+        sent = body
+    else:
+        sent = f"<!-- rule: {rule} -->\n\n{body}"
+    return sent if sent.endswith("\n") else sent + "\n"
 
 
 _MARKER_AND_BLANK = re.compile(r"^<!-- rule: \S+ -->\n\n", re.MULTILINE)

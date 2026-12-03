@@ -19,7 +19,7 @@ class Body:
 
     @property
     def delivered(self) -> str:
-        """The text a context receives for the rule: its marker, a blank line, then the body."""
+        """The text a context receives for the rule: the body, under its marker unless it opens with its own heading."""
         return delivered(self.rule, self.text)
 
 
@@ -35,7 +35,7 @@ class Part:
 
 
 def pack_parts(bodies: tuple[Body, ...]) -> tuple[Part, ...]:
-    """Fill each part in order up to the budget, counting each marker; no body outgrows the budget."""
+    """Fill each part in order up to the budget, counting each marker a body needs; no body outgrows the budget."""
     groups: list[list[Body]] = []
     size = 0
     for body in bodies:

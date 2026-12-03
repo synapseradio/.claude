@@ -2,10 +2,10 @@ r"""The `estimate` command prints each context's size and estimated tokens, and 
 
 Run with `uv run --frozen pytest features/plugins/rulesets/tests/test_estimate.py`.
 
-The fixture pool holds rules `alpha` and `beta`. One context's composed text is
-`<!-- rule: alpha -->\nalpha beta gamma\n` (38 characters), a line break, then
-`<!-- rule: beta -->\ndelta\n` (26 characters): 65 characters and 12 words. At 3.5 characters
-per token and a multiplier of 1.30, that is 65 / 3.5 * 1.30 = 24.14 tokens, which rounds to 24.
+The fixture pool holds rules `alpha` and `beta`, neither opening with its own heading. One
+context's delivered text is `<!-- rule: alpha -->\n\nalpha beta gamma\n` (39 characters) then
+`<!-- rule: beta -->\n\ndelta\n` (27 characters): 66 characters and 12 words. At 3.5 characters
+per token and a multiplier of 1.30, that is 66 / 3.5 * 1.30 = 24.51 tokens, which rounds to 25.
 """
 
 import pathlib
@@ -67,7 +67,7 @@ class TestTheCount:
         status, rows = estimate(capsys, "--root", root)
 
         assert status == 0
-        assert rows[SESSION_OPUS][:4] == ["opus", "65", "12", "24"]
+        assert rows[SESSION_OPUS][:4] == ["opus", "66", "12", "25"]
         assert len(rows) == 6
 
 
@@ -83,7 +83,7 @@ class TestThePerModelFigure:
         _, rows = estimate(capsys, "--root", root)
 
         assert rows[SESSION_HAIKU][3] == "13"
-        assert rows[SESSION_OPUS][3] == "24"
+        assert rows[SESSION_OPUS][3] == "25"
 
     def test_a_model_the_table_lacks_and_a_context_with_no_model_take_the_default_and_say_so(
         self, tmp_path, capsys
@@ -92,7 +92,7 @@ class TestThePerModelFigure:
 
         _, rows = estimate(capsys, "--root", root)
 
-        assert rows[SESSION_STRANGER][3] == "24"
+        assert rows[SESSION_STRANGER][3] == "25"
         assert rows[SESSION_STRANGER][-1] == "default"
         assert rows[SESSION_UNNAMED][-1] == "default"
 
@@ -114,7 +114,7 @@ class TestTheDeltaAgainstABaseline:
         status, rows = estimate(capsys, "--root", before, "--baseline", tmp_path / "snapshot")
 
         assert status == 0
-        assert rows[SESSION_OPUS][:7] == ["opus", "73", "13", "27", "24", "+3", "table"]
+        assert rows[SESSION_OPUS][:7] == ["opus", "74", "13", "27", "25", "+2", "table"]
 
     def test_an_unchanged_pool_shows_a_delta_of_zero_everywhere(self, tmp_path, capsys) -> None:
         root = pool(tmp_path / "rulesets", "opus haiku")
