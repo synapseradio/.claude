@@ -6,7 +6,7 @@ sets:
   reasoning: claims
   lookup: search-tools
   prose: writing-docs unasked-asides
-  code: writing-code toolchain data-modeling repairing debugging
+  code: engineering.* data-modeling repairing debugging
   engineering: writing-code toolchain
   git: git-commit
   dialogue: resolving-input inquiring asking-questions
@@ -75,10 +75,7 @@ agent skill-author:
 
 agent software-implementer software-refiner:
   include: lookup.* prose.* git.*
-agent software-tester:
-  include: lookup.* git.*
-  exclude: data-modeling
-agent shell-scripter:
+agent software-tester shell-scripter:
   include: lookup.* git.*
   exclude: data-modeling
 agent software-implementer software-refiner software-tester shell-scripter:
@@ -98,7 +95,6 @@ agent eval-runner:
   include: reasoning.* lookup.*
 agent scout spider:
   include: lookup.* source-listing search-map
-  exclude: delegate-worktree
 
 agent general-purpose:
   include: reasoning.* lookup.* prose.* git.* resolving-input bash-commands
@@ -107,9 +103,10 @@ agent general-purpose:
   model opus fable:
     include: orchestration.*
 
+agent scout spider Explore:
+  exclude: delegate-worktree
 agent Explore:
   include: lookup.* bash-commands source-listing
-  exclude: delegate-worktree
 agent claude-code-guide:
   include: lookup.* bash-commands
 agent Plan:
