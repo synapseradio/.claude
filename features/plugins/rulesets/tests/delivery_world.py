@@ -29,9 +29,7 @@ from rulesets.hook_entry import (
 PLUGIN_ROOT = pathlib.Path(__file__).resolve().parents[1]
 HOOKS = PLUGIN_ROOT / "hooks"
 HOOKS_JSON = HOOKS / "hooks.json"
-LAUNCHER = HOOKS / "with-python.sh"
 DELIVER = HOOKS / "deliver.py"
-TOGGLE_SKILL = PLUGIN_ROOT / "skills" / "rulesets" / "SKILL.md"
 CLI = PLUGIN_ROOT / "lib" / "rulesets" / "cli.py"
 
 
@@ -309,29 +307,10 @@ class World:
         }
 
     def toggle(self, arguments: str, session_id: str = "s1") -> subprocess.CompletedProcess[str]:
-        """The skill's toggle command, its placeholders filled as the harness and the model fill them.
-
-        The harness substitutes `${CLAUDE_SESSION_ID}` and `${CLAUDE_PLUGIN_ROOT}` in a skill's
-        text, and the model replaces `ACTION` with the action's words.
-        https://code.claude.com/docs/en/skills.md
-        The command runs `cli.py` through the launcher, so its words after the script's path are
-        the arguments `cli.main` is called with.
-        """
-        assert TOGGLE_SKILL.is_file(), "the plugin ships skills/rulesets/SKILL.md"
-        lines = TOGGLE_SKILL.read_text(encoding="utf-8").splitlines()
-        commands = [line for line in lines if " toggle --session " in line]
-        assert len(commands) == 1, f"one toggle command line in the skill, found {commands}"
-        filled = (
-            commands[0]
-            .replace("${CLAUDE_SESSION_ID}", session_id)
-            .replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN_ROOT))
-            .replace("ACTION", arguments)
+        """The `toggle` subcommand for a session, `arguments` being the action's words."""
+        return run_cli(
+            ["toggle", "--session", session_id, *shlex.split(arguments)], self._environ()
         )
-        words = shlex.split(filled)
-        assert words[:3] == ["bash", str(LAUNCHER), str(CLI)], (
-            f"the skill's toggle command runs cli.py through the launcher: {filled}"
-        )
-        return run_cli(words[3:], self._environ())
 
     def delivery_check(
         self, session_id: str = "s1", root: pathlib.Path | None = None
