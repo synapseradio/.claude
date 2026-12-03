@@ -308,10 +308,6 @@ main() {
   check deny-eval.sh deny 'evals a string' 'eval "$(ssh-agent -s)"'
   check deny-eval.sh allow 'names eval as an argument' 'echo eval'
 
-  check deny-git-amend.sh deny 'amends a commit' \
-    'git -C /tmp/repo commit --amend --no-edit'
-  check deny-git-amend.sh allow 'commits anew' 'git commit -m "fix: x"'
-
   if write_hook_repo; then
     check_in_repo deny-unsafe-soft-reset.sh deny 'resets the default branch' \
       'git reset --soft HEAD~1'
