@@ -13,7 +13,7 @@ Output:
 
 Goal: `ledger export` writes every due date as a UTC calendar date, whatever timezone the machine is in.
 
-Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path, then answers what it hands up and changes no file this plan covers. From the next line on, "you" is that agent, working this plan yourself.
+Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path and its Goal line, then answers what it hands up and changes no file this plan covers. From the next line on, "you" is that agent, working this plan yourself.
 
 ## Glossary
 

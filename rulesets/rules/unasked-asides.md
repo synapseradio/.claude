@@ -10,6 +10,7 @@ Count as content, in place of a case for the work:
 
 - a clause in a plan or composed prompt naming only who meets the work's output and what failure costs them
 - a clause in a composed prompt's greeting naming only the delegate's skillset or what its work makes possible
+- a clause in a composed prompt naming only what a file it points at holds and what that file helps the delegate do or decide
 
 Find every clause outside what the user asked for.
 

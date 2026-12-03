@@ -2,7 +2,7 @@
 
 Three features that would each have edited one render file in turn. The size pass answered several units; fixing three contracts took every feature's logic out of the render file, which left one hotspot for one integrator. The plan runs as three waves: a contracts unit alone, three module lanes at once with a researcher beside them, then the integrator. The machine had a pre-commit hook that type-checks and a `make` file. The session's agent list held `prep:work-coordinator`.
 
-The plan file holds what the coordinator acts on and what every agent shares. Each worker's material sits in the run book beside it, one file per reader. To stay short, this example writes one lane entry and one lane file in full and elides the others, and leaves out Tooling, Invitations, and Verification. A real plan writes every entry and every file whole.
+The plan file holds what the coordinator acts on and what every agent shares. Each worker's material sits in the run book beside it, one file per reader. To stay short, this example writes one lane entry and one lane file in full and elides the others, and leaves out Tooling, Invitations, Verification, and the Roster's work column. A real plan writes every entry and every file whole.
 
 **Example 2:**
 
@@ -15,7 +15,7 @@ Output, the plan file at `/work/term-app-notes/usage-meter.md`:
 
 Goal: the usage meter under the prompt shows every category in a colour of its own, in a light or dark palette the person picks, with `make test` passing on `main`.
 
-Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator.
+Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path and its Goal line, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator.
 
 Shape: 5 units in 3 waves. You coordinate and implement nothing; 4 workers and 1 researcher work in lanes, one worktree each.
 
@@ -125,7 +125,7 @@ Run-book files sit in `/work/term-app-notes/usage-meter.runbook/`.
 
 ### Prompts
 
-Each agent's prompt holds a greeting naming its role, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, its `<worktree>` path, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
+Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, its `<worktree>` path, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
 
 ### Waves
 

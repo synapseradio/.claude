@@ -7,7 +7,7 @@ For several work units, or one unit worked by more than one agent. Replace each 
 
 Goal: [the finished state in one sentence, complete enough to hand to a goal tracker as it stands]
 
-Run: [with a coordinator agent in the session's list: the session's main agent starts `[the coordinator's agent type]` once, in the background, with this file's absolute path, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator. | otherwise: you run this plan yourself.]
+Run: [with a coordinator agent in the session's list: the session's main agent starts `[the coordinator's agent type]` once, in the background, with this file's absolute path and its Goal line, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator. | otherwise: you run this plan yourself.]
 
 Shape: [the number of units and waves, who works them, and where: you alone in this working tree, or you coordinating named workers in lanes, repositories, or sessions]
 
@@ -75,10 +75,10 @@ relations: provider --> consumer : contract, and the data that crosses
 
 ### Roster
 
-| agent | role | type, model, effort | owns | starts in | reports to | run-book file |
-| --- | --- | --- | --- | --- | --- | --- |
-| you | coordinator | [the coordinator's agent type] | this plan | wave 1 | the session's main agent | none |
-| [name] | [worker, integrator, or researcher] | [the agent type the spawning tool takes, the model, and the effort] | [unit, lane, or question] | [wave] | you | [absolute path] |
+| agent | role | work | type, model, effort | owns | starts in | reports to | run-book file |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| you | coordinator | runs this plan | [the coordinator's agent type] | this plan | wave 1 | the session's main agent | none |
+| [name] | [worker, integrator, or researcher] | [in one plain sentence, what it builds, changes, or finds out] | [the agent type the spawning tool takes, the model, and the effort] | [unit, lane, or question] | [wave] | you | [absolute path] |
 
 ### Shared conventions
 
@@ -86,7 +86,7 @@ relations: provider --> consumer : contract, and the data that crosses
 
 ### Prompts
 
-Each agent's prompt holds a greeting naming its role, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill its placeholders, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
+Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill its placeholders, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
 
 ### Waves
 

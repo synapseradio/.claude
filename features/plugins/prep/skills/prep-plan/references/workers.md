@@ -72,11 +72,11 @@ Fill the plan template's Coordination section. It holds these parts.
 
 ### Roster
 
-One row per agent: its name, role, agent type, model and effort, the unit or lane it owns, the wave it starts in, who it reports to, and its run-book file's absolute path. The coordinator copies this roster into every prompt, so each agent knows who else is running and what they own.
+One row per agent: its name, role, its work in one plain sentence, agent type, model and effort, the unit or lane it owns, the wave it starts in, who it reports to, and its run-book file's absolute path. The coordinator copies this roster into every prompt, so each agent knows who else is running and what they own.
 
 ### Prompts
 
-The coordinator composes no work. Each prompt it sends holds a greeting naming the agent's role, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill the agent's placeholders, and one line sending the agent to its run-book file by absolute path. State this form once in the plan, with the line that the coordinator hands each file over by path, unread.
+The coordinator composes no work. Each prompt it sends holds a greeting naming the agent's role, the work sentence of its Roster row, the plan's Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill the agent's placeholders, and one line sending the agent to its run-book file by absolute path. State this form once in the plan, with the line that the coordinator hands each file over by path, unread.
 
 ### Waves
 
@@ -157,6 +157,7 @@ Back to write where one fails:
 - Every line of the plan is one the coordinator acts on, two or more agents rely on, or the approval rests on.
 - Every Roster agent other than the coordinator has exactly one run-book file, and the plan gives its absolute path.
 - Every run-book file opens with its header, names one reader, restates no contract the plan holds, and closes with `## Notes`.
+- Every Roster row's work sentence tells a reader holding only it and the Glossary what the agent builds, changes, or finds out.
 - Every wave states its start condition, its spawns, and its end.
 - Every event that changes another agent's work has a row in the Messages table.
 - The coordinator's steps hold no implementation work and need no fact that only a run-book file holds.

@@ -19,18 +19,25 @@ This binds every prompt for a delegate, at any length, through any spawning tool
 ## Terms
 
 - delegate: an agent you spawn
+- held: in your context before you start the prompt, whether you read it or were told it
+- project term: a word, name, or abbreviation with a meaning particular to the project, the session, or this machine
 
 ## Composing the prompt
 
 Fill the template below: replace each bracket with what it describes, send the rest verbatim, and drop an empty part with its heading.
+Write the prompt so a reader holding only its text, opening nothing, can tell what the work is.
 State every fact the delegate would otherwise guess or rediscover.
+Say in plain words, at the place the task depends on it, what each project term, file, plan, skill, and command is and what it holds or does.
+Take every fact, explanation, glossary line, and link from what you hold, leaving each read or search that would fill a gap to the delegate.
+Name each thing the task depends on that you do not hold as unknown, for the delegate to find out.
+State each explanation as fact, keeping out every claim of how easy, hard, or costly the work is.
 Write each instruction as the act to take, turning a negation into the act that replaces it.
 Write a vague qualifier, "short" for one, as a bound the delegate can test on its result.
 State a class of cases by what produces it, with one example at most.
 Give each instruction one place in the prompt.
 Keep intensifiers out of the prompt, "CRITICAL" for one.
 Keep out of it every guess at what the delegate already holds.
-Count a file named in Context by absolute path as handed over, and write only what such files leave out.
+Count a file named in Context by absolute path as handed over, and write only what such files leave out, together with what each such file is and what each project term the prompt takes from it means.
 Name the delegate's model in the `Hi` line only by its alias, such as `sonnet`, copied as written from call > agent file.
 Take an Anthropic model alias as the whole answer, and keep every look at which model it points to out of your work, through settings, the environment, or any other means.
 Keep the welcome whole in every prompt, one fluid greeting offered out of the kindness and respect every delegate is owed.
@@ -63,15 +70,22 @@ Hi [the model's alias, as written]. [a welcome for this spawn, glad the delegate
 [the return format]
 [who meets the result and what a failure costs them]
 
+## Glossary
+
+[only where the prompt uses a project term]
+[each project term the prompt uses: its plain meaning, or unknown]
+
 ## Context
 
-[files to read first by absolute path and section, prior decisions as choices made, conventions]
+[links, only to files whose content you hold, the files to read first ahead of the rest: each file by absolute path and section, what it holds, and what it helps the delegate do or decide]
+[prior decisions as choices made, conventions]
+[under the label "Unknown:", apart from the links, each thing the task depends on that you do not hold, for the delegate to find out, each file you know only by its path among them]
 
 ## Tooling
 
 [only where the step needs a particular tool or skill]
 [the environment, and the tools and skills it must or may use]
-[each skill whose listed description claims part of the delegate's work, by exact name, for the delegate to load through the Skill tool before that work; where the delegate has no Skill tool, each such skill's `SKILL.md` path for it to read in full]
+[each skill whose listed description claims part of the delegate's work, by exact name with what it holds, for the delegate to load through the Skill tool before that work; where the delegate has no Skill tool, each such skill's `SKILL.md` path for it to read in full]
 [no limits on its allowed tools]
 
 ## Constraints
@@ -80,9 +94,9 @@ Hi [the model's alias, as written]. [a welcome for this spawn, glad the delegate
 [each act a capable delegate would take on its own that collides with agents running beside it or with the orchestration, named as one to leave undone, such as a push, a check or formatter run over files beyond its own, an edit to a file another agent owns, or a turn ended while a command it started still runs in the background]
 [where the delegate commits, that every change a formatter or linter makes, in a file beyond its own too, stays as the tool left it and goes into its commit, unreverted and unadjusted by hand]
 
-## Definition of Done
+## Target Outcomes
 
-[the step's outcome, stated as what the result makes possible or prevents; each condition that marks the step done, stated as a property of the result; each check among them with its command and passing result, run in the foreground and, where other agents run beside it, covering only the files the delegate changes]
+[the step's outcome, stated as what the result makes possible or prevents; each condition that marks the step done, stated as a property of the result; each check among them with its command, what the command does, and its passing result, run in the foreground and, where other agents run beside it, covering only the files the delegate changes]
 
 Once all of these hold, report and stop.
 

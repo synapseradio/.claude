@@ -7,7 +7,7 @@ For one work unit worked by one agent. Replace each bracket with what it describ
 
 Goal: [the finished state in one sentence, complete enough to hand to a goal tracker as it stands]
 
-Run: [with a coordinator agent in the session's list: the session's main agent starts `[the coordinator's agent type]` once, in the background, with this file's absolute path, then answers what it hands up and changes no file this plan covers. From the next line on, "you" is that agent, working this plan yourself. | otherwise: you run this plan yourself.]
+Run: [with a coordinator agent in the session's list: the session's main agent starts `[the coordinator's agent type]` once, in the background, with this file's absolute path and its Goal line, then answers what it hands up and changes no file this plan covers. From the next line on, "you" is that agent, working this plan yourself. | otherwise: you run this plan yourself.]
 
 ## Glossary
 

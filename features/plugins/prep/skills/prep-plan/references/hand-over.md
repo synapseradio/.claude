@@ -9,8 +9,9 @@ hand over
         the plan, then take the arm below that fits
   | the Run line names a coordinator agent, and you run at the session's top level
       = start that agent once, in the background, at the model and effort its
-        file pins, with a prompt holding the plan file's absolute path and
-        nothing of the plan's content -> advise it, as below
+        file pins, with a prompt holding the plan file's absolute path, the
+        plan's Goal line, the Glossary lines for the terms that line uses,
+        and nothing else of the plan's content -> advise it, as below
   | otherwise
       = run the plan yourself, as its executor
 ```

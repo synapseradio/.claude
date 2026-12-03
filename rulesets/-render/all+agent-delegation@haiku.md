@@ -888,6 +888,7 @@ Count as content, in place of a case for the work:
 
 - a clause in a plan or composed prompt naming only who meets the work's output and what failure costs them
 - a clause in a composed prompt's greeting naming only the delegate's skillset or what its work makes possible
+- a clause in a composed prompt naming only what a file it points at holds and what that file helps the delegate do or decide
 
 Find every clause outside what the user asked for.
 
@@ -1093,7 +1094,7 @@ Land findings (evidence by path, open questions, approaches with tradeoffs) in a
 Ask for a plan's approval only through ExitPlanMode.
 
 approval
-  | it arrives with you at the session's top level and `prep:work-coordinator` in the agent list = before any edit, start that agent once in the background with the plan file's absolute path -> answer what it hands up, and leave every file the plan covers to it
+  | it arrives with you at the session's top level and `prep:work-coordinator` in the agent list = before any edit, start that agent once in the background with the plan file's absolute path and the plan's goal in plain words -> answer what it hands up, and leave every file the plan covers to it
 
 <!-- rule: writing-plugins -->
 ## writing-plugins

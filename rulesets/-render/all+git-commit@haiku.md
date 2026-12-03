@@ -24,7 +24,7 @@ route step
   | no spawning tool is in hand = act directly
   | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it at haiku to apply it word for word, with no rewording of its own
   | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
+  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it
@@ -49,7 +49,7 @@ change
 
 ### The spawn
 
-Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt -> spawn.
+Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt from what you already hold, so its text alone tells a reader what the work is -> spawn.
 
 span
   | it exceeds one context, a haiku delegate's held as a 99k-token budget = split the work into sequential spawns that each finish a slice end to end, in place of one layer across every feature
@@ -947,6 +947,7 @@ Count as content, in place of a case for the work:
 
 - a clause in a plan or composed prompt naming only who meets the work's output and what failure costs them
 - a clause in a composed prompt's greeting naming only the delegate's skillset or what its work makes possible
+- a clause in a composed prompt naming only what a file it points at holds and what that file helps the delegate do or decide
 
 Find every clause outside what the user asked for.
 
@@ -1152,7 +1153,7 @@ Land findings (evidence by path, open questions, approaches with tradeoffs) in a
 Ask for a plan's approval only through ExitPlanMode.
 
 approval
-  | it arrives with you at the session's top level and `prep:work-coordinator` in the agent list = before any edit, start that agent once in the background with the plan file's absolute path -> answer what it hands up, and leave every file the plan covers to it
+  | it arrives with you at the session's top level and `prep:work-coordinator` in the agent list = before any edit, start that agent once in the background with the plan file's absolute path and the plan's goal in plain words -> answer what it hands up, and leave every file the plan covers to it
 
 <!-- rule: writing-plugins -->
 ## writing-plugins

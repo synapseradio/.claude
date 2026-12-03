@@ -24,7 +24,7 @@ route step
   | no spawning tool is in hand = act directly
   | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it at haiku to apply it word for word, with no rewording of its own
   | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it at opus and effort medium
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
+  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it
@@ -49,7 +49,7 @@ change
 
 ### The spawn
 
-Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt -> spawn.
+Take the gauges -> choose the agent type whose description claims the step, and no agent type where no description claims it -> choose model and effort by the blocks below -> compose the prompt from what you already hold, so its text alone tells a reader what the work is -> spawn.
 
 span
   | it exceeds one context, a haiku delegate's held as a 99k-token budget = split the work into sequential spawns that each finish a slice end to end, in place of one layer across every feature

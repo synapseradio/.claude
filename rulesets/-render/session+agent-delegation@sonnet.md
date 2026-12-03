@@ -15,7 +15,7 @@ route step
   | writing or reworking model instructions, with a spawning tool in hand = spawn it at opus and effort medium
   | writing or reworking model instructions = hand it back to your caller unwritten
   | no spawning tool is in hand = act directly
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
+  | plan work with you at the session's top level = spawn it once for the whole plan in the background at sonnet and effort medium, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | plan work the plan gives to a named agent, with you running the plan's work as a delegate = make the roster spawn as the plan names its agent type and model and effort
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it at sonnet with a prompt for the task
   | a simple task or a single-file edit = act directly
@@ -42,7 +42,7 @@ change
 
 ### The spawn
 
-Choose the agent type whose description claims the step, and no agent type where no description claims it -> choose the effort by the block below -> compose the prompt -> spawn.
+Choose the agent type whose description claims the step, and no agent type where no description claims it -> choose the effort by the block below -> compose the prompt from what you already hold, so its text alone tells a reader what the work is -> spawn.
 Resume a delegate only where the step needs what it alone holds, such as the sources behind its own report.
 
 reads
