@@ -6,12 +6,12 @@ strategy, which this module adds to a bank that lacks it.
 """
 
 import json
-import os
 import subprocess
 import urllib.request
 from pathlib import Path
 
-API_URL = os.environ.get("HINDSIGHT_API_URL", "http://127.0.0.1:9077")
+from hindsight_retain import ensure_available
+
 STATUS_SCRIPT = Path.home() / ".hindsight" / "coding-agents" / "dist" / "status.js"
 STRATEGY_NAME = "research"
 STRATEGY = {
@@ -32,13 +32,17 @@ STRATEGY = {
 def request(method, path, body=None) -> dict:
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(
-        API_URL + path, data=data, method=method, headers={"Content-Type": "application/json"}
+        ensure_available() + path,
+        data=data,
+        method=method,
+        headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=20) as response:
         return json.load(response)
 
 
 def resolve_bank(cwd) -> str:
+    ensure_available()
     result = subprocess.run(
         ["node", str(STATUS_SCRIPT), "--repo", cwd],
         capture_output=True,

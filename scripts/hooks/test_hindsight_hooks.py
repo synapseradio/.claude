@@ -5,6 +5,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import pytest
+
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
@@ -19,6 +21,7 @@ def load(name, filename) -> ModuleType:
 research = load("research", "hindsight-research-retain.py")
 thinkies = load("thinkies", "hindsight-thinkies-retain.py")
 subagent = load("subagent", "hindsight-retain-thinkies-subagent.py")
+shared = load("shared", "hindsight_retain.py")
 
 
 def prompt(text) -> dict[str, Any]:
@@ -168,3 +171,53 @@ def test_other_agents_and_empty_reports_retain_nothing(monkeypatch) -> None:
     assert run_subagent_hook(monkeypatch, other) == []
     assert run_subagent_hook(monkeypatch, thinkies_payload("  ")) == []
     assert run_subagent_hook(monkeypatch, thinkies_payload("x", stop_hook_active=True)) == []
+
+
+@pytest.fixture
+def server(monkeypatch, tmp_path) -> list[str]:
+    """Points the shared module at a config in tmp_path and records each url it opens."""
+    for name in ("HINDSIGHT_API_URL", "HINDSIGHT_API_PORT", "HINDSIGHT_DISABLED"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HINDSIGHT_CONFIG", str(tmp_path / "coding-agent.json"))
+    shared.preflight.cache_clear()
+    opened = []
+
+    def urlopen(request, timeout) -> Any:
+        url = request if isinstance(request, str) else request.full_url
+        opened.append(url)
+        if "down" in url:
+            msg = "connection refused"
+            raise OSError(msg)
+        return __import__("io").BytesIO(b"{}")
+
+    monkeypatch.setattr(shared.urllib.request, "urlopen", urlopen)
+    yield opened
+    shared.preflight.cache_clear()
+
+
+def write_config(tmp_path, settings) -> None:
+    (tmp_path / "coding-agent.json").write_text(json.dumps(settings))
+
+
+def test_retain_is_refused_without_a_call_when_claude_code_is_disabled(server, tmp_path) -> None:
+    write_config(tmp_path, {"harnesses": {"claude-code": {"disabled": True}}})
+    with pytest.raises(shared.HindsightUnavailable, match="disabled"):
+        shared.retain("b", "c", "d", [], "x")
+    assert server == []
+
+
+def test_retain_stops_at_the_health_check_when_the_server_is_down(server, tmp_path) -> None:
+    write_config(tmp_path, {"apiUrl": "http://down.invalid"})
+    for _ in range(2):
+        with pytest.raises(shared.HindsightUnavailable, match="health check"):
+            shared.retain("b", "c", "d", [], "x")
+    assert server == ["http://down.invalid/health"]
+
+
+def test_daemon_mode_without_an_api_url_posts_to_the_daemon_port(server, tmp_path) -> None:
+    write_config(tmp_path, {"serverMode": "daemon"})
+    shared.retain("bank", "c", "d", [], "x")
+    assert server == [
+        "http://127.0.0.1:9077/health",
+        "http://127.0.0.1:9077/v1/default/banks/bank/memories",
+    ]
