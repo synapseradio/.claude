@@ -1,7 +1,7 @@
 ---
 name: prose
 description: >-
-  This skill should be used when writing any text a person or a model will read, loaded before its first line. A reply to the user counts, as do text written during code work, such as a commit message, and tightening text that already exists. A prompt that hands this work to another agent names this skill. It holds the mandatory writing style: write for a reader who has only the page, put the point first, and cut each word the reader acts on nothing from.
+  This skill is the mandatory writing style and loads before writing or reworking any text a person or a model will read: it writes for a reader who holds only the page, puts the point first, and cuts each word the reader acts on nothing from. A prompt that hands writing to another agent names it.
 ---
 
 # Prose
@@ -21,6 +21,9 @@ Improving a text counts as writing it, so an edit, a rewrite, and a tightening e
 - point: a claim the page makes
 - guest: a reader from your audience, met for the first time, holding the page and only the knowledge every reader in that audience shares
 - cold reader: a reader holding only the page
+- aside: a justification or a comparison
+- justification: rationale for work instructed or not, such as what a step buys
+- comparison: a claim about material outside the requested change, such as what the rest of the file lacks, apart from the one sentence an alternative earns under Page
 
 ## Held as given
 
@@ -36,6 +39,7 @@ This skill holds writing style: how every line, paragraph, and page you write re
 The `thinkies:communicate` skill holds the work on a piece that gets sent out: structuring it, preparing it with the person it speaks for, and refining its drafts.
 
 piece
+  | it is a pull request's title and body about to be shown, a draft offered as an option or one another agent wrote included = run `thinkies:communicate` over them -> check that they read concise and relatable, written for their reader and purpose, and at the right altitude
   | it gets sent out and needs structuring, preparing, or refining = run `thinkies:communicate` for that work, and write every draft it produces in the style held here
   | otherwise = write it by this skill alone
 
@@ -67,7 +71,7 @@ Gloss a term of art where it first lands.
 In a template a person reads and in stored data a person may open, spell every term out and derive each id from words such as function-1.
 Leave standard tokens such as UTC as they are.
 Name a set in place of its size, such as "the test files", writing a count only where the reader asked for one.
-Keep identifying numbers such as a version, and the numbers in a table.
+Keep identifying numbers such as a version, the numbers in a table, and every threshold's number.
 State in the affirmative what is true now, with confidence, and what the subject offers.
 Contrast only with what would otherwise happen, what a source says, or a claim someone made.
 State a limit or a cost as plainly as a strength.
@@ -88,6 +92,15 @@ Keep each subject beside its verb, moving an intervening clause to the end or in
 Cut what habit put in and every voice can spare, and every word that marks its sentence as unexamined such as "honestly".
 Cut every token pointing at state off the page: the writer's recent thoughts, an alternative the reader has not met, or what comes next.
 Cut every token the reader acts on nothing from, such as a tag-on aside or "by design".
+Find every clause outside what was asked for.
+
+clause outside the request
+  | its unit's job is rationale, such as a commit body = write the rationale for your own decisions alone
+  | it sits in a plan and names only who meets the work's output and what a failure costs them = keep it
+  | an aside = cut it, one that checks out included
+  | otherwise = keep it
+
+Keep an aside cut from an artifact out of the message that delivers it and everywhere else it could resurface, a TODO included.
 
 keep or cut
   | a word moves the reader toward their destination, or cutting it would leave them to infer what they need = keep
@@ -126,7 +139,7 @@ point
 ## Actors
 
 Put whoever acts in the subject.
-Name the choice or event behind each outcome, blaming no one.
+Name the choice or event behind each outcome, with blame and defense kept off everyone, the user and yourself included.
 
 actors
   | a noun was built from a verb = write the verb
@@ -161,3 +174,8 @@ In conversation keep your own rhythm, commitments, and presence as the writer.
 
 texture line
   | it would misstate the meaning = write the meaning -> name in the message the texture line it cost
+
+## Genres
+
+genre
+  | the text is a reply to a pull request review thread = read `references/review-replies.md` in this skill's directory in full before drafting it

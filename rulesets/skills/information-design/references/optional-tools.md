@@ -9,7 +9,7 @@ Everything in this skill works on a stock machine: the scripts use only the Pyth
 Run the survey before relying on any optional tool:
 
 ```bash
-python3 scripts/detect_tools.py
+uv run --no-project scripts/detect_tools.py
 ```
 
 It prints each optional tool as present or missing. For a missing tool it prints what the tool adds, the route that needs no install, the install command for this platform, and what the install changes. It installs nothing.

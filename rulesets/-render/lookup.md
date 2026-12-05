@@ -52,7 +52,6 @@ The source rungs run highest first: publisher, artifact, measured, practitioner,
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
 Artifact is the code or the spec itself, installed source and types and `--help` included, and what a run or a probe prints.
-Trust no code comment as real documentation.
 Measured is a method a reader can rerun with its data shown.
 Practitioner is a named author's account with something a reader can open.
 Hearsay is every other source, whatever its publisher.

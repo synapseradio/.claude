@@ -5,7 +5,6 @@ sets:
   core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines dropped-aims user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes using-skills
   reasoning: claims
   lookup: search-tools
-  prose: writing-docs unasked-asides
   code: engineering.* data-modeling repairing debugging
   engineering: writing-code toolchain
   git: git-commit
@@ -19,44 +18,44 @@ model sonnet:
 model fable:
   include: core-rules@fable
 model haiku:
-  include: agent-delegation@haiku writing-docs@haiku git-commit@haiku
+  include: agent-delegation@haiku git-commit@haiku
   exclude: reasoning-guidelines
   # An exclude in the variant's own list would cancel its include, variant and all; under `then`
   # it excludes the rule at model rank and leaves the variant set for the agent blocks that include it.
   then:
-    exclude: writing-docs git-commit
+    exclude: git-commit
   # `kind any` lifts this block to agent rank, where its excludes beat every agent block's
   # includes; at model rank alone they would lose to them.
   kind any:
-    exclude: claims resolving-input unasked-asides delegate-model-and-effort
+    exclude: claims resolving-input delegate-model-and-effort
 kind session:
   include: session.*
 kind delegate:
-  include: delegate-report delegate-worktree
+  include: delegate-report
 tools Bash:
   include: bash-commands
 
 agent orchestrator:
-  include: reasoning.* lookup.* prose.* resolving-input
+  include: reasoning.* lookup.* resolving-input
   not model haiku:
     include: dialogue.* planning.*
   model opus fable:
     include: orchestration.*
 
 agent critic thinkies:
-  include: reasoning.* lookup.* prose.*
+  include: reasoning.* lookup.*
 agent critic:
   include: engineering.*
 agent diagnostician:
-  include: reasoning.* lookup.* prose.* git.* debugging
+  include: reasoning.* lookup.* git.* debugging
 
 agent designer:
-  include: reasoning.* lookup.* prose.*
+  include: reasoning.* lookup.*
   not model haiku:
     include: data-modeling
 
 agent systems-thinker:
-  include: reasoning.* lookup.* prose.* resolving-input
+  include: reasoning.* lookup.* resolving-input
   not model haiku:
     include: asking-questions
 
@@ -64,17 +63,17 @@ agent prep:work-coordinator:
   include: orchestration.*
 
 agent instruction-crafter:
-  include: reasoning.* lookup.* prose.* instructing-models writing-agents writing-skills writing-plugins
+  include: reasoning.* lookup.* instructing-models writing-agents writing-skills writing-plugins
   model opus fable:
     include: orchestration.*
 agent prompt-refiner:
-  include: reasoning.* lookup.* prose.*
+  include: reasoning.* lookup.*
 
 agent skill-author:
-  include: lookup.* prose.* git.* instructing-models writing-skills
+  include: lookup.* git.* instructing-models writing-skills
 
 agent software-implementer software-refiner:
-  include: lookup.* prose.* git.*
+  include: lookup.* git.*
 agent software-tester shell-scripter:
   include: lookup.* git.*
   exclude: data-modeling
@@ -85,9 +84,9 @@ agent software-refiner:
   model opus fable:
     include: instructing-models
 agent prose-writer:
-  include: reasoning.* lookup.* prose.* git.*
+  include: reasoning.* lookup.* git.*
 agent git-operator:
-  include: reasoning.* lookup.* prose.* git.* orchestration.*
+  include: reasoning.* lookup.* git.* orchestration.*
   not model haiku:
     include: engineering.*
 
@@ -97,14 +96,12 @@ agent scout spider:
   include: lookup.* source-listing search-map
 
 agent general-purpose:
-  include: reasoning.* lookup.* prose.* git.* resolving-input bash-commands
+  include: reasoning.* lookup.* git.* resolving-input bash-commands
   not model haiku:
     include: code.* dialogue.*
   model opus fable:
     include: orchestration.*
 
-agent scout spider Explore:
-  exclude: delegate-worktree
 agent Explore:
   include: lookup.* bash-commands source-listing
 agent claude-code-guide:

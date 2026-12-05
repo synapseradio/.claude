@@ -2,6 +2,8 @@
 
 For every repository's toolchain and lint rules and every dependency you add or change, optimize for code that passes the checks the toolchain runs, on dependencies pinned the way the repository pins them.
 
+Apply the toolchain and lint-rule sections below to source in every language but shell.
+
 ### Toolchain
 
 Before the first source file, extend what the repository has into the language's standard toolchain -> write each line to pass it.
@@ -16,7 +18,6 @@ commit hook
 ### Dependencies
 
 Treat fewer dependencies as no ground for hand-rolling a job, and a missing module as no ground for a standard-library stand-in or for dropping the task.
-Install a Python tool with `uv tool install`.
 State the package and version in the message that installs it.
 Declare every direct dependency at an exact version or a `~` patch range, `~` by default.
 Add a package bare, with its version kept off the command line -> narrow the range the package manager wrote.
@@ -31,9 +32,8 @@ dependency
 
 Keep every lint rule enabled.
 Read a lint rule's own metadata, its fix classification and severity, before predicting what a fix run changes.
-Take a git hook's own edits as they land, with diffing or auditing them kept out.
 
 lint rule
   | it conflicts with a compiler strictness flag = change the types or the interface until both pass, the config unchanged
-  | its premise misses a package, such as a React hook rule where no React code runs = disable it in that package's own config alone, with a comment linking the rule's docs
+  | its premise misses a package, such as a React hook rule where no React code runs = disable it in that package's own config alone
   | unsure whether the premise applies = ask before disabling

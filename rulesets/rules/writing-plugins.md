@@ -8,3 +8,9 @@ Ship in a plugin the mechanism alone, with every credential, private path, accou
 
 Keep a plugin working for a stranger who brings a configuration of their own, customizable through the override points it documents, a user-owned file or an environment variable. Keep the user's own settings, rules, and files out of every plugin's reads and assumptions. Treat a plugin's covering a setting as no ground for dropping, loosening, or reshaping that setting, and a fit with one configuration as no ground for changing a plugin.
 Before editing a plugin or pruning a setting it overlaps, check whether the change behaves the same under another configuration -> where it differs, move the user-specific part into the user's own files or the plugin's override point.
+
+### Versions
+
+Bump a plugin's or a mod's version by strict semver in the same change that alters its behavior, its `plugin.json` and its `marketplace.json` entry together.
+Classify the change by what the plugin's users lose or gain: a removed or narrowed feature, a removed guard included, major; an added feature minor; a fix patch.
+Read the plugin's bump convention from `git log -p` on its `plugin.json` before bumping.

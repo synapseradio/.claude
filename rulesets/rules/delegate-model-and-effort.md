@@ -6,12 +6,8 @@ For every delegate you spawn, optimize for the cheapest pair that can finish the
 - ladder: the pairs for one kind of work, cheapest first
 - check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
 
-Write the prompt first -> choose the pair from the finished prompt.
 Choose only pairs that sit on a ladder below.
 Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
-
-effort field
-  | the spawn call has none = state the effort on the prompt's `Effort` line
 
 ### Who sets the pair
 

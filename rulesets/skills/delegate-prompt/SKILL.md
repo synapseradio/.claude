@@ -1,7 +1,7 @@
 ---
 name: delegate-prompt
 description: >-
-  This skill should be used when writing the prompt for any other agent, loaded before its first line, through any spawning tool, a fork or a workflow stage included. A prompt for a read or a search counts, as do a spawn made while running as a delegate and a prompt drafted for someone else to send. It holds the mandatory prompt template and the rules for what to settle before the spawn, which files the delegate may change, how to state done, and how much to state for each model tier.
+  Writes a prompt another agent can act on holding nothing else. This skill is mandatory and loads before the first line of every prompt for another agent, whoever sends it and through whatever tool. It holds the template, what to settle before the spawn, and how much to state for each model tier.
 ---
 
 # Delegate prompt
@@ -21,6 +21,7 @@ This binds every prompt for a delegate, at any length, through any spawning tool
 - delegate: an agent you spawn
 - held: in your context before you start the prompt, whether you read it or were told it
 - project term: a word, name, or abbreviation with a meaning particular to the project, the session, or this machine
+- roster: the agents running beside the delegate, each with its address and the slice it owns
 
 ## Composing the prompt
 
@@ -44,7 +45,7 @@ Keep the welcome whole in every prompt, one fluid greeting offered out of the ki
 Settle before the spawn every fork that could change what the step does, touches, or returns.
 Write each fork's answer into Task, Context, or Constraints.
 Name in each prompt for a delegate that changes files the files it may change, and direct it to add nothing beyond them.
-Direct a worker that builds a slice to commit it once its checks pass.
+Direct every delegate that edits files to commit at each green checkpoint of its work, once that step's checks pass, and to end with `git status --short` empty.
 Keep a read-only label or instruction out of a research or gathering delegate's prompt, and scope its writes in Constraints instead.
 Send what a later step reads to the scratchpad working-file path, which you write into the prompt.
 Send ephemeral logs and command output that nothing else reads to `/tmp`.
@@ -53,6 +54,18 @@ State every cost in tokens, calls, or wait and keep time units out.
 Write every other part of the prompt before the model and effort are chosen -> fill the `Effort` line and the alias in the `Hi` line last, from the pair chosen from the finished prompt.
 Set how much the delegate thinks through the effort level alone.
 Keep every phrase about how hard to think out of the prompt, one asking for less deliberation included.
+
+fork
+  | the spawn is a fork, which runs on your own model at your own effort and whose call sets neither = fill the `Effort` line with your own effort level and the `Hi` line with your own model's alias
+
+coordinator
+  | the delegate coordinates other agents = list in its prompt the scripted writes it fires itself -> reserve its delegates for judgment work, such as review, drafting, and open questions
+
+Count each of these clauses in a prompt as content, in place of a case for the work, and keep it whole through every cut:
+
+- a clause naming only who meets the work's output and what a failure costs them
+- a clause in the welcome naming only the delegate's skillset or what its work makes possible
+- a clause naming only what a file the prompt points at holds and what that file helps the delegate do or decide
 
 ## Template
 
@@ -93,6 +106,7 @@ Hi [the model's alias, as written]. [a welcome for this spawn, glad the delegate
 
 [invariants, boundaries, what this step leaves to others]
 [each act a capable delegate would take on its own that collides with agents running beside it or with the orchestration, named as one to leave undone, such as a push, a check or formatter run over files beyond its own, an edit to a file another agent owns, or a turn ended while a command it started still runs in the background]
+[where other agents run beside the delegate and share with it, or could come to share, anything they read or write or state, a term or a convention included: the roster; each shared convention, worded as every other agent's prompt words it; a direction to agree each wording or decision through SendMessage with every agent whose files state it, before settling it; and a direction to address its final report to its caller]
 [where the delegate commits, that every change a formatter or linter makes, in a file beyond its own too, stays as the tool left it and goes into its commit, unreverted and unadjusted by hand]
 
 ## Target Outcomes
@@ -125,3 +139,8 @@ stateInPrompt model
   | haiku = every step and path with the exact constraints and the check to run and return, a read's return as cited facts (a path:line beside its quoted line) in place of a judgment
   | sonnet = the problem and the decisions, each interface its work meets with the data that crosses it, each behavior wanted with the check that shows it and constraints by reference. Leave it its test cases and everything inside its own files
   | opus or fable = the problem with its constraints and the decisions made, the check that shows the work done, and which parts of the work warrant delegates of its own. Leave it the approach
+
+## Handing over a drafted prompt
+
+message
+  | it hands over a prompt for another reader = make the message the prompt alone and verbatim, fenced only where the prompt itself needs a fence -> put everything else in an earlier message, or hold it until asked

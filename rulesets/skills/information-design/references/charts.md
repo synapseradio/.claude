@@ -39,10 +39,10 @@ Write the decisions down in `templates/chart-spec.json` before drawing, and run 
 - Do: classify the question, count the items and series, and run the chooser.
 
 ```bash
-python3 scripts/choose_form.py --question compare --items 8
-python3 scripts/choose_form.py --question trend --series 7 --points 24
-python3 scripts/choose_form.py --question part-to-whole --items 3
-python3 scripts/choose_form.py --list
+uv run --no-project scripts/choose_form.py --question compare --items 8
+uv run --no-project scripts/choose_form.py --question trend --series 7 --points 24
+uv run --no-project scripts/choose_form.py --question part-to-whole --items 3
+uv run --no-project scripts/choose_form.py --list
 ```
 
   The questions it knows for numbers: `value`, `lookup`, `compare`, `rank`, `trend`, `part-to-whole`, `distribution`, `relationship`, `deviation`, `flow`, `spatial`. Add `--over-time`, `--ordered`, `--uncertain`, `--audience expert` or `--medium interactive` where they hold.

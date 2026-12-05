@@ -25,7 +25,7 @@ You spawn or brief agents that change files, own a lane agent's landing, or clea
 
 ## Delete a stale branch or worktree
 
-A stale branch carries old copies of content that has since moved or changed, so taking from it surfaces conflicting copies. Take nothing from it.
+A stale branch carries old copies of content that has since moved or changed, so taking from it surfaces conflicting copies. When work pulls content in from other branches, such as a migration, take nothing from a branch other than the trunk whose last commit is more than three days old.
 
-- Delete a stale branch or worktree only on confirmation -> `git bundle` verified with `git bundle verify` -> a tarball of its untracked files -> delete.
+- Delete a stale branch or an unmerged worktree only on confirmation -> `git bundle` verified with `git bundle verify` -> a tarball of its untracked files -> delete.
 - The superseded worktree block in `SKILL.md` gives the bundle and removal commands.

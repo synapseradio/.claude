@@ -1,7 +1,7 @@
 ---
 name: worktrees
 description: >-
-  This skill should be used when changing or committing any file in a git repository, and for any act on a git worktree or a branch, loaded before the work begins. A one-line fix counts, as do splitting work into parallel lanes and handing a lane to an agent. It holds the mandatory procedure for giving each unit of work its own worktree through the `wt` CLI (worktrunk), from committing to landing and pruning, with the plain git fallback where `wt` is absent.
+  Gives each unit of work its own git worktree and lands it on the trunk as one commit, through the `wt` CLI or plain git where `wt` is absent. This skill is mandatory and loads before changing or committing any file in a git repository and before any act on a worktree or a branch, at any size.
 ---
 
 # Worktrees
@@ -42,6 +42,7 @@ Keep `git worktree prune` and `rm` off every worktree path, and keep `git worktr
 Answer a question about wt from its config file and docs.
 Address files in a worktree by the absolute path wt prints.
 Leave every worktree and branch the current work neither created nor names untouched and unmentioned.
+Run a generator that writes its checkout's paths or content into files outside that checkout only from the primary checkout once the branch merges, with every worktree kept out -> before it writes, check each target repository for an in-progress rebase or conflict.
 
 wt command
   | it stops because a project hook awaits approval = stop the lane -> ask the user to review the hooks with `wt config approvals add`
@@ -89,6 +90,7 @@ Name in each lane agent's prompt:
 - the acts it leaves undone: a push, a check or formatter run over files outside its own, an edit to a file outside its own such as a README or a contract module another lane owns, and an end to its turn while a command it started still runs in the background
 - that every change a formatter or linter makes, in a file outside its own too, stays as the tool left it and goes into its commit, unreverted and unadjusted by hand
 - how to provision the worktree where no pre-start hook does
+- where another lane's work waits on this lane's landing, that it messages that lane's agent once it lands with what it changed and decided
 - that it lands its lane as the `worktrees` skill directs, loading the skill through the Skill tool, with its final report sent only once step 5 under Land holds
 
 lane agent
@@ -98,6 +100,12 @@ lane agent
 
 Commit with `git -C <worktree> add <paths>` naming the lane's own paths and every file a formatter or linter changed, in a file outside the lane's files too -> confirm `git -C <worktree> diff --cached --name-only` lists only them -> `git -C <worktree> commit -m '<message>'`, with no pathspec, leaving every formatter or linter change as the tool left it, unreverted and unadjusted by hand.
 After each commit, confirm `git -C <worktree> status --short` prints nothing.
+Take a git hook's own edits as they land, with diffing or auditing them kept out.
+Treat a pending review as no ground for holding work uncommitted.
+Stage a planning artifact only on the user's ask.
+
+skill step
+  | it says review then commit = commit -> report the diff
 
 ## Land
 
@@ -107,14 +115,20 @@ The lane's own agent lands the lane once its checks pass, and you land your own 
 1. Run `wt -C <worktree> step squash $trunk` -> confirm `git -C <worktree> log --oneline $trunk..HEAD` lists one commit.
 2. Run `git -C <worktree> fetch` -> run `git -C <worktree> rev-list --left-right --count "$trunk...$trunk@{upstream}"` -> stop and report both counts where both are above zero, the trunk and its upstream having diverged. Skip this step where the trunk has no upstream.
 3. Run `wt -C <worktree> merge $trunk`, which rebases the branch onto the trunk and fast-forwards the trunk, then removes the worktree and deletes its branch.
-4. Handle a stopped merge by the block below.
+4. Handle a stopped merge by the blocks below.
 5. Confirm `git -C <primary checkout> log --oneline $trunk` lists the lane as one commit -> report that commit's SHA and subject -> run `wt -C <primary checkout> prune` -> confirm `git -C <primary checkout> worktree list` no longer lists `<worktree>`.
 
 Leave the squashed commit as the squash wrote it, with `git commit --amend` kept out after every squash.
 
 stopped merge
-  | on a rebase conflict = resolve it in the worktree on its merits, keeping what both lanes changed -> continue the rebase -> run the lane's checks again -> run the merge again, counting the run among the two
+  | on a rebase conflict = resolve it in the worktree on its merits, keeping what both lanes changed, with a lockfile resolved by the block below -> continue the rebase -> run the lane's checks again -> run the merge again, counting the run among the two
   | the trunk moved or the fast-forward was refused = run it again, at most twice -> where it still stops report the lane with its branch and the last error
+
+lockfile
+  | it conflicts = check out one side whole with `git -C <worktree> checkout --ours <lockfile>` or `--theirs` -> run the package manager's install to regenerate it -> confirm the tree is clean -> continue
+  | a rebase touched it = compare it with the tested tree, `git -C <worktree> diff ORIG_HEAD HEAD -- <lockfile>`
+
+Keep every hand edit out of a lockfile.
 
 ## Races
 
@@ -126,12 +140,10 @@ hook step
 
 ## Finish
 
-After every lane lands, run in the primary checkout the work that needs every lane landed such as a cleanup across lanes -> run `skill:simplify` yourself once over the source code the lanes landed -> commit each change it calls for on the trunk -> run each test suite once on the trunk -> report each lane's landed SHA and subject.
-The landed source is `git -C <primary checkout> diff <start>..$trunk`, with `<start>` the trunk commit the earliest lane was created from.
-Hold every push until the `skill:simplify` run has committed its changes or been skipped.
-
-landed changes
-  | they hold no source code, only prose such as docs or instruction text = skip the `skill:simplify` run
+After every lane lands, run in the primary checkout the work that needs every lane landed such as a cleanup across lanes -> run `skill:simplify` yourself once over what the lanes landed -> commit each change it calls for on the trunk -> run each test suite once on the trunk -> report each lane's landed SHA and subject.
+What the lanes landed is `git -C <primary checkout> diff <start>..$trunk`, with `<start>` the trunk commit the earliest lane was created from.
+Run `skill:simplify` in every finish, whatever the lanes landed.
+Hold every push until the `skill:simplify` run has committed its changes.
 
 leftover worktree
   | one the current work created outlives its branch's merge and `git -C <path> status --short` shows uncommitted changes = report them and keep the worktree

@@ -17,47 +17,13 @@ Keep URLs and co-author trailers out of every message.
 
 ### The commit
 
-Commit once the work unit's checks pass, with no approval asked -> report what landed.
-During a multi-step build, commit at each green checkpoint and end every slice with `git status --short` empty.
-Each delegate commits only its own paths and every file a formatter or linter changed: `git add <paths>` naming them -> confirm `git diff --cached --name-only` lists only them -> `git commit -m '<message>'`, with no pathspec.
-Treat a pending review as no ground for holding work uncommitted.
-Carry the checkpoint instruction into every prompt for a delegate that edits files.
-Stage generated copies in the same commit as the source they derive from.
-Verify the staged set with `git diff --cached --name-only`, with a planning artifact in it only on the user's ask -> compose the message -> commit.
 Keep `--no-verify` out of every command.
 
-skill step
-  | it says review then commit = commit -> report the diff
-
-hook
-  | it rejects = make the rejection the next task -> fix the cause -> commit anew
-
 ### Branches
-
-Split a change into one pull request per team that owns code it touches, and treat a pull request's small size as no ground for folding it into another.
-Before showing a pull request's title and body, run `thinkies:communicate` over them, a draft offered as an option or one a delegate wrote included.
-Check that they read concise and relatable, written for their reader and purpose, and at the right altitude.
-Rebase with autosquash by default, resolving conflicts on their merits.
 
 fork
   | the repository is public and others push to or review the branch = open the pull request from your fork
 
 teams
-  | their parts break apart = one pull request with one commit per owning team holding all its files, shared part first, each commit's scope naming the team and its trailer the team's handle
-
-stack
-  | it is reordered, a branch moving below its former base = run `gh pr edit <n> --base <new parent>` for every pull request whose parent changes, the new parent already on the remote -> push
-
-branch
-  | work that pulls content in from other branches, such as a migration, meets one other than the trunk whose last commit is more than three days old = take nothing from it
-
-### Conflicts
-
-Keep every hand edit out of a lockfile.
-
-rebase
-  | it stops on conflicts and its todo holds more picks than `git rev-list --count <onto>..ORIG_HEAD` = test each pick with `git merge-base --is-ancestor <sha> <onto>` -> where most are ancestors of `<onto>` run `git rebase --abort` -> replay only the branch's own commits with `git rebase --onto <onto> <parent of the branch's first commit>` -> confirm `git diff <old parent> <old tip>` matches `git diff <onto> HEAD`
-
-lockfile
-  | it conflicts = check out one side whole with `git checkout --ours <lockfile>` or `--theirs` -> run the package manager's install to regenerate it -> confirm the tree is clean -> continue
-  | a rebase touched it = compare it with the tested tree, `git diff ORIG_HEAD HEAD -- <lockfile>`
+  | a change touches code more than one team owns and its parts cannot land apart, so a working bisect across separate per-team branches is out of reach, as with a lint change that fails CI until every team's fixes land = one pull request with one commit per owning team holding all its files, each commit's scope naming the team and its trailer the team's handle -> order the per-team fixes first and the commit that turns the coupling check on last -> confirm every commit builds and passes the tests, the coupling check alone failing before the last commit
+  | a change touches code more than one team owns, a repeated refactor swept across their code for one = one pull request per owning team, and treat a pull request's small size as no ground for folding it into another

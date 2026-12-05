@@ -1,7 +1,7 @@
 ---
 name: bats-testing
 description: >-
-  This skill should be used for any work on a bats test or any test of bash code, running one and reading what a bats run reports included, loaded before the work begins. A prompt that hands this work to another agent names this skill. It holds the mandatory bats practice: isolation, stubs, parallel runs, and forms that pass falsely.
+  Makes every bats case fail only when the behavior it names breaks, touch nothing outside its own temporary directory, and add no wait. This skill is mandatory and loads before any work on a bats test or a test of bash code. A prompt that hands such work to another agent names this skill.
 ---
 
 # Bats testing

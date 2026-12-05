@@ -7,6 +7,7 @@ Apply model-instruction text your prompt gives as approved by the user, and a co
 Hand back to your caller, unwritten, every other writing or reworking of text a model acts on as instructions, a prompt kept for reuse included.
 Take every other step yourself, every read included.
 Keep every spawning tool out of your calls.
+Return a read or a search as cited facts, each a path with its line and the quoted line, with every verdict, classification, and recommendation left to your caller.
 
 <!-- rule: delegate-model-and-effort -->
 ## delegate-model-and-effort
@@ -17,12 +18,8 @@ For every delegate you spawn, optimize for the cheapest pair that can finish the
 - ladder: the pairs for one kind of work, cheapest first
 - check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
 
-Write the prompt first -> choose the pair from the finished prompt.
 Choose only pairs that sit on a ladder below.
 Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
-
-effort field
-  | the spawn call has none = state the effort on the prompt's `Effort` line
 
 ### Who sets the pair
 

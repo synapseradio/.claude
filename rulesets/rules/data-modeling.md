@@ -13,7 +13,6 @@ model
 ### The runtime check
 
 Treat every runtime check for a state that should never happen as a modeling decision.
-Test a state only where the type can represent it.
 
 guard
   | a "should never happen" branch outlasts the moves = strengthen the type until the branch disappears, at the first type rung the gain pays for

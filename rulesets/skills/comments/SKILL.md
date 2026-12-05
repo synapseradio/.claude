@@ -1,7 +1,7 @@
 ---
 name: comments
 description: >-
-  This skill should be used when writing or editing source code that has a comment near the change or gains one, loaded before the edit, in any language and any comment form, a docstring included. Changing one line of code beside a comment left untouched counts, and so does a one-line comment. It holds the mandatory rules for where each piece of knowledge belongs, which nearby comments an edit removes, and how to word and size a comment.
+  Decides whether a piece of knowledge belongs in a comment at all, and words and sizes the few that do. This skill is mandatory and loads before every edit to source code beside a comment or adding one, in any language and comment form, whether or not the edit touches the comment's text.
 ---
 
 # Comments
@@ -78,6 +78,7 @@ Set a blank line before a comment block.
 
 comment
   | it would explain an engineering choice = state the domain fact or problem it answers
+  | a banner would divide a file into sections = split the file, with the banner left unwritten
   | a banner would mark a moment = ask first
   | a sentence was reworded to dodge quoting or escaping = write the correct sentence -> add the quoting or escaping that carries it
 

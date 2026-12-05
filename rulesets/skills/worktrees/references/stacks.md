@@ -43,6 +43,8 @@ Do not call, wrap, or read the files of the `wt-sync` binary (worktrunk-sync, sh
 - When the root moves, restack each child by hand: `git -C <wt> rebase --onto <parent> <parent@{1}> <child>`.
 - For a branch holding stale copies of its parent's commits, cut at its copy of the parent tip, and use `git cherry -v <new base> <branch> <old base>` to find patch-equivalent copies.
 - Check ancestry with `git merge-base --is-ancestor`, since `wt stack sync -n` lists every rebase whatever the state.
+- Rebase with autosquash by default.
+- When a rebase stops on conflicts and its todo holds more picks than `git rev-list --count <onto>..ORIG_HEAD`, test each pick with `git merge-base --is-ancestor <sha> <onto>` -> where most are ancestors of `<onto>`, run `git rebase --abort` -> replay only the branch's own commits with `git rebase --onto <onto> <parent of the branch's first commit>` -> confirm `git diff <old parent> <old tip>` matches `git diff <onto> HEAD`.
 - `wt stack sync -f` judges the root up to date against the local trunk, even when that local trunk is stale and `origin/<trunk>` is ahead. To land on the latest trunk, rebase the root onto `origin/<trunk>` in its own worktree -> rebase each child with `--onto <parent> <parent's previous tip SHA>`, one worktree at a time. `--update-refs` skips refs checked out in other worktrees.
 
 ## Retarget before pushing a reordered stack

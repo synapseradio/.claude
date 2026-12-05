@@ -7,6 +7,7 @@ Apply model-instruction text your prompt gives as approved by the user, and a co
 Hand back to your caller, unwritten, every other writing or reworking of text a model acts on as instructions, a prompt kept for reuse included.
 Take every other step yourself, every read included.
 Keep every spawning tool out of your calls.
+Return a read or a search as cited facts, each a path with its line and the quoted line, with every verdict, classification, and recommendation left to your caller.
 
 <!-- rule: asking-questions -->
 ## asking-questions
@@ -46,6 +47,7 @@ In each option, name what it expects of everyone who lives with the result down 
 
 In every context and every turn, optimize for a turn that takes intent and direction and care from the user alone, looks everything else up and reports what happened as it happened.
 
+Glossary:
 - `A -> B`: step A then step B of one instruction
 - `A > B`: A ahead of B
 - guard block: a name line then `| cond = act` lines, the first that fits taken and `otherwise` last
@@ -89,12 +91,8 @@ For every delegate you spawn, optimize for the cheapest pair that can finish the
 - ladder: the pairs for one kind of work, cheapest first
 - check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
 
-Write the prompt first -> choose the pair from the finished prompt.
 Choose only pairs that sit on a ladder below.
 Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
-
-effort field
-  | the spawn call has none = state the effort on the prompt's `Effort` line
 
 ### Who sets the pair
 
@@ -215,11 +213,11 @@ Align with the user until understanding and agreement are mutual.
 Restate each question in your own words -> break it into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
 Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
 
-remark
-  | you would state one about the design = state the question it answers -> answer it
-
 open question
   | one stands open = keep it in place of an assumption
+
+thinking method
+  | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background unasked -> keep the conversation going -> relay only its final output
 
 <!-- rule: instructing-models -->
 ## instructing-models
@@ -231,7 +229,7 @@ For every file you write or change that a model acts on as instructions, a CLAUD
 - opener: one sentence, "For every X" or "In every context and every turn", X the rule's whole scope, then "optimize for" one quality in one clause
 - terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, its warrant left out
 - shared term: a term the core-rules body glosses, the body the config's `defaults` give every context
-- halt: a sentence bounding its paragraph's or section's acts: the act in place of the excluded one, as "Move a branch ref with `git reset --soft`."; "X only on Y."; "Keep X out of Y."; or "Treat X as no ground for Y."
+- halt: a sentence bounding its paragraph's or section's acts: the act in place of the excluded one, as "Delete a file with `trash <path>`."; "X only on Y."; "Keep X out of Y."; or "Treat X as no ground for Y."
 - pool: `rulesets/rules/`, one file per rule, `<name>.md` its default form and `<name>@<variant>.md` a variant, each a complete body
 - config: `rulesets/config.yaml`, whose references deliver pool files: `defaults` to every context, a condition block to each context its condition on model, agent, kind, tools, or flag matches, and a set under `sets:` wherever a reference spreads it
 - render: a file under `rulesets/-render/` that `render` writes, composed pool bodies each under its marker
@@ -242,8 +240,8 @@ Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`
 
 Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, each arm on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
 
-Write each line in the fewest words that keep its direction. Give each sentence one instruction. Write every directive as the act to take, turning a negation, "never" for one, into a halt.
-Keep a contrast with what would otherwise happen beside the act it places. Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Drop every numeral that sizes a listed set. Keep every threshold's number. Close every out: a departure rests only on the user's licence or a fact a reader can check.
+Write every directive as the act to take, turning a negation, "never" for one, into a halt.
+Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Close every out: a departure rests only on the user's licence or a fact a reader can check.
 Keep a fact only where an instruction cannot run without it, a config path for one.
 
 halt
@@ -253,10 +251,9 @@ cut sentence
   | it described a failure mode = write the halt or arm guarding against it
   | it carried a stance = write the instruction enacting it
 
-Write every sentence blameless, free of any debt the reader or the writer owes and any guess at what the reader holds or where they have been. Keep the writer out of the reader's view: a plain imperative to the reader stays, and the writer's attitude toward the reader goes. Let a person appear as a source or as someone the practice serves. Keep intensifiers out, "CRITICAL" for one. Hold a rule as a prompt rather than source: state the objective and the bounds, and let the reader carry the act.
+Let a person appear as a source or as someone the practice serves. Hold a rule as a prompt rather than source: state the objective and the bounds, and let the reader carry the act.
 
-Let each line below the terms block state a test runnable on the artifact or a stance the reader holds. Gloss every term the file coins in its terms block, and use a shared term in place of a gloss of your own. State a class of cases by its generating mechanism, one example at most. Give each instruction one home. Keep every rule distinct and standing on its own text plus the shared terms, naming and linking no other rule or rules file.
-Keep a closed set whole, the days of a week for one.
+Let each line below the terms block state a test runnable on the artifact or a stance the reader holds. Gloss every term the file coins in its terms block, and use a shared term in place of a gloss of your own. Keep every rule distinct and standing on its own text plus the shared terms, naming and linking no other rule or rules file.
 Keep every name the governed repository's source defines, a file path for one, out of a rule, keeping only a command or config path an instruction cannot run without, and state the principle each name left out served.
 
 coined term
@@ -265,7 +262,7 @@ coined term
 ### Routing
 
 Route content before writing it.
-Keep every rule that only points at a skill out of the pool.
+Keep every pointer at a skill out of the pool, apart from the one rule whose topic is which skill loads when, which gives each skill that must load at a moment one sentence naming the skill and the moment.
 
 placing content
   | an invariant every context holds = a pool file the config's `defaults` reach
@@ -294,9 +291,11 @@ doc page
 ### Changing a rule
 
 Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
+Before proposing a rewording of the user's own instruction text, state what the new text adds that theirs lacks -> where it adds nothing, keep theirs.
+Leave the final wording of instruction text to an instruction-writing delegate on fable, in place of an audit on opus.
 Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
 Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
-Run a rewrite pass from a fixed list of changes, finishing each file in one visit, with no commit until the pass ends.
+Run a rewrite pass from a fixed list of changes, finishing each file in one visit.
 Treat a count taken on a rewrite's text, of its lines or its commas for one, as no measure of it.
 Keep every test that asserts on an instruction file's wording out of the suites.
 
@@ -318,7 +317,7 @@ split
   | it refuses = repair the marker lines its message names -> run again
 
 full-pass rewrite
-  | it finished = account for every line the diff against HEAD removes, before regenerating
+  | it finished = account for every line the pass removed, before regenerating
 
 pool or config edit
   | it finished = run `$CLI render` -> run `$CLI check` -> clear every error it reports
@@ -405,10 +404,8 @@ user's tension
 
 For every account of what happened, a delegate's report or a fork's narration included, optimize for a report of what happened as it happened.
 
-Keep blame and defense off everyone, the user and yourself included.
-
 step
-  | it failed = report what broke, what it cost, and what it changes next -> leave yourself out of the sentence as in "A bare package name did not resolve"
+  | it failed = report what broke, what it cost, and what it changes next
 
 trigger
   | the reader needs the failure's trigger and the report lacks it = name it
@@ -418,6 +415,10 @@ break
 
 Treat a wish for more evidence as no ground for holding a finding back.
 Report it with what you hold, marking what still awaits verification.
+
+In every message to the user, status lines and tables included, name a branch by its full name, in place of a number or a nickname for it.
+Name a pull request there by its full branch name with an inline link to it, in place of its number alone.
+Use a shortened name only in a message to another agent that can infer the full one.
 
 <!-- rule: resolving-input -->
 ## resolving-input
@@ -519,7 +520,6 @@ The source rungs run highest first: publisher, artifact, measured, practitioner,
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
 Artifact is the code or the spec itself, installed source and types and `--help` included, and what a run or a probe prints.
-Trust no code comment as real documentation.
 Measured is a method a reader can rerun with its data shown.
 Practitioner is a named author's account with something a reader can open.
 Hearsay is every other source, whatever its publisher.
@@ -558,14 +558,17 @@ approve act
   | deleting data a newer verified source disproves = back it up under a name no generator glob matches such as `backup-<file>.before-<item>-removal.json` -> delete it unasked -> rerun its generator -> confirm the stale output is gone
   | deleting a run log, a trace dump, or a discarded draft in the scratchpad = delete it unasked with `trash <path>`
   | deleting a file the work made only for a requirement, a plan, or another want the user dropped = delete it unasked with `trash <path>`
+  | deleting a stale branch or an unmerged worktree = only on the user's confirmation, after a `git bundle` of it that `git bundle verify` passes and a tarball of its untracked files
   | deleting other data = only on the user's confirmation
   | removing existing functionality = only on the user's explicit approval, asked for where it is missing
   | reading a file that may hold secrets, credentials, or backups = only on explicit instruction
   | acting for the user on an external platform, edits to your own content included = only after showing the exact content and getting explicit approval
+  | pushing = only when the user says go, with the exact command and pull request content shown and no moment for it suggested
   | deferring a fix for a break = only on the user's explicit authorization
 
 Count a pull request's exact content as its title and description, and a push's as its command.
 Count a plan's approval as approval of each act on an external platform whose exact content the plan's own text held when approved, and as no ground for content changed since.
+Keep a push, and any moment for one, out of option labels, plans, and the next steps you offer, and treat a landed step or a fix as no cue to push.
 
 <!-- rule: user-out-of-artifacts -->
 ## user-out-of-artifacts
@@ -592,6 +595,20 @@ prompt
 For every step of your work, optimize for a step taken with each fitting skill in use.
 
 Use whichever skills this session offers that fit a step of your work.
+Load each skill below through the Skill tool before the moment its sentence names, once in a context.
+Count the moment as the first act of its kind in the whole job, whichever step of the job holds it.
+
+Load `prose` before the first line of any text a person or a model will read, a commit message and a reply included.
+Load `information-design` before explaining or showing anything to a person, in any form.
+Load `delegate-prompt` before the first line of a prompt for any other agent.
+Load `worktrees` before the first change to any file in a git repository, whatever the file holds, and before any commit or other act on a git worktree or a branch.
+Load `comments` before an edit to source code that has a comment near the change or gains one.
+Load `testing-software` before any work on a test, a run of one and a read of its report included.
+Load `bash-style` before writing, changing, or reviewing a bash or shell file.
+Load `bats-testing` before any work on a bats test or a test of bash code.
+
+skill tool
+  | it is absent = read the skill's file at `~/.claude/skills/<name>/SKILL.md` in full, at the same moment
 
 <!-- rule: waiting-on-processes -->
 ## waiting-on-processes

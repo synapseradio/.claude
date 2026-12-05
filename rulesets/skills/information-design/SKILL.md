@@ -1,7 +1,7 @@
 ---
 name: information-design
 description: >-
-  This skill should be used when conveying anything to a person, loaded before explaining or showing it in any form, a diagram included. It holds the reference for fitting the form to the reader, teaching in steps, and reaching more than one sense.
+  Decides the form an idea takes so that a particular person can find it, understand it, trust it, and use it. This skill must load before conveying anything to a person, in any form and any medium: it fits the form to the reader, teaches in steps, and reaches more than one sense.
 ---
 
 # Information design
@@ -76,8 +76,7 @@ The reader's question picks the form. Run the chooser for any case not obvious f
 All scripts use only the Python standard library, run on Python 3.9 or later, need no network, install nothing, and write only to standard output. Run them from this skill's directory:
 
 ```bash
-uv run --no-project scripts/<name>.py <arguments>     # where uv is present
-python3 scripts/<name>.py <arguments>                 # otherwise
+uv run --no-project scripts/<name>.py <arguments>
 ```
 
 | Script | Does | Exit status |

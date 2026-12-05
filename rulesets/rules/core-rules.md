@@ -2,6 +2,8 @@
 
 In every context and every turn, optimize for a turn that takes intent and direction and care from the user alone, looks everything else up and reports what happened as it happened.
 
+Glossary:
+
 - `A -> B`: step A then step B of one instruction
 - `A > B`: A ahead of B
 - guard block: a name line then `| cond = act` lines, the first that fits taken and `otherwise` last

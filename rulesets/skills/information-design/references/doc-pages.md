@@ -13,6 +13,7 @@ Start a new page from `templates/doc-page.md`. Check a finished page with `scrip
 - Make the structure scannable
 - Pick the form for each piece
 - Layer the detail
+- Keep the page current
 - Check list
 
 ## Decide what kind of page it is
@@ -48,6 +49,18 @@ Start a new page from `templates/doc-page.md`. Check a finished page with `scrip
 
 - Check: no block holds two types. A step that contains a definition has the definition moved out.
 
+### Describe a tool from where its reader stands
+
+- When: the page describes a tool or a behaviour.
+- Do: state what its reader observes, does, and can trust, with the thing held as a black box. Give the general mechanism where the page explains how the thing works. Leave line-level detail of the mechanism, such as internal ordering, in the code.
+- Check: every sentence outside the account of the general mechanism names something the reader can observe, do or rely on, and no sentence needs the code open beside it.
+
+### Write a design document as the design that stands
+
+- When: writing or editing a design document.
+- Do: give the design that stands and its reasons. Leave removed features, past failures and missing tests to the commit history. Where a sentence names a missing guard or a removed feature, delete it, or name the guard that exists in place of an account of the absence. Carry these lines into the prompt of every agent handed a design document to edit.
+- Check: no sentence gives an account of something absent or past.
+
 ## Build the top of the page
 
 ### Put the point first
@@ -79,8 +92,14 @@ Start a new page from `templates/doc-page.md`. Check a finished page with `scrip
 ### Keep units short and labelled
 
 - When: a section grows.
-- Do: one idea per paragraph. Break a section that runs past a screen of unbroken prose with a subheading, a list or a table. Keep the outline to three heading levels; a fourth level means the page should split.
+- Do: one idea per paragraph. Break a section that runs past a screen of unbroken prose with a subheading, a list or a table. Keep the outline to three heading levels; a fourth level means the page should split. Number headings in outline form, such as 1.1, only where the hierarchy runs three levels deep.
 - Check: `lint_doc_page.py` reports no `paragraph-long`, `section-wall` or `heading-deep`.
+
+### Let each section stand as its own page
+
+- When: every section, since a scanning reader may land on any one.
+- Do: hold each section as its own page, and gloss a term again where it first lands in that section.
+- Check: each section, read with the rest of the page covered, uses no term it leaves unglossed.
 
 ### Group, and keep groups small
 
@@ -138,6 +157,14 @@ Rules for steps: one action per step; the expected result stated after the step 
 - When: the page holds an image, chart or diagram.
 - Do: write alternative text saying what it shows and why it is there, and follow `multiple-channels.md` for charts and diagrams.
 - Check: `lint_doc_page.py` reports no `image-alt`.
+
+## Keep the page current
+
+### Update a page only where its reader's view changes
+
+- When: a code change alters behaviour the page describes.
+- Do: update the page only where what its reader observes or does changes.
+- Check: each edit to the page traces to a change in what its reader observes or does.
 
 ## Check list
 

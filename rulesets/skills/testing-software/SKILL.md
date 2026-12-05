@@ -1,7 +1,7 @@
 ---
 name: testing-software
 description: >-
-  This skill should be used for any work on any test, in any language or runner, loaded before the work begins. A prompt that hands this work to another agent names this skill. One added case counts, as do one run of an existing suite and reading what a test run reports. It holds the mandatory rules for which behaviors get a test, how a test stays isolated from the machine and leaves none of its files behind, how to judge a test by reading it, and what a passing run lets you claim.
+  Keeps a suite to few tests, each failing only when a behavior a person relies on breaks, on any machine, leaving nothing behind. This skill is mandatory and loads before any work on any test, a run included, in any language or runner. A prompt that hands such work to another agent names this skill.
 ---
 
 # Tests
@@ -93,7 +93,7 @@ Name the property a change promises -> check that property directly.
 Report a skipped test as one that did not run, and its behavior as unshown.
 
 failing test
-  | it fails on a branch with changes = hold the branch as its cause -> find the change that caused it and fix it, with runs on the base and the word "unattributed" kept out
+  | it fails on a branch with changes = count it as blocking the branch -> make a task for it -> find what breaks it and fix it, treating its predating the branch as no ground for accepting it, with every run made to show where the failure came from kept out, one on the base included, and the word "unattributed" kept out
 
 run
   | it reports no tests found = count it as a miss, its exit code as no ground for a pass -> run the suite through the runner its own package declares

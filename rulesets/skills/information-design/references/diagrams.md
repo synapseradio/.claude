@@ -23,9 +23,9 @@ A diagram earns its place when the content is spatial or relational, so that pos
 - Do: use a diagram when the reader must see connections, containment, branching, parallel activity or position. Use a numbered list for a straight sequence, a table for options against criteria, a decision table for combinations of conditions. Run the chooser on the structure:
 
 ```bash
-python3 scripts/choose_form.py --question process --items 7 --branches 3
-python3 scripts/choose_form.py --question structure --items 14
-python3 scripts/choose_form.py --question steps --items 6
+uv run --no-project scripts/choose_form.py --question process --items 7 --branches 3
+uv run --no-project scripts/choose_form.py --question structure --items 14
+uv run --no-project scripts/choose_form.py --question steps --items 6
 ```
 
   The questions it knows for structure: `steps`, `process`, `decision`, `structure`, `hierarchy`, `interaction`, `states`, `schedule`, `options`.

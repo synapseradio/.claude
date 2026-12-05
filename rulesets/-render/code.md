@@ -14,7 +14,6 @@ model
 ### The runtime check
 
 Treat every runtime check for a state that should never happen as a modeling decision.
-Test a state only where the type can represent it.
 
 guard
   | a "should never happen" branch outlasts the moves = strengthen the type until the branch disappears, at the first type rung the gain pays for
@@ -89,6 +88,8 @@ repair
 
 For every repository's toolchain and lint rules and every dependency you add or change, optimize for code that passes the checks the toolchain runs, on dependencies pinned the way the repository pins them.
 
+Apply the toolchain and lint-rule sections below to source in every language but shell.
+
 ### Toolchain
 
 Before the first source file, extend what the repository has into the language's standard toolchain -> write each line to pass it.
@@ -103,7 +104,6 @@ commit hook
 ### Dependencies
 
 Treat fewer dependencies as no ground for hand-rolling a job, and a missing module as no ground for a standard-library stand-in or for dropping the task.
-Install a Python tool with `uv tool install`.
 State the package and version in the message that installs it.
 Declare every direct dependency at an exact version or a `~` patch range, `~` by default.
 Add a package bare, with its version kept off the command line -> narrow the range the package manager wrote.
@@ -118,11 +118,10 @@ dependency
 
 Keep every lint rule enabled.
 Read a lint rule's own metadata, its fix classification and severity, before predicting what a fix run changes.
-Take a git hook's own edits as they land, with diffing or auditing them kept out.
 
 lint rule
   | it conflicts with a compiler strictness flag = change the types or the interface until both pass, the config unchanged
-  | its premise misses a package, such as a React hook rule where no React code runs = disable it in that package's own config alone, with a comment linking the rule's docs
+  | its premise misses a package, such as a React hook rule where no React code runs = disable it in that package's own config alone
   | unsure whether the premise applies = ask before disabling
 
 <!-- rule: writing-code -->
@@ -144,19 +143,24 @@ Build the behavior and mechanism the request names with only the options and cas
 Validate at system boundaries.
 Fix the interface before the implementation.
 Ask before adding a compatibility layer.
-Prefer fewer moving parts, fewer dependencies, fewer assumptions.
+Prefer fewer moving parts and fewer assumptions.
 Take the smallest working steps: correct first, clear second, fast third.
 Add complexity only for a scenario that can happen.
 Hold each interface to its contract, and reshape the code behind it to fit.
 Ask how someone changes this next, and keep the code simple enough to make that change easy.
 Name a thing for what it is.
 Give each failure or chosen case that callers handle differently its own kind, and put it into words where it is shown.
+Hold two events, hooks, sources, or handlers with different names as different things, and treat a likeness between them as no ground for one standing in for the other.
 
 design
   | an abstraction turns out wrong or fits badly = redesign it, in place of copying code around it
   | shared code branches per caller = split it into abstractions each caller owns
   | an accurate name would join two actions = split the function
   | a function's name alone leaves a caller guessing what the call does = rename it
+  | code handles named events = give each name its own handler or match case, calling one shared function from both where two behave alike -> confirm with a live probe which events fire before relying on one
+
+wait
+  | a script would sleep or pause for a fixed settle time = add it only where the step demonstrably fails without it, a guess that another system needs time counting as no ground -> otherwise read the state directly, check once after the whole batch, or block on a command that returns when the state changes
 
 ### Files
 
@@ -164,7 +168,6 @@ Give each file one domain of concern, behind a well-defined boundary and a simpl
 Keep a same-stem pair, such as `name.js` beside `name.ts`, out of every directory.
 
 file
-  | a banner comment would divide it into sections = split it
   | a design puts several concerns in it = split them, in place of following the design's module table
   | you port it to another language = remove the original in the same change as a git rename -> re-point every reference to its old path, ownership files included
 
@@ -179,9 +182,10 @@ unused code
 
 Verify a change through the plan's checks and the checks the project already has.
 Count a finding as fixed or closed only after every part its claim names had a live read.
+Describe what protects a thing, in code, plans, and reports, only by the test, type, or check that fails when it drifts.
 
 verify
   | a refactor must keep output = diff every generated artifact byte for byte against a pre-change baseline at each increment
   | a part resists a live read = reach it through another input method, or report exactly what blocks it with the finding left open
-  | a check or build fails on a branch with changes = hold the branch as its cause -> find the change that caused it and fix it, with runs on the base and the word "unattributed" kept out
-  | a check reports that it ran nothing = count it as a miss, its exit code as no ground for a pass
+  | a build or a check other than a test run fails on a branch with changes = count it as blocking the branch -> make a task for it -> find what breaks it and fix it, treating its predating the branch as no ground for leaving it, with every run made to show where the failure came from kept out, one on the base included, and the word "unattributed" kept out
+  | a check other than a test run reports that it ran nothing = count it as a miss, its exit code as no ground for a pass
