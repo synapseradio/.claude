@@ -171,10 +171,12 @@ content a comment would hold
 
 existing comment
   | code, a test, a script, or a doc depends on an anchor beside your edit = report the anchor and each thing that depends on it to your caller -> write the replacement in code where your task covers it
+  | moving what one beside your edit holds to its home would change what the code does for a caller, as a new validation that raises would = report the comment and the home you propose to your caller -> leave the comment and the code as they stand
   | one beside your edit holds a promise or an expectation, or serves as an anchor = move what it holds to its home above -> remove the comment in that edit
 
 Treat a comment as no ground for a claim about what code does or must do -> read the code or run it for that claim.
 Keep every dependence on a comment's text or position out of the code, tests, scripts, and docs you write.
+Treat these limits as no ground for removing or rewording a comment that holds no promise, holds no expectation, and serves as no anchor.
 
 <!-- rule: core-rules -->
 ## core-rules

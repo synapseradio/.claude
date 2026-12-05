@@ -83,6 +83,7 @@ invariant
 
 edit
   | code, a test, a script, or a doc depends on an anchor beside it = report the anchor and each thing that depends on it to whoever asked for the change -> write the replacement in code where the change covers it
+  | moving what a nearby comment holds to its home would change what the code does for a caller, as a new validation that raises would = report the comment and the home you propose to whoever asked for the change -> leave the comment and the code as they stand
   | a nearby comment holds a promise or an expectation, or serves as an anchor = move what it holds to its home under Routing -> remove that comment in that edit
   | it leaves a nearby comment restating its neighbors, contradicting the code, or recounting a path left behind = remove that comment in that edit
 
