@@ -2,7 +2,7 @@
 models: opus sonnet haiku fable
 defaults: core.*
 sets:
-  core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines dropped-aims user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes using-skills
+  core: core-rules determinism-over-tokens sorting reporting reasoning-guidelines dropped-aims user-approval user-out-of-artifacts exact-edits scratchpad waiting-on-processes using-skills comment-limits
   reasoning: claims
   lookup: search-tools
   code: engineering.* data-modeling repairing debugging
