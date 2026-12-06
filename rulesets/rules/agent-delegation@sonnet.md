@@ -14,7 +14,6 @@ route step
   | writing or reworking model instructions, with a spawning tool in hand = spawn it
   | writing or reworking model instructions = hand it back to your caller unwritten
   | no spawning tool is in hand = act directly
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | plan work the plan gives to a named agent, with you running the plan's work as a delegate = make the roster spawn as the plan names its agent type and model and effort
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | a write a ready script or a command stated whole carries out, such as an API PATCH, a page tool's apply and readback, or a ledger update = run it yourself at once

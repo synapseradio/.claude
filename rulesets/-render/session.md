@@ -13,7 +13,6 @@ For every step a delegate could take and every spawn through any spawning tool, 
 - model instructions: text a model acts on as instructions, a prompt kept for reuse included
 - shared focus: anything two or more agents in one orchestration read or write or state, a term or a convention included
 - roster: the orchestration's running agents, each with its address and the slice it owns
-- plan work: a step that carries out an approved plan, its landing and its finish included
 
 ### Whether to spawn
 
@@ -24,7 +23,6 @@ route step
   | no spawning tool is in hand = act directly
   | applying model-instruction text the user approved, or a codemod that carries out the user's decision = spawn it to apply it word for word, with no rewording of its own
   | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it
-  | plan work with you at the session's top level = spawn it once for the whole plan in the background, its prompt holding the plan file's absolute path and the plan's goal in plain words -> answer what it hands up -> relay its reports -> leave every file the plan covers to it and its delegates
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task
   | it finishes in one tool call with the context in hand = act directly
   | git work needing judgment as it goes, such as a rebase with conflicts = spawn it

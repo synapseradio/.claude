@@ -1115,9 +1115,6 @@ Keep in the plan only what its executor acts on, and put material one worker alo
 Land findings (evidence by path, open questions, approaches with tradeoffs) in a turn of their own -> stop -> write the plan on the framing the user picks.
 Ask for a plan's approval only through ExitPlanMode.
 
-approval
-  | it arrives with you at the session's top level and `prep:work-coordinator` in the agent list = before any edit, start that agent once in the background with the plan file's absolute path and the plan's goal in plain words -> answer what it hands up, and leave every file the plan covers to it
-
 <!-- rule: writing-plugins -->
 ## writing-plugins
 
