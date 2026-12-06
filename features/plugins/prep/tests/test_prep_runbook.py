@@ -12,7 +12,6 @@ whose version may differ from the one the skill requests through uv.
 
 import ast
 import hashlib
-import itertools
 import json
 import os
 import shutil
@@ -145,23 +144,43 @@ class World:
             check=False,
         )
 
+    def repository(self, name: str) -> Path:
+        """Make a git repository on branch `trunk` holding one empty commit."""
+        path = self.root / name
+        path.mkdir()
+        self.git(path, "init", "--initial-branch", "trunk")
+        self.git(path, "commit", "--allow-empty", "-m", "first")
+        return path
+
     def init(
-        self, home: str, *extra: str, plan: str = "my-plan", cwd: Path | None = None
+        self,
+        home: str,
+        *extra: str,
+        plan: str = "my-plan",
+        cwd: Path | None = None,
+        data: str | None = None,
     ) -> subprocess.CompletedProcess[str]:
         return self.runbook(
-            "init", "--home", home, "--data", str(self.data), "--plan-name", plan,
-            *(["--cwd", str(cwd)] if cwd else []), *extra,
+            "init", "--home", home, "--data", str(self.data) if data is None else data,
+            "--plan-name", plan, *(["--cwd", str(cwd)] if cwd else []), *extra,
         )  # fmt: skip
+
+    def new_runbook(self, home: str = "{data}/rb", *extra: str) -> Path:
+        return Path(parsed(self.init(home, *extra))["runbook"])
+
+    def nest(self, parent: Path, name: str, *extra: str) -> subprocess.CompletedProcess[str]:
+        return self.runbook("init", "--parent", str(parent), "--plan-name", name, *extra)
+
+    def status(self, runbook: Path) -> subprocess.CompletedProcess[str]:
+        return self.runbook("status", "--runbook", str(runbook))
+
+    def check(self, runbook: Path, target: Path) -> subprocess.CompletedProcess[str]:
+        return self.runbook("check", "--runbook", str(runbook), "--to", str(target))
 
 
 @pytest.fixture
 def world(sandbox_root: Path) -> World:
-    directory = sandbox_root / f"t{next(_counter)}"
-    directory.mkdir()
-    return World(directory)
-
-
-_counter = itertools.count()
+    return World(Path(tempfile.mkdtemp(dir=sandbox_root)))
 
 
 def parsed(result: subprocess.CompletedProcess[str]) -> dict:
@@ -173,22 +192,34 @@ def digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def test_init_creates_the_layout_at_the_default_home_and_reports_it(world: World) -> None:
-    result = world.init("", "--form", "lean", "--file", "lane-one.md")
-
-    assert result.returncode == 0, result.stderr
-    runbook = world.data / "runbooks" / world.work.name / "my-plan.runbook"
-    report = json.loads(result.stdout)
+def assert_layout(report: dict, runbook: Path) -> None:
     assert report["runbook"] == str(runbook)
     assert report["plan"] == str(runbook / "plan.md")
     assert report["artifacts"] == str(runbook / "artifacts")
     assert report["logs"] == str(runbook / "logs")
     assert (runbook / "artifacts").is_dir()
     assert (runbook / "logs").is_dir()
-    assert (runbook / "plan.md").read_text() == LEAN_PLAN
     assert str(runbook / "plan.md") in report["created"]
-    assert str(runbook / "lane-one.md") in report["created"]
     assert report["kept"] == []
+
+
+def assert_usage_error(result: subprocess.CompletedProcess[str], argument: str) -> None:
+    assert result.returncode == 2
+    assert result.stdout == ""
+    lines = result.stderr.splitlines()
+    assert len(lines) == 1
+    assert argument in lines[0]
+
+
+def test_init_creates_the_layout_at_the_default_home_and_reports_it(world: World) -> None:
+    result = world.init("", "--form", "lean", "--file", "lane-one.md")
+
+    assert result.returncode == 0, result.stderr
+    runbook = world.data / "runbooks" / world.work.name / "my-plan.runbook"
+    report = json.loads(result.stdout)
+    assert_layout(report, runbook)
+    assert (runbook / "plan.md").read_text() == LEAN_PLAN
+    assert str(runbook / "lane-one.md") in report["created"]
 
 
 @pytest.mark.parametrize("home", ["", "   ", "${user_config.runbook_home}"])
@@ -198,22 +229,26 @@ def test_an_unset_home_resolves_by_the_default_template(world: World, home: str)
     assert report["runbook"] == str(world.data / "runbooks" / world.work.name / "my-plan.runbook")
 
 
-def test_data_home_and_plan_tokens_resolve(world: World) -> None:
-    by_data = parsed(world.init("{data}/by-data/{plan}"))
-    by_home = parsed(world.init("{home}/by-home/{plan}"))
-    by_tilde = parsed(world.init("~/by-tilde/{plan}"))
+@pytest.mark.parametrize(
+    ("home", "base", "relative"),
+    [
+        ("{data}/by-data/{plan}", "data", "by-data/my-plan"),
+        ("{home}/by-home/{plan}", "home", "by-home/my-plan"),
+        ("~/by-tilde/{plan}", "home", "by-tilde/my-plan"),
+    ],
+)
+def test_data_home_and_plan_tokens_resolve(
+    world: World, home: str, base: str, relative: str
+) -> None:
+    report = parsed(world.init(home))
 
-    assert by_data["runbook"] == str(world.data / "by-data/my-plan")
-    assert by_home["runbook"] == str(world.home / "by-home/my-plan")
-    assert by_tilde["runbook"] == str(world.home / "by-tilde/my-plan")
+    assert report["runbook"] == str(getattr(world, base) / relative)
 
 
 def test_project_branch_and_repo_follow_the_repository_holding_the_git_directory(
     world: World,
 ) -> None:
-    repository = world.root / ".claude"
-    repository.mkdir()
-    world.git(repository, "init", "--initial-branch", "trunk")
+    repository = world.repository(".claude")
     inside = repository / "deep" / "folder"
     inside.mkdir(parents=True)
 
@@ -225,10 +260,7 @@ def test_project_branch_and_repo_follow_the_repository_holding_the_git_directory
 
 
 def test_a_linked_worktree_resolves_project_and_repo_to_the_primary_checkout(world: World) -> None:
-    primary = world.root / "primary"
-    primary.mkdir()
-    world.git(primary, "init", "--initial-branch", "trunk")
-    world.git(primary, "commit", "--allow-empty", "-m", "first")
+    primary = world.repository("primary")
     linked = world.root / "linked"
     world.git(primary, "worktree", "add", "-b", "feature", str(linked))
 
@@ -240,10 +272,7 @@ def test_a_linked_worktree_resolves_project_and_repo_to_the_primary_checkout(wor
 
 
 def test_a_segment_whose_token_is_empty_is_dropped(world: World) -> None:
-    detached = world.root / "detached"
-    detached.mkdir()
-    world.git(detached, "init", "--initial-branch", "trunk")
-    world.git(detached, "commit", "--allow-empty", "-m", "first")
+    detached = world.repository("detached")
     world.git(detached, "checkout", "--detach")
 
     outside = parsed(world.init("{data}/{project}/{branch}/{plan}"))
@@ -268,16 +297,9 @@ def test_a_segment_whose_token_is_empty_is_dropped(world: World) -> None:
 def test_a_usage_error_exits_2_with_one_line_naming_the_argument(
     world: World, home: str, data: str | None, plan: str, argument: str
 ) -> None:
-    result = world.runbook(
-        "init", "--home", home, "--data", world.data.as_posix() if data is None else data,
-        "--plan-name", plan,
-    )  # fmt: skip
+    result = world.init(home, plan=plan, data=data)
 
-    assert result.returncode == 2
-    assert result.stdout == ""
-    lines = result.stderr.splitlines()
-    assert len(lines) == 1
-    assert argument in lines[0]
+    assert_usage_error(result, argument)
     assert list(world.data.iterdir()) == []
 
 
@@ -296,27 +318,27 @@ def test_init_run_twice_leaves_every_existing_file_as_it_was(world: World) -> No
     assert {str(plan), str(agent)} <= set(second["kept"])
 
 
-def test_a_form_writes_plan_md_from_the_four_backtick_block_of_its_template(world: World) -> None:
-    lean = parsed(world.init("{data}/lean", "--form", "lean"))
-    brief = parsed(world.init("{data}/brief", "--form", "brief"))
+@pytest.mark.parametrize(("form", "plan_text"), [("lean", LEAN_PLAN), ("brief", BRIEF_PLAN)])
+def test_a_form_writes_plan_md_from_the_four_backtick_block_of_its_template(
+    world: World, form: str, plan_text: str
+) -> None:
+    report = parsed(world.init(f"{{data}}/{form}", "--form", form))
 
-    assert Path(lean["plan"]).read_text() == LEAN_PLAN
-    assert Path(brief["plan"]).read_text() == BRIEF_PLAN
+    assert Path(report["plan"]).read_text() == plan_text
 
 
 def test_a_file_is_written_from_the_first_block_of_the_run_book_header_template(
     world: World,
 ) -> None:
-    report = parsed(world.init("{data}/rb", "--file", "lane-one.md", "--file", "unit-two.md"))
+    runbook = world.new_runbook("{data}/rb", "--file", "lane-one.md", "--file", "unit-two.md")
 
-    runbook = Path(report["runbook"])
     assert (runbook / "lane-one.md").read_text() == FILE_HEADER
     assert (runbook / "unit-two.md").read_text() == FILE_HEADER
     assert not (runbook / "plan.md").exists()
 
 
 def test_publish_leaves_the_target_holding_the_bytes_of_plan_md(world: World) -> None:
-    runbook = Path(parsed(world.init("{data}/rb"))["runbook"])
+    runbook = world.new_runbook()
     content = b"# Plan\r\n\xff\xfe no final newline  "
     (runbook / "plan.md").write_bytes(content)
     target = world.root / "plan-mode-file.md"
@@ -337,18 +359,18 @@ def test_publish_leaves_the_target_holding_the_bytes_of_plan_md(world: World) ->
 def test_check_exits_0_on_identical_files_and_1_on_differing_or_missing_ones_and_writes_nothing(
     world: World,
 ) -> None:
-    runbook = Path(parsed(world.init("{data}/rb"))["runbook"])
+    runbook = world.new_runbook()
     (runbook / "plan.md").write_bytes(b"the plan")
     target = world.root / "plan-mode-file.md"
     absent = world.root / "absent.md"
 
     target.write_bytes(b"the plan")
-    same = world.runbook("check", "--runbook", str(runbook), "--to", str(target))
+    same = world.check(runbook, target)
     target.write_bytes(b"the plan, changed")
-    differs = world.runbook("check", "--runbook", str(runbook), "--to", str(target))
-    missing_target = world.runbook("check", "--runbook", str(runbook), "--to", str(absent))
+    differs = world.check(runbook, target)
+    missing_target = world.check(runbook, absent)
     (runbook / "plan.md").unlink()
-    missing_plan = world.runbook("check", "--runbook", str(runbook), "--to", str(target))
+    missing_plan = world.check(runbook, target)
 
     assert [r.returncode for r in (same, differs, missing_target, missing_plan)] == [0, 1, 1, 1]
     assert json.loads(same.stdout)["identical"] is True
@@ -363,13 +385,13 @@ def test_check_exits_0_on_identical_files_and_1_on_differing_or_missing_ones_and
 def test_status_names_the_session_or_the_coordinator_as_the_one_who_works_the_run_book(
     world: World,
 ) -> None:
-    runbook = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+    runbook = world.new_runbook("{data}/rb", "--form", "lean")
     (runbook / "notes.md").write_text("not a worker file")
-    alone = world.runbook("status", "--runbook", str(runbook))
+    alone = world.status(runbook)
     for name in ("unit-b.md", "lane-a.md", "agent-c.md"):
         (runbook / name).write_text("worker")
     (runbook / "artifacts" / "lane-nested.md").write_text("not at the top level")
-    with_workers = world.runbook("status", "--runbook", str(runbook))
+    with_workers = world.status(runbook)
 
     assert alone.returncode == with_workers.returncode == 0
     assert json.loads(alone.stdout) == {
@@ -387,9 +409,9 @@ def test_status_names_the_session_or_the_coordinator_as_the_one_who_works_the_ru
 
 
 def test_status_exits_1_where_plan_md_is_missing(world: World) -> None:
-    runbook = Path(parsed(world.init("{data}/rb"))["runbook"])
+    runbook = world.new_runbook()
 
-    result = world.runbook("status", "--runbook", str(runbook))
+    result = world.status(runbook)
 
     assert result.returncode == 1
     assert json.loads(result.stdout)["plan"] is None
@@ -399,58 +421,45 @@ def test_the_script_parses_at_the_python_floor() -> None:
     ast.parse(SCRIPT.read_text(), filename=str(SCRIPT), feature_version=FLOOR)
 
 
-def _nest(world: World, parent: Path, name: str, *extra: str) -> subprocess.CompletedProcess[str]:
-    return world.runbook("init", "--parent", str(parent), "--plan-name", name, *extra)
-
-
 def test_init_parent_creates_a_nested_run_book_with_the_layout_form_and_files(
     world: World,
 ) -> None:
-    parent = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+    parent = world.new_runbook("{data}/rb", "--form", "lean")
 
-    result = _nest(world, parent, "wave-one", "--form", "brief", "--file", "lane-x.md")
+    result = world.nest(parent, "wave-one", "--form", "brief", "--file", "lane-x.md")
 
     assert result.returncode == 0, result.stderr
     child = parent / "subplans" / "wave-one.runbook"
     report = json.loads(result.stdout)
-    assert report["runbook"] == str(child)
-    assert report["plan"] == str(child / "plan.md")
-    assert report["artifacts"] == str(child / "artifacts")
-    assert report["logs"] == str(child / "logs")
-    assert (child / "artifacts").is_dir()
-    assert (child / "logs").is_dir()
+    assert_layout(report, child)
     assert (child / "plan.md").read_text() == BRIEF_PLAN
     assert (child / "lane-x.md").read_text() == FILE_HEADER
     assert str(child / "lane-x.md") in report["created"]
-    assert report["kept"] == []
 
 
 def test_init_parent_nests_to_any_depth(world: World) -> None:
-    top = Path(parsed(world.init("{data}/rb"))["runbook"])
-    middle = Path(parsed(_nest(world, top, "middle"))["runbook"])
-    bottom = Path(parsed(_nest(world, middle, "bottom"))["runbook"])
+    top = world.new_runbook()
+    middle = Path(parsed(world.nest(top, "middle"))["runbook"])
+    bottom = Path(parsed(world.nest(middle, "bottom"))["runbook"])
 
     assert bottom == top / "subplans/middle.runbook/subplans/bottom.runbook"
     assert (bottom / "artifacts").is_dir()
 
 
 def test_init_parent_exits_2_for_a_missing_parent_a_home_or_a_bad_name(world: World) -> None:
-    parent = Path(parsed(world.init("{data}/rb"))["runbook"])
-    missing = _nest(world, world.root / "absent", "child")
+    parent = world.new_runbook()
+    missing = world.nest(world.root / "absent", "child")
     with_home = world.runbook(
         "init", "--parent", str(parent), "--home", "{data}/x", "--plan-name", "child"
     )
-    bad_name = _nest(world, parent, "Bad_Name")
+    bad_name = world.nest(parent, "Bad_Name")
 
     for result, argument in (
         (missing, "--parent"),
         (with_home, "--home"),
         (bad_name, "--plan-name"),
     ):
-        assert result.returncode == 2
-        assert result.stdout == ""
-        assert len(result.stderr.splitlines()) == 1
-        assert argument in result.stderr
+        assert_usage_error(result, argument)
     assert not (world.root / "absent").exists()
     assert not (parent / "subplans").exists()
 
@@ -458,15 +467,15 @@ def test_init_parent_exits_2_for_a_missing_parent_a_home_or_a_bad_name(world: Wo
 def test_status_lists_nested_run_books_by_name_each_worked_by_its_own_files(
     world: World,
 ) -> None:
-    top = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+    top = world.new_runbook("{data}/rb", "--form", "lean")
     second = Path(
-        parsed(_nest(world, top, "beta", "--form", "lean", "--file", "lane-b.md"))["runbook"]
+        parsed(world.nest(top, "beta", "--form", "lean", "--file", "lane-b.md"))["runbook"]
     )
-    first = Path(parsed(_nest(world, top, "alpha", "--form", "lean"))["runbook"])
-    deep = Path(parsed(_nest(world, first, "deep"))["runbook"])
+    first = Path(parsed(world.nest(top, "alpha", "--form", "lean"))["runbook"])
+    deep = Path(parsed(world.nest(first, "deep"))["runbook"])
     (top / "agent-t.md").write_text("worker")
 
-    result = world.runbook("status", "--runbook", str(top))
+    result = world.status(top)
 
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
@@ -482,10 +491,10 @@ def test_status_lists_nested_run_books_by_name_each_worked_by_its_own_files(
 
 
 def test_a_subplan_missing_its_plan_does_not_change_the_exit_status(world: World) -> None:
-    top = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
-    _nest(world, top, "no-plan")
+    top = world.new_runbook("{data}/rb", "--form", "lean")
+    world.nest(top, "no-plan")
 
-    result = world.runbook("status", "--runbook", str(top))
+    result = world.status(top)
 
     assert result.returncode == 0
     assert json.loads(result.stdout)["subplans"][0]["plan"] is None

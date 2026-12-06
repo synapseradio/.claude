@@ -19,6 +19,7 @@ Runs on Python 3.14 and later with the standard library alone.
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import os
@@ -36,6 +37,9 @@ PLAN_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 TOKEN = re.compile(r"\{([^{}]*)\}")
 WORKER_FILES = ("lane-*.md", "unit-*.md", "agent-*.md")
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
+PLAN_FILE = "plan.md"
+SUBPLANS = "subplans"
+RUNBOOK_SUFFIX = ".runbook"
 PLAN_FENCE = "````"
 FILE_FENCE = "```"
 
@@ -43,9 +47,13 @@ FILE_FENCE = "```"
 class UsageError(Exception):
     """A wrong argument; the message names it and the fix, and the exit status is 2."""
 
+    status = 2
+
 
 class WriteError(Exception):
     """A file the script could not read or write; the exit status is 3."""
+
+    status = 3
 
 
 def usage(message: str) -> NoReturn:
@@ -61,6 +69,7 @@ class OneLineParser(argparse.ArgumentParser):
         usage(message.replace("\n", " "))
 
 
+@functools.cache
 def git_output(cwd: Path, *args: str) -> str | None:
     """Return git's stdout for `git -C cwd args`, or None where it fails or git is missing."""
     try:
@@ -116,8 +125,7 @@ def resolve_home(template: str, *, data: str, plan: str, cwd: Path) -> Path:
     """Resolve the home template to the run book's absolute directory."""
     if not template.strip() or UNFILLED_HOME in template:
         template = DEFAULT_HOME
-    if not PLAN_NAME.fullmatch(plan):
-        usage(f"--plan-name: {plan!r} does not match [a-z0-9][a-z0-9-]*; pass a lowercase slug")
+    check_plan_name(plan)
     for token in TOKEN.findall(template):
         if token not in TOKENS:
             usage(
@@ -147,14 +155,16 @@ def fenced_block(path: Path, fence: str) -> str:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError as error:
         failure(f"{path}: cannot read ({error.strerror}); restore the assets file")
+    rows = [line.rstrip() for line in lines]
     opening = f"{fence}markdown"
-    for start, line in enumerate(lines):
-        if line.rstrip() == opening:
-            for end in range(start + 1, len(lines)):
-                if lines[end].rstrip() == fence:
-                    return "".join(f"{body}\n" for body in lines[start + 1 : end])
-            break
-    failure(f"{path}: no block opened by {opening} and closed by {fence}; restore the assets file")
+    try:
+        start = rows.index(opening)
+        end = rows.index(fence, start + 1)
+    except ValueError:
+        failure(
+            f"{path}: no block opened by {opening} and closed by {fence}; restore the assets file"
+        )
+    return "".join(f"{line}\n" for line in lines[start + 1 : end])
 
 
 def write_new(path: Path, content: bytes, created: list[str], kept: list[str]) -> None:
@@ -184,17 +194,41 @@ def check_file_name(name: str) -> None:
         usage(f"--file: {name!r} must be a bare file name ending in .md")
 
 
+def check_plan_name(name: str) -> None:
+    if not PLAN_NAME.fullmatch(name):
+        usage(f"--plan-name: {name!r} does not match [a-z0-9][a-z0-9-]*; pass a lowercase slug")
+
+
+def unique_file_names(files: list[str]) -> list[str]:
+    names = list(dict.fromkeys(files))
+    for name in names:
+        check_file_name(name)
+    return names
+
+
+def absolute(path: str) -> Path:
+    return Path(os.path.abspath(path))
+
+
+def subplan_path(parent: Path, slug: str) -> Path:
+    return parent / SUBPLANS / f"{slug}{RUNBOOK_SUFFIX}"
+
+
+def subplan_dirs(runbook: Path) -> list[Path]:
+    return [
+        child for child in sorted((runbook / SUBPLANS).glob(f"*{RUNBOOK_SUFFIX}")) if child.is_dir()
+    ]
+
+
 def command_init(args: argparse.Namespace) -> int:
     if args.parent is not None:
         return command_init_parent(args)
-    cwd = Path(os.path.abspath(args.cwd or os.getcwd()))
+    cwd = absolute(args.cwd or os.getcwd())
     if not cwd.is_dir():
         usage(f"--cwd: {cwd} is not a directory; pass an existing directory")
     if args.home is None or args.data is None:
         usage("--home and --data: both are required unless --parent is given")
-    names = list(dict.fromkeys(args.file))
-    for name in names:
-        check_file_name(name)
+    names = unique_file_names(args.file)
     runbook = resolve_home(args.home, data=args.data, plan=args.plan_name, cwd=cwd)
     create_run_book(runbook, args.form, names)
     return 0
@@ -204,39 +238,35 @@ def command_init_parent(args: argparse.Namespace) -> int:
     for option in ("home", "data", "cwd"):
         if getattr(args, option) is not None:
             usage(f"--{option}: not read with --parent; drop it")
-    parent = Path(os.path.abspath(args.parent))
+    parent = absolute(args.parent)
     if not parent.is_dir():
         usage(f"--parent: {parent} is not an existing directory; pass a run book directory")
-    if not PLAN_NAME.fullmatch(args.plan_name):
-        usage(
-            f"--plan-name: {args.plan_name!r} does not match [a-z0-9][a-z0-9-]*; pass a lowercase slug"
-        )
-    names = list(dict.fromkeys(args.file))
-    for name in names:
-        check_file_name(name)
-    create_run_book(parent / "subplans" / f"{args.plan_name}.runbook", args.form, names)
+    check_plan_name(args.plan_name)
+    names = unique_file_names(args.file)
+    create_run_book(subplan_path(parent, args.plan_name), args.form, names)
     return 0
 
 
 def create_run_book(runbook: Path, form: str | None, names: list[str]) -> None:
     plan_text = fenced_block(ASSETS / f"plan-{form}.md", PLAN_FENCE) if form else None
-    header = fenced_block(ASSETS / "run-book-file.md", FILE_FENCE) if names else None
+    header = fenced_block(ASSETS / "run-book-file.md", FILE_FENCE).encode() if names else b""
+    artifacts = runbook / "artifacts"
+    logs = runbook / "logs"
 
     created: list[str] = []
     kept: list[str] = []
-    for directory in (runbook, runbook / "artifacts", runbook / "logs"):
+    for directory in (runbook, artifacts, logs):
         make_directory(directory, created, kept)
     if plan_text is not None:
-        write_new(runbook / "plan.md", plan_text.encode(), created, kept)
-    if header is not None:
-        for name in names:
-            write_new(runbook / name, header.encode(), created, kept)
+        write_new(runbook / PLAN_FILE, plan_text.encode(), created, kept)
+    for name in names:
+        write_new(runbook / name, header, created, kept)
     emit(
         {
             "runbook": str(runbook),
-            "plan": str(runbook / "plan.md"),
-            "artifacts": str(runbook / "artifacts"),
-            "logs": str(runbook / "logs"),
+            "plan": str(runbook / PLAN_FILE),
+            "artifacts": str(artifacts),
+            "logs": str(logs),
             "created": created,
             "kept": kept,
         }
@@ -247,24 +277,20 @@ def emit(report: dict[str, object]) -> None:
     print(json.dumps(report))
 
 
-def comparison(runbook: Path, target: Path) -> tuple[dict[str, object], bool]:
-    plan = runbook / "plan.md"
-    plan_bytes = plan.read_bytes() if plan.is_file() else None
-    target_bytes = target.read_bytes() if target.is_file() else None
-    identical = plan_bytes is not None and plan_bytes == target_bytes
-    report = {
-        "plan": str(plan),
+def comparison(runbook: Path, target: Path, plan_bytes: bytes | None) -> dict[str, object]:
+    identical = plan_bytes is not None and target.is_file() and plan_bytes == target.read_bytes()
+    return {
+        "plan": str(runbook / PLAN_FILE),
         "published": str(target),
         "sha256": hashlib.sha256(plan_bytes).hexdigest() if plan_bytes is not None else None,
         "identical": identical,
     }
-    return report, identical
 
 
 def command_publish(args: argparse.Namespace) -> int:
-    runbook = Path(os.path.abspath(args.runbook))
-    target = Path(os.path.abspath(args.to))
-    plan = runbook / "plan.md"
+    runbook = absolute(args.runbook)
+    target = absolute(args.to)
+    plan = runbook / PLAN_FILE
     if not plan.is_file():
         usage(f"--runbook: {plan} does not exist; run init --form first")
     content = plan.read_bytes()
@@ -273,21 +299,20 @@ def command_publish(args: argparse.Namespace) -> int:
         target.write_bytes(content)
     except OSError as error:
         failure(f"{target}: cannot write ({error.strerror}); check --to")
-    report, _ = comparison(runbook, target)
-    emit(report)
+    emit(comparison(runbook, target, content))
     return 0
 
 
 def command_check(args: argparse.Namespace) -> int:
-    report, identical = comparison(
-        Path(os.path.abspath(args.runbook)), Path(os.path.abspath(args.to))
-    )
+    runbook = absolute(args.runbook)
+    plan = runbook / PLAN_FILE
+    report = comparison(runbook, absolute(args.to), plan.read_bytes() if plan.is_file() else None)
     emit(report)
-    return 0 if identical else 1
+    return 0 if report["identical"] else 1
 
 
 def run_book_status(runbook: Path) -> dict[str, object]:
-    plan = runbook / "plan.md"
+    plan = runbook / PLAN_FILE
     workers = sorted(
         str(path) for pattern in WORKER_FILES for path in runbook.glob(pattern) if path.is_file()
     )
@@ -296,16 +321,12 @@ def run_book_status(runbook: Path) -> dict[str, object]:
         "plan": str(plan) if plan.is_file() else None,
         "worker_files": workers,
         "worked_by": "coordinator" if workers else "session",
-        "subplans": [
-            run_book_status(child)
-            for child in sorted((runbook / "subplans").glob("*.runbook"))
-            if child.is_dir()
-        ],
+        "subplans": [run_book_status(child) for child in subplan_dirs(runbook)],
     }
 
 
 def command_status(args: argparse.Namespace) -> int:
-    report = run_book_status(Path(os.path.abspath(args.runbook)))
+    report = run_book_status(absolute(args.runbook))
     emit(report)
     return 0 if report["plan"] else 1
 
@@ -340,12 +361,9 @@ def main(argv: list[str]) -> int:
     try:
         args = build_parser().parse_args(argv)
         return args.run(args)
-    except UsageError as error:
+    except (UsageError, WriteError) as error:
         print(f"runbook.py: {error}", file=sys.stderr)
-        return 2
-    except WriteError as error:
-        print(f"runbook.py: {error}", file=sys.stderr)
-        return 3
+        return error.status
 
 
 if __name__ == "__main__":
