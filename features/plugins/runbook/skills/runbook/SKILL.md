@@ -1,9 +1,9 @@
 ---
-name: prep-plan
+name: runbook
 description: This skill should be used when the user asks to plan work, in plan mode or outside it, such as 'plan this', 'make a plan', 'how should we approach this', or 'what are the steps'; on every request to write a plan file; on every request to prepare work for another agent or a later session to carry out, such as a brief, a handoff plan, or a spec to build from; on every entry into plan mode; and whenever another agent asks for a plan of one part of a larger plan. It preps a scalable execution plan for a task. It first settles with the user what the work is and what they expect of it, as an intent line and user stories the user confirms. It then settles what no single worker can settle alone, every interface between units with the data it passes, what runs in parallel, and how agents coordinate, and leaves test cases and the detail inside each unit to the agent that builds it. It sizes the plan to the task, from a lean one-commit plan to coordinated waves across worktrees, repositories, sessions, and subplans. It writes every plan inside a run book, a directory at the home the plugin's setting names, with each worker's material in a file of its own there. It sorts a request that arrives mid-planning and returns to the pass it left, and it hands reads and side work to delegates. It ends by publishing the plan unchanged to the plan-mode file and calling ExitPlanMode, and the run book's contents then decide whether the session works the plan itself or starts a coordinating agent. It applies whenever work is about to be planned, scoped, broken into steps, briefed, or handed to another agent or session, even when the request never says 'plan'.
 ---
 
-# Prep plan
+# Runbook
 
 For every plan you write and every exit from plan mode, optimize for a plan that solves the problem its user confirmed, that lives in its run book from its first line and reaches approval as an exact copy, and that an executor carries out holding only the plan and the files it names, with as much of the work as possible able to start at once.
 

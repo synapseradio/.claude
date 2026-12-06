@@ -59,7 +59,7 @@ agent systems-thinker:
   not model haiku:
     include: asking-questions
 
-agent prep:work-coordinator:
+agent runbook:work-coordinator:
   include: orchestration.*
 
 agent instruction-crafter:

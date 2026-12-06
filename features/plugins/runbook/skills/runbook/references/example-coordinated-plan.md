@@ -1,6 +1,6 @@
 # Example: a coordinated plan
 
-Three features that would each have edited one render file in turn. The size pass answered several units; fixing three contracts took every feature's logic out of the render file, which left one hotspot for one integrator. The plan runs as three waves: a contracts unit alone, three module lanes at once with a researcher beside them, then the integrator. The machine had a pre-commit hook that type-checks and a `make` file. The session's agent list held `prep:work-coordinator`. The run-book home was set to `/work/term-app-notes/{plan}.runbook`, so `runbook.py init --plan-name usage-meter` created the run book at `/work/term-app-notes/usage-meter.runbook/`.
+Three features that would each have edited one render file in turn. The size pass answered several units; fixing three contracts took every feature's logic out of the render file, which left one hotspot for one integrator. The plan runs as three waves: a contracts unit alone, three module lanes at once with a researcher beside them, then the integrator. The machine had a pre-commit hook that type-checks and a `make` file. The session's agent list held `runbook:work-coordinator`. The run-book home was set to `/work/term-app-notes/{plan}.runbook`, so `runbook.py init --plan-name usage-meter` created the run book at `/work/term-app-notes/usage-meter.runbook/`.
 
 The plan holds what the coordinator acts on and what every agent shares. Each worker's material sits in the run book beside `plan.md`, one file per reader, so `runbook.py status` reports `worked_by` as `coordinator`. To stay short, this example writes one lane entry and one lane file in full and elides the others, and leaves out Tooling, Invitations, Verification, and the Roster's work column. A real plan writes every entry and every file whole.
 
@@ -15,7 +15,7 @@ Output, the plan at `/work/term-app-notes/usage-meter.runbook/plan.md`, publishe
 
 Goal: the usage meter under the prompt shows every category in a colour of its own, in a light or dark palette the person picks, with `make test` passing on `main`.
 
-Run: you hold this plan as approved, at the session's top level. First read every file in the run book, whole: this plan and each run-book file the Roster lists, so you can answer what the coordinator sends up. Then start `prep:work-coordinator` once, in the background, on model `sonnet` at effort `medium`, with a prompt holding the run book's absolute path, the absolute path of `plan.md` in it, this plan's Goal line, and the Glossary lines for the terms that line uses. Then answer each message it sends, by message, and change no file this plan covers. From the next line on, "you" is that coordinator.
+Run: you hold this plan as approved, at the session's top level. First read every file in the run book, whole: this plan and each run-book file the Roster lists, so you can answer what the coordinator sends up. Then start `runbook:work-coordinator` once, in the background, on model `sonnet` at effort `medium`, with a prompt holding the run book's absolute path, the absolute path of `plan.md` in it, this plan's Goal line, and the Glossary lines for the terms that line uses. Then answer each message it sends, by message, and change no file this plan covers. From the next line on, "you" is that coordinator.
 
 Shape: 5 units in 3 waves. You coordinate and implement nothing; 4 workers and 1 researcher work in lanes, one worktree each.
 
@@ -111,7 +111,7 @@ Run-book files sit in `/work/term-app-notes/usage-meter.runbook/`.
 
 | agent | role | type, model, effort | owns | starts in | reports to | run-book file |
 | --- | --- | --- | --- | --- | --- | --- |
-| you | coordinator | `prep:work-coordinator`, sonnet, medium | this plan | wave 1 | the advisor | none |
+| you | coordinator | `runbook:work-coordinator`, sonnet, medium | this plan | wave 1 | the advisor | none |
 | contracts-worker | worker | harness default, sonnet, medium | lane `meter-contracts` | wave 1 | you | `lane-meter-contracts.md` |
 | palette-worker | worker | harness default, sonnet, medium | lane `meter-palette` | wave 2 | you | `lane-meter-palette.md` |
 | theme-worker | worker | harness default, sonnet, medium | lane `meter-theme` | wave 2 | you | `lane-meter-theme.md` |

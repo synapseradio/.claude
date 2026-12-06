@@ -7,7 +7,7 @@ One approval covers the whole. The session's main agent alone enters plan mode, 
 ## Terms
 
 - parent: the plan a subplan is a part of, and the planner that writes it
-- subplanner: the delegate that writes a subplan, running the `prep-plan` skill under a prompt its parent wrote
+- subplanner: the delegate that writes a subplan, running the `runbook` skill under a prompt its parent wrote
 - edge: what a subplan and the rest of its parent's plan rely on from each other: its goal, the paths it owns, and each contract it provides or consumes
 
 ## Gather
@@ -20,7 +20,7 @@ Entered: the size pass answers a subplan for a part, or the skill's loop Delegat
 
 1. State the part's edge. Write its goal as one sentence, the paths it owns, and a contract line for each contract that crosses its edge, fixed and stated in full. An edge that cannot be stated yet sends the loop to the settle pass with that unknown.
 2. Write a subplan line in the readiness file, with its run book "out".
-3. Start one planner delegate, in the background, at the pair the blocks of `references/workers.md` give for judgment work. Its prompt holds: the instruction to load `prep:prep-plan` through the Skill tool and plan the part; the goal; the confirmed intent and story lines the part serves, with who confirmed them; each edge contract in full; the owned paths; your run book's absolute path, named as the run book of whoever started it; and the line "Hand your run book back to me when your verify pass ends."
+3. Start one planner delegate, in the background, at the pair the blocks of `references/workers.md` give for judgment work. Its prompt holds: the instruction to load `runbook:runbook` through the Skill tool and plan the part; the goal; the confirmed intent and story lines the part serves, with who confirmed them; each edge contract in full; the owned paths; your run book's absolute path, named as the run book of whoever started it; and the line "Hand your run book back to me when your verify pass ends."
 4. Answer what it sends up. An answer your confirmed lines, your decision lines, or your known lines state goes back from them, quoted. Any other question is yours to put to whoever started you, by the align pass's answer guard, and its answer goes back down word for word.
 5. On its return, run `uv run --python 3.15 --no-project [the skill's directory]/scripts/runbook.py status --runbook [your run book]`, and find the subplan's object under `subplans`. Read its `plan`, at least the Goal line, the Contracts section, and the Roster. Bring the subplan line up to date with its run book's path and its owner.
 6. Compare each edge contract as the subplan states it with your contract line. A difference is an unknown for the settle pass.

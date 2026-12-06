@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --frozen
-"""Tests for the prep-plan skill's `scripts/plan-waves.py`.
+"""Tests for the runbook skill's `scripts/plan-waves.py`.
 
-Run with `uv run --frozen pytest scripts/tests/test_prep_plan_waves.py`.
+Run with `uv run --frozen pytest scripts/tests/test_runbook_plan_waves.py`.
 
 The script reads one file and prints a report. Every test writes that file
 under tmp_path and runs the script with HOME pointed at an empty directory
@@ -16,7 +16,7 @@ import sys
 import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCRIPT = REPO_ROOT / "features/plugins/prep/skills/prep-plan/scripts/plan-waves.py"
+SCRIPT = REPO_ROOT / "features/plugins/runbook/skills/runbook/scripts/plan-waves.py"
 
 
 def waves(tmp_path, text) -> subprocess.CompletedProcess:

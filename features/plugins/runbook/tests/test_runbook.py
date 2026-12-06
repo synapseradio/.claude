@@ -1,6 +1,6 @@
-"""Tests for the prep-plan skill's `scripts/runbook.py`.
+"""Tests for the runbook skill's `scripts/runbook.py`.
 
-Run with `make test ARGS=features/plugins/prep/tests`.
+Run with `make test ARGS=features/plugins/runbook/tests`.
 
 Every test runs a copy of the script beside fixture templates that follow the
 template-fences contract, so the tests hold while the real files under
@@ -24,9 +24,9 @@ from pathlib import Path
 import pytest
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = PLUGIN_ROOT / "skills/prep-plan/scripts/runbook.py"
+SCRIPT = PLUGIN_ROOT / "skills/runbook/scripts/runbook.py"
 FLOOR = (3, 14)
-SANDBOX_PREFIX = "prep-runbook-tests-"
+SANDBOX_PREFIX = "runbook-tests-"
 
 LEAN_FIXTURE = """# Lean plan template (fixture)
 

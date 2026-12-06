@@ -35,7 +35,7 @@ pre-commit:
             glob:
               - "features/plugins/rulesets/tests/test_*.py"
               - "features/plugins/epistemic-marks/tests/test_*.py"
-              - "features/plugins/prep/tests/test_*.py"
+              - "features/plugins/runbook/tests/test_*.py"
               - "scripts/tests/test_*.py"
               - "scripts/hooks/test_*.py"
               - "features/plugins/warden/tests/*.bats"

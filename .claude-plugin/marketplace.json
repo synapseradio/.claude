@@ -51,9 +51,9 @@
 			]
 		},
 		{
-			"name": "prep",
-			"source": "./features/plugins/prep",
-			"version": "5.0.0",
+			"name": "runbook",
+			"source": "./features/plugins/runbook",
+			"version": "1.0.0",
 			"description": "Holds the planning loop as a skill, and the work-coordinator agent that runs an approved plan as delegated work."
 		},
 		{

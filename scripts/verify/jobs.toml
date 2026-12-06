@@ -12,10 +12,10 @@ sources = ["features/plugins/rulesets/**", "pyproject.toml", "uv.lock"]
 langs = ["py"]
 
 [[job]]
-name = "prep"
+name = "runbook"
 kind = "pytest"
-tests = ["features/plugins/prep/tests"]
-sources = ["features/plugins/prep/**", "pyproject.toml", "uv.lock"]
+tests = ["features/plugins/runbook/tests"]
+sources = ["features/plugins/runbook/**", "pyproject.toml", "uv.lock"]
 langs = ["py"]
 
 [[job]]

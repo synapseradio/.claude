@@ -30,7 +30,7 @@ executionEnvironments = [
     "features/plugins/epistemic-marks",
     "features/plugins/epistemic-marks/tests",
   ] },
-  { root = "features/plugins/prep", pythonVersion = "3.14" },
+  { root = "features/plugins/runbook", pythonVersion = "3.14" },
   { root = "." },
 ]
 

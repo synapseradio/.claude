@@ -1,6 +1,6 @@
 # Where recursive planning is headed
 
-This note records what the prep plugin designs today for plans nested inside plans, what it leaves open, and the cost the next design has to remove. It is for whoever next changes how agents in a nested plan talk to each other.
+This note records what the runbook plugin designs today for plans nested inside plans, what it leaves open, and the cost the next design has to remove. It is for whoever next changes how agents in a nested plan talk to each other.
 
 ## What exists
 

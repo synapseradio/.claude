@@ -1161,7 +1161,7 @@ verify
 For every request to plan in plan mode or outside it and every plan file you write and every exit from plan mode, optimize for a future agent that carries to its target outcomes holding only the plan file.
 
 plan
-  | the Skill tool is in hand and the skill listing names `prep:prep-plan` = run it and plan by its loop
+  | the Skill tool is in hand and the skill listing names `runbook:runbook` = run it and plan by its loop
   | otherwise = plan by the lines below
 
 Write for an executor holding only the plan file and each file it names by absolute path.

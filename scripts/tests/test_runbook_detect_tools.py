@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --frozen
-"""Tests for the prep-plan skill's `scripts/detect-tools.py`.
+"""Tests for the runbook skill's `scripts/detect-tools.py`.
 
-Run with `uv run --frozen pytest scripts/tests/test_prep_plan_detect_tools.py`.
+Run with `uv run --frozen pytest scripts/tests/test_runbook_detect_tools.py`.
 
 Every test builds its own git repository under tmp_path, points HOME and the
 XDG directories at an empty directory beside it, turns the global and system
@@ -23,7 +23,7 @@ import tempfile
 import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCRIPT = REPO_ROOT / "features/plugins/prep/skills/prep-plan/scripts/detect-tools.py"
+SCRIPT = REPO_ROOT / "features/plugins/runbook/skills/runbook/scripts/detect-tools.py"
 REAL_GIT = shutil.which("git")
 
 
