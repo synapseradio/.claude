@@ -377,6 +377,7 @@ def test_status_names_the_session_or_the_coordinator_as_the_one_who_works_the_ru
         "plan": str(runbook / "plan.md"),
         "worker_files": [],
         "worked_by": "session",
+        "subplans": [],
     }
     listed = json.loads(with_workers.stdout)
     assert listed["worker_files"] == [
@@ -396,3 +397,95 @@ def test_status_exits_1_where_plan_md_is_missing(world: World) -> None:
 
 def test_the_script_parses_at_the_python_floor() -> None:
     ast.parse(SCRIPT.read_text(), filename=str(SCRIPT), feature_version=FLOOR)
+
+
+def _nest(world: World, parent: Path, name: str, *extra: str) -> subprocess.CompletedProcess[str]:
+    return world.runbook("init", "--parent", str(parent), "--plan-name", name, *extra)
+
+
+def test_init_parent_creates_a_nested_run_book_with_the_layout_form_and_files(
+    world: World,
+) -> None:
+    parent = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+
+    result = _nest(world, parent, "wave-one", "--form", "brief", "--file", "lane-x.md")
+
+    assert result.returncode == 0, result.stderr
+    child = parent / "subplans" / "wave-one.runbook"
+    report = json.loads(result.stdout)
+    assert report["runbook"] == str(child)
+    assert report["plan"] == str(child / "plan.md")
+    assert report["artifacts"] == str(child / "artifacts")
+    assert report["logs"] == str(child / "logs")
+    assert (child / "artifacts").is_dir()
+    assert (child / "logs").is_dir()
+    assert (child / "plan.md").read_text() == BRIEF_PLAN
+    assert (child / "lane-x.md").read_text() == FILE_HEADER
+    assert str(child / "lane-x.md") in report["created"]
+    assert report["kept"] == []
+
+
+def test_init_parent_nests_to_any_depth(world: World) -> None:
+    top = Path(parsed(world.init("{data}/rb"))["runbook"])
+    middle = Path(parsed(_nest(world, top, "middle"))["runbook"])
+    bottom = Path(parsed(_nest(world, middle, "bottom"))["runbook"])
+
+    assert bottom == top / "subplans/middle.runbook/subplans/bottom.runbook"
+    assert (bottom / "artifacts").is_dir()
+
+
+def test_init_parent_exits_2_for_a_missing_parent_a_home_or_a_bad_name(world: World) -> None:
+    parent = Path(parsed(world.init("{data}/rb"))["runbook"])
+    missing = _nest(world, world.root / "absent", "child")
+    with_home = world.runbook(
+        "init", "--parent", str(parent), "--home", "{data}/x", "--plan-name", "child"
+    )
+    bad_name = _nest(world, parent, "Bad_Name")
+
+    for result, argument in (
+        (missing, "--parent"),
+        (with_home, "--home"),
+        (bad_name, "--plan-name"),
+    ):
+        assert result.returncode == 2
+        assert result.stdout == ""
+        assert len(result.stderr.splitlines()) == 1
+        assert argument in result.stderr
+    assert not (world.root / "absent").exists()
+    assert not (parent / "subplans").exists()
+
+
+def test_status_lists_nested_run_books_by_name_each_worked_by_its_own_files(
+    world: World,
+) -> None:
+    top = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+    second = Path(
+        parsed(_nest(world, top, "beta", "--form", "lean", "--file", "lane-b.md"))["runbook"]
+    )
+    first = Path(parsed(_nest(world, top, "alpha", "--form", "lean"))["runbook"])
+    deep = Path(parsed(_nest(world, first, "deep"))["runbook"])
+    (top / "agent-t.md").write_text("worker")
+
+    result = world.runbook("status", "--runbook", str(top))
+
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["worked_by"] == "coordinator"
+    assert [sub["runbook"] for sub in report["subplans"]] == [str(first), str(second)]
+    alpha, beta = report["subplans"]
+    assert alpha["worked_by"] == "session"
+    assert beta["worked_by"] == "coordinator"
+    assert beta["worker_files"] == [str(second / "lane-b.md")]
+    assert beta["subplans"] == []
+    assert [sub["runbook"] for sub in alpha["subplans"]] == [str(deep)]
+    assert alpha["subplans"][0]["plan"] is None
+
+
+def test_a_subplan_missing_its_plan_does_not_change_the_exit_status(world: World) -> None:
+    top = Path(parsed(world.init("{data}/rb", "--form", "lean"))["runbook"])
+    _nest(world, top, "no-plan")
+
+    result = world.runbook("status", "--runbook", str(top))
+
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["subplans"][0]["plan"] is None

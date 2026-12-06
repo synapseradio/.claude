@@ -1,9 +1,14 @@
 """Create a run book, copy its plan to the plan-mode file, and report who works it.
 
     uv run --python 3.15 --no-project runbook.py init --home TEMPLATE --data DIR --plan-name SLUG [--cwd DIR] [--form lean|brief] [--file NAME.md]...
+    uv run --python 3.15 --no-project runbook.py init --parent RUNBOOK --plan-name SLUG [--form lean|brief] [--file NAME.md]...
     uv run --python 3.15 --no-project runbook.py publish --runbook DIR --to FILE
     uv run --python 3.15 --no-project runbook.py check --runbook DIR --to FILE
     uv run --python 3.15 --no-project runbook.py status --runbook DIR
+
+`init --parent` creates RUNBOOK/subplans/SLUG.runbook, nesting to any depth, and
+reads neither --home, --data, nor --cwd. `status` also lists each nested run
+book under "subplans", each with its own "subplans".
 
 Each command prints one JSON object on stdout. A usage error exits 2 with one
 line on stderr; `check` exits 1 where the files differ or either is missing,
@@ -174,16 +179,47 @@ def make_directory(path: Path, created: list[str], kept: list[str]) -> None:
     (kept if existed else created).append(str(path))
 
 
+def check_file_name(name: str) -> None:
+    if "/" in name or not name.endswith(".md") or name == ".md":
+        usage(f"--file: {name!r} must be a bare file name ending in .md")
+
+
 def command_init(args: argparse.Namespace) -> int:
+    if args.parent is not None:
+        return command_init_parent(args)
     cwd = Path(os.path.abspath(args.cwd or os.getcwd()))
     if not cwd.is_dir():
         usage(f"--cwd: {cwd} is not a directory; pass an existing directory")
+    if args.home is None or args.data is None:
+        usage("--home and --data: both are required unless --parent is given")
     names = list(dict.fromkeys(args.file))
     for name in names:
-        if "/" in name or not name.endswith(".md") or name == ".md":
-            usage(f"--file: {name!r} must be a bare file name ending in .md")
+        check_file_name(name)
     runbook = resolve_home(args.home, data=args.data, plan=args.plan_name, cwd=cwd)
-    plan_text = fenced_block(ASSETS / f"plan-{args.form}.md", PLAN_FENCE) if args.form else None
+    create_run_book(runbook, args.form, names)
+    return 0
+
+
+def command_init_parent(args: argparse.Namespace) -> int:
+    for option in ("home", "data", "cwd"):
+        if getattr(args, option) is not None:
+            usage(f"--{option}: not read with --parent; drop it")
+    parent = Path(os.path.abspath(args.parent))
+    if not parent.is_dir():
+        usage(f"--parent: {parent} is not an existing directory; pass a run book directory")
+    if not PLAN_NAME.fullmatch(args.plan_name):
+        usage(
+            f"--plan-name: {args.plan_name!r} does not match [a-z0-9][a-z0-9-]*; pass a lowercase slug"
+        )
+    names = list(dict.fromkeys(args.file))
+    for name in names:
+        check_file_name(name)
+    create_run_book(parent / "subplans" / f"{args.plan_name}.runbook", args.form, names)
+    return 0
+
+
+def create_run_book(runbook: Path, form: str | None, names: list[str]) -> None:
+    plan_text = fenced_block(ASSETS / f"plan-{form}.md", PLAN_FENCE) if form else None
     header = fenced_block(ASSETS / "run-book-file.md", FILE_FENCE) if names else None
 
     created: list[str] = []
@@ -205,7 +241,6 @@ def command_init(args: argparse.Namespace) -> int:
             "kept": kept,
         }
     )
-    return 0
 
 
 def emit(report: dict[str, object]) -> None:
@@ -251,22 +286,28 @@ def command_check(args: argparse.Namespace) -> int:
     return 0 if identical else 1
 
 
-def command_status(args: argparse.Namespace) -> int:
-    runbook = Path(os.path.abspath(args.runbook))
+def run_book_status(runbook: Path) -> dict[str, object]:
     plan = runbook / "plan.md"
     workers = sorted(
         str(path) for pattern in WORKER_FILES for path in runbook.glob(pattern) if path.is_file()
     )
-    has_plan = plan.is_file()
-    emit(
-        {
-            "runbook": str(runbook),
-            "plan": str(plan) if has_plan else None,
-            "worker_files": workers,
-            "worked_by": "coordinator" if workers else "session",
-        }
-    )
-    return 0 if has_plan else 1
+    return {
+        "runbook": str(runbook),
+        "plan": str(plan) if plan.is_file() else None,
+        "worker_files": workers,
+        "worked_by": "coordinator" if workers else "session",
+        "subplans": [
+            run_book_status(child)
+            for child in sorted((runbook / "subplans").glob("*.runbook"))
+            if child.is_dir()
+        ],
+    }
+
+
+def command_status(args: argparse.Namespace) -> int:
+    report = run_book_status(Path(os.path.abspath(args.runbook)))
+    emit(report)
+    return 0 if report["plan"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -274,8 +315,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, parser_class=OneLineParser)
 
     init = commands.add_parser("init", allow_abbrev=False)
-    init.add_argument("--home", required=True)
-    init.add_argument("--data", required=True)
+    init.add_argument("--home")
+    init.add_argument("--data")
+    init.add_argument("--parent")
     init.add_argument("--plan-name", required=True)
     init.add_argument("--cwd")
     init.add_argument("--form", choices=("lean", "brief"))
