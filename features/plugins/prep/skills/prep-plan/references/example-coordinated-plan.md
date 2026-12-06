@@ -1,21 +1,21 @@
 # Example: a coordinated plan
 
-Three features that would each have edited one render file in turn. The size pass answered several units; fixing three contracts took every feature's logic out of the render file, which left one hotspot for one integrator. The plan runs as three waves: a contracts unit alone, three module lanes at once with a researcher beside them, then the integrator. The machine had a pre-commit hook that type-checks and a `make` file. The session's agent list held `prep:work-coordinator`.
+Three features that would each have edited one render file in turn. The size pass answered several units; fixing three contracts took every feature's logic out of the render file, which left one hotspot for one integrator. The plan runs as three waves: a contracts unit alone, three module lanes at once with a researcher beside them, then the integrator. The machine had a pre-commit hook that type-checks and a `make` file. The session's agent list held `prep:work-coordinator`. The run-book home was set to `/work/term-app-notes/{plan}.runbook`, so `runbook.py init --plan-name usage-meter` created the run book at `/work/term-app-notes/usage-meter.runbook/`.
 
-The plan file holds what the coordinator acts on and what every agent shares. Each worker's material sits in the run book beside it, one file per reader. To stay short, this example writes one lane entry and one lane file in full and elides the others, and leaves out Tooling, Invitations, Verification, and the Roster's work column. A real plan writes every entry and every file whole.
+The plan holds what the coordinator acts on and what every agent shares. Each worker's material sits in the run book beside `plan.md`, one file per reader, so `runbook.py status` reports `worked_by` as `coordinator`. To stay short, this example writes one lane entry and one lane file in full and elides the others, and leaves out Tooling, Invitations, Verification, and the Roster's work column. A real plan writes every entry and every file whole.
 
 **Example 2:**
 
 Input: "Plan the usage meter work: a colour per category, light and dark palettes, and a setting to pick one. Get as much of it as possible running at once."
 
-Output, the plan file at `/work/term-app-notes/usage-meter.md`:
+Output, the plan at `/work/term-app-notes/usage-meter.runbook/plan.md`, published unchanged to the plan-mode file:
 
 ````markdown
 # Usage meter: named categories, light and dark palettes, a theme setting
 
 Goal: the usage meter under the prompt shows every category in a colour of its own, in a light or dark palette the person picks, with `make test` passing on `main`.
 
-Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path and its Goal line, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator.
+Run: you hold this plan as approved, at the session's top level. First read every file in the run book, whole: this plan and each run-book file the Roster lists, so you can answer what the coordinator sends up. Then start `prep:work-coordinator` once, in the background, on model `sonnet` at effort `medium`, with a prompt holding the run book's absolute path, the absolute path of `plan.md` in it, this plan's Goal line, and the Glossary lines for the terms that line uses. Then answer each message it sends, by message, and change no file this plan covers. From the next line on, "you" is that coordinator.
 
 Shape: 5 units in 3 waves. You coordinate and implement nothing; 4 workers and 1 researcher work in lanes, one worktree each.
 
@@ -23,7 +23,9 @@ Shape: 5 units in 3 waves. You coordinate and implement nothing; 4 workers and 1
 
 - root: `/work/term-app`, the primary checkout; relative paths resolve against it, or against `<worktree>` inside a lane
 - trunk: `main`, at `9e2f1c0` when this plan was written
-- run book: `/work/term-app-notes/usage-meter.runbook/`, one file per worker; you hand each over by path and open none
+- run book: `/work/term-app-notes/usage-meter.runbook/`. It holds this plan as `plan.md`, which is the one place the plan changes, working files under `artifacts/`, logs under `logs/`, and one file per worker; you hand each over by path and open none. It sits outside every commit.
+- run log: `logs/coordinator-log.md` in the run book, yours to create and append to
+- advisor: the session's main agent, which started you. It has read every run-book file, and it alone reaches a person.
 - meter: the one-line bar under the prompt showing what fills the session's memory, drawn by `src/meter/render.tsx`
 - category: one kind of content the meter counts, such as file reads or replies
 - hotspot: `src/meter/render.tsx`, which every feature here would otherwise edit
@@ -39,7 +41,7 @@ Shape: 5 units in 3 waves. You coordinate and implement nothing; 4 workers and 1
 
 ## Perspective
 
-You are the coordinator. You create worktrees, start agents, relay messages, and run the finish. Every change to a source file belongs to a worker, and every worker's instructions sit in its run-book file.
+You are the coordinator. You create worktrees, start agents, relay messages, and run the finish. Every change to a source file belongs to a worker, every worker's instructions sit in its run-book file, and every judgment call goes to the advisor by message.
 
 ## Module map
 
@@ -109,7 +111,7 @@ Run-book files sit in `/work/term-app-notes/usage-meter.runbook/`.
 
 | agent | role | type, model, effort | owns | starts in | reports to | run-book file |
 | --- | --- | --- | --- | --- | --- | --- |
-| you | coordinator | `prep:work-coordinator`, opus, low | this plan | wave 1 | the session's main agent | none |
+| you | coordinator | `prep:work-coordinator`, sonnet, medium | this plan | wave 1 | the advisor | none |
 | contracts-worker | worker | harness default, sonnet, medium | lane `meter-contracts` | wave 1 | you | `lane-meter-contracts.md` |
 | palette-worker | worker | harness default, sonnet, medium | lane `meter-palette` | wave 2 | you | `lane-meter-palette.md` |
 | theme-worker | worker | harness default, sonnet, medium | lane `meter-theme` | wave 2 | you | `lane-meter-theme.md` |
@@ -125,7 +127,7 @@ Run-book files sit in `/work/term-app-notes/usage-meter.runbook/`.
 
 ### Prompts
 
-Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, its `<worktree>` path, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
+Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, its `<worktree>` path, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread. Pass each agent's model and effort on the spawn call.
 
 ### Waves
 
@@ -162,11 +164,14 @@ Wave 3: `render`
 | a contract is amended | you | every worker providing or consuming it | the amended statement, quoted from this plan |
 | a worker is blocked | that worker | you | one question, with the options it would choose among |
 | the researcher finishes | label-researcher | you | the path of its file and the number of assertions listed |
-| a decision exceeds this plan | you | the session's main agent | one question, the options, what each commits the run to, and which lanes wait on it |
+| a worker's question is a judgment call | you | the advisor | the question as the worker put it, the lane it came from, and which lanes wait on it |
+| the advisor answers | the advisor | you | the answer; you relay it to the worker word for word |
 
 ### Escalation
 
-A worker's question inside its own paths, where its checks catch a wrong answer: tell the worker it is the worker's to settle. A question a read or a command settles: have it read or run, and answer. A change to a contract's meaning, to which lane owns a file, or to the order of waves: stop that worker only, keep the others running, and put the question to the session's main agent. Dropping a target outcome, or any push: the same message, marked as a person's to settle.
+- A question this plan's text answers, or one a command or a read settles: answer it from the quoted line, or run or read it and answer.
+- Everything else goes to the advisor, by message, as the Messages table states: a choice among approaches, a change to any contract, a change to which lane owns a file, a change to the order of waves, and a question about what an outcome means. Mark as a person's to settle each one that drops or changes a target outcome, and any deletion or push.
+- While a question is out, stop only the lanes it concerns.
 
 ## Work
 
@@ -194,7 +199,7 @@ A worker's question inside its own paths, where its checks catch a wrong answer:
 
 ## Constraints
 
-- No lane changes a fixed contract. A worker that finds one wrong stops that part of its work and reports it.
+- No lane changes a fixed contract. A worker that finds one wrong stops that part of its work and reports it. A contract changes only in this plan's Contracts section, on the advisor's answer.
 - Every commit goes through the pre-commit hook. A rejection is the next task.
 - Nothing is pushed.
 - You and every worker load the `worktrees` skill through the Skill tool before the first change, and create, provision, commit in, land, and remove each lane's worktree as it directs.
@@ -207,7 +212,8 @@ The run-book file at `/work/term-app-notes/usage-meter.runbook/lane-meter-palett
 
 - reader: palette-worker
 - not needed by: the coordinator and every other agent; each works from the plan alone
-- plan: `/work/term-app-notes/usage-meter.md`; read its Glossary, Constraints, Shared conventions, and the contracts CategoryId and Palette before the rest of this file
+- plan: `/work/term-app-notes/usage-meter.runbook/plan.md`; read its Glossary, Constraints, Shared conventions, and the contracts CategoryId and Palette before the rest of this file
+- run book: `/work/term-app-notes/usage-meter.runbook/`; put your working files under its `artifacts/` and your logs under its `logs/`
 - filled by your prompt: `<worktree>`
 
 - provisioning: `make install`, run in `<worktree>` before its first commit

@@ -9,7 +9,7 @@ Which contracts the plan fixes decides what can run at the same time, more than 
 - behavior: something a unit makes true that a person or a consuming unit can observe, stated with the command or observation that shows it
 - waits on: a unit waits on another only where it needs code of that unit that does not exist yet and no fixed contract stands in for it, or where both rewrite the same function or region. Another unit's checks, a suite, CI, a review, or a deploy passing makes no wait
 - wave: the units that run at the same time; the first wave waits on nothing, and each later wave waits only on earlier ones
-- foundation: work another unit waits on, or work that settles what two or more units build against, such as a contract, a fixture, or a convention
+- foundation: work that, done ahead, sets up what later work needs or takes effort out of it: work another unit waits on, or work that settles what two or more units build against, such as a contract, a fixture, or a convention. The same test decides what the skill's loop Sort a request calls pre-foundational
 - unit check: the exact tests a unit adds or changes, run through the runner's file or name filter, passing. Nothing broader runs before the unit's commit unless the user or the plan's own text orders it
 - hotspot: a file or function several units rewrite
 - heavy plan: a plan with three or more units, or with units in more than one repository
@@ -24,6 +24,7 @@ Which contracts the plan fixes decides what can run at the same time, more than 
 - Name in each unit line what it owns, what it provides and consumes, and each unit it waits on, with the code it needs from that unit. Hold a unit as waiting only on those units, whatever order the request lists the work in.
 - Name each unit's behaviors, and read inside a unit only as far as its boundaries and its behaviors need.
 - Look for foundation no unit yet holds: a contract, fixture, or convention that two or more units would each settle alone. Add it as a unit, so units built apart build against one answer.
+- Order foundation first. Among the steps free to start, the ones that take the most effort out of later steps, or set up what they need, go in the earliest wave that holds them.
 
 ### Find each boundary
 

@@ -5,7 +5,7 @@ The plan ends each session's part with a step that fills this note, and opens th
 ```markdown
 # Handoff after [the session part's name], [date]
 
-- plan: [the plan file's absolute path, and the part the next session starts at]
+- plan: [the absolute path of `plan.md` in the run book, and the part the next session starts at]
 - landed: [each commit's SHA and subject, with the branch it sits on]
 - state: [each branch and worktree still open, and what `git status --short` prints in each: nothing]
 - waiting on: [the review, deploy, job, or answer the next session needs, and the command or page that shows it arrived]

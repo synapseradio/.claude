@@ -1,24 +1,25 @@
 # Example: a lean plan
 
-A one-file bug fix. The size pass answered one unit, so the plan has no contracts section, no coordination, no lanes, and no run book. It still carries a user story, the boundary the fix must keep, a test written first, and the state of the checks before work. The machine had a justfile and a hook manager, so the plan names a recipe and the hook in place of raw commands. The session's agent list held `prep:work-coordinator`, so the Run line hands the plan to it.
+A one-file bug fix. The size pass answered one unit, so the plan has no contracts section, no coordination, and no lanes. Its run book holds `plan.md` alone, so `runbook.py status` reports `worked_by` as `session`, and the Run line tells the session that holds the approved plan to work it itself. The plan still carries a user story, the boundary the fix must keep, a test written first, and the state of the checks before work. The machine had a justfile and a hook manager, so the plan names a recipe and the hook in place of raw commands. The run-book home was set to `{home}/plans/{project}/{plan}.runbook`, so `runbook.py init --plan-name export-due-dates-utc` created the run book at `~/plans/ledger/export-due-dates-utc.runbook/`.
 
 **Example 1:**
 
 Input: "Invoices exported by our Auckland office show due dates a day off from the ones Los Angeles exports. Plan a fix."
 
-Output:
+Output, the plan at `~/plans/ledger/export-due-dates-utc.runbook/plan.md`, published unchanged to the plan-mode file:
 
 ````markdown
 # Export invoice due dates in UTC, for accountants reconciling across offices
 
 Goal: `ledger export` writes every due date as a UTC calendar date, whatever timezone the machine is in.
 
-Run: the session's main agent starts `prep:work-coordinator` once, in the background, with this file's absolute path and its Goal line, then answers what it hands up and changes no file this plan covers. From the next line on, "you" is that agent, working this plan yourself.
+Run: you work this plan yourself, from this text alone, and start no coordinator: its run book holds the plan and no worker file. You may be a fresh session holding none of the conversation that planned it; everything the work needs is below or in a file named below.
 
 ## Glossary
 
 - root: `/work/ledger`; every relative path below resolves against it
 - branch: `fix-export-utc`, created from `main` in the working tree at the root
+- run book: `~/plans/ledger/export-due-dates-utc.runbook/`. It holds this plan as `plan.md`, which is the one place the plan changes; put working files under its `artifacts/` and logs under its `logs/`. It sits outside every commit.
 - export: the `ledger export --format csv` command, which writes one row per invoice
 - due date: the `due_on` column, a calendar date with no time
 
@@ -46,6 +47,7 @@ You make this change yourself, as one commit.
 | `src/export/dates.ts` | `formatDueDate` | build the string from the UTC getters in place of the local-time getters |
 | `tests/export/dates.test.ts` | `formatDueDate` cases | cover a midnight-UTC date read in a timezone behind UTC and in one ahead of it |
 
+- known in advance: `src/export/pdf.ts` calls `formatDueDate` too, so the PDF export's dates change with this fix; `tests/export/pdf.test.ts` holds no date assertion, read 2031-02-11.
 - test first: `2031-03-01T00:00:00Z` under `TZ=America/Los_Angeles` fails before the change with `2031-02-28`, since local time there is still the day before. The remaining cases are yours to settle.
 - check: `just test tests/export/dates.test.ts` passes. It catches a getter left in local time.
 - commit: `git commit -m 'fix(export): format due dates in UTC' -- src/export/dates.ts tests/export/dates.test.ts`, through the lefthook pre-commit hook, which runs the formatter and the type checker.

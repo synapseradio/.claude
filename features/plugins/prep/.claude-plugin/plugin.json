@@ -1,7 +1,15 @@
 {
 	"$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
 	"name": "prep",
-	"version": "5.0.0",
-	"description": "Holds the planning loop as a skill, and the work-coordinator agent that runs an approved plan as delegated work.",
-	"keywords": ["planning", "plans", "coordination", "delegation"]
+	"version": "6.0.0",
+	"description": "Holds the planning loop as a skill, which writes every plan inside a run book, and the work-coordinator agent that orchestrates an approved plan's workers.",
+	"keywords": ["planning", "plans", "coordination", "delegation"],
+	"userConfig": {
+		"runbook_home": {
+			"type": "string",
+			"title": "Run-book home",
+			"description": "A path template that decides where each plan's run book is created. Tokens: {data} is this plugin's data directory, {home} is your home directory, {project} is the name of the directory that holds the repository, {branch} is the current git branch, {repo} is the repository's absolute path, and {plan} is the plan's name. Examples: {data}/runbooks/{project}/{plan}.runbook keeps run books in the plugin's data by project; {home}/.scratchpad/{project}/{branch}/{plan}.runbook keeps them in a scratchpad by project and branch; {repo}/.runbooks/{plan}.runbook keeps them in a .runbooks directory of the project; {home}/runbooks/{plan}.runbook keeps them in one fixed place.",
+			"default": "{data}/runbooks/{project}/{plan}.runbook"
+		}
+	}
 }

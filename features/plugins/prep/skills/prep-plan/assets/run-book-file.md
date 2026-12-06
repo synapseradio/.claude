@@ -9,9 +9,12 @@ Open every file with this header, so an agent that opens the wrong file knows at
 
 - reader: [the one agent or lane, by its Roster name]
 - not needed by: the coordinator and every other agent; each works from the plan alone
-- plan: [the plan file's absolute path]; read its Glossary, Constraints, Shared conventions, and the contracts [names] before the rest of this file
+- plan: [the absolute path of `plan.md` in the run book]; read its Glossary, Constraints, Shared conventions, and the contracts [names] before the rest of this file
+- run book: [the run book's absolute path]; put your working files under its `artifacts/` and your logs under its `logs/`
 - filled by your prompt: [each angle-bracketed placeholder below, or none]
 ```
+
+`runbook.py init --file [name].md` writes this header into each new run-book file, so keep it the first block in this file fenced as `markdown`.
 
 Then the body, by the reader's kind:
 
@@ -34,6 +37,7 @@ Then the body, by the reader's kind:
   - [one behavior per line: what a person or a consuming unit observes once the unit lands, with the command or the observation that shows it]
 - owes: [each kind of output beyond the source: tests for each behavior, written and seen failing before the code that passes them; docs; a migration]
 - known in advance: [each fact planning found that reading the owned paths would miss; or leave the line out]
+- delegates: [none, or each part of the unit whose every step can be written now, given to a delegate on haiku with those steps; you write each prompt, and each reports to you]
 - yours to settle: the test cases, and everything inside the owned paths that no contract states
 [for a worker on haiku, replace "yours to settle" with numbered steps, each with its path, its exact change, and its check]
 

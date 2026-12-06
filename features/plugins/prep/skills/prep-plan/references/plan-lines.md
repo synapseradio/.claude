@@ -9,6 +9,8 @@ Read this when the write pass begins. These lines hold for a plan of either form
 - Define in the plan's Glossary each term, label, abbreviation, and piece of context the executor needs and the rest of the plan leaves unexplained.
 - State in the plan each fact the executor acts on, beside the unit it binds and with its source, or name the file that holds it by absolute path.
 - Name once the absolute root that relative paths resolve against.
+- State the run book's absolute path in the Glossary, so no reader derives it from another path.
+- Address each role by its relation to the reader, "whoever started you" and "each agent you start", so the text reads the same in a plan a person approves and in a subplan.
 - Cite code by symbol, with a line number only as a hint, since edits made in parallel move lines.
 - Cite each document the plan names as binding by section, in place of copying it. Where the two disagree, the plan binds.
 

@@ -7,7 +7,7 @@ Read this when the size pass answers a handoff: the work outgrows one context, o
 - Place each boundary at a wave's end, with everything landed. A handoff in the middle of a unit hands over half-held state nobody wrote down.
 - For each boundary, name what the next session waits on and the command or page that shows it arrived.
 - Hold an outside gate, such as a deploy or a release, as holding back only shipping: the push, the pull request, or the deploy of the work that depends on it. Every unit, on either side of a fixed contract, builds and lands on its local branch in the same wave, before the handoff. Only the shipping step, or a step that uses the deployed thing, sits after the handoff, and the gate stands in the plan as that step's condition, apart from every unit's waits.
-- Find where a handoff note lives here. Where the session's rules or a skill define a place and a form for one, use theirs. Otherwise the note sits beside the plan file.
+- Find where a handoff note lives here. Where the session's rules or a skill define a place and a form for one, use theirs. Otherwise the note goes under `artifacts/` in the run book.
 
 ## Write
 

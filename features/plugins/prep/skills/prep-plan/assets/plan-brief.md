@@ -1,19 +1,22 @@
 # Brief plan
 
-For several work units, or one unit worked by more than one agent. Replace each bracket with what it describes, keep the order, and leave out each part that would be empty, heading included. The module map appears only in a heavy plan. Coordination appears only with a coordinator and workers, and then each worker's material goes to its run-book file, with one entry per lane or unit left under Work. Lane entries, repository blocks, and handoff notes come from their own templates and go where Work says.
+For several work units, or one unit worked by more than one agent. Replace each bracket with what it describes, keep the order, and leave out each part that would be empty, heading included. The module map appears only in a heavy plan. Subplans appears only where the size pass answered subplans. Coordination appears only with a coordinator and workers, and then each worker's material goes to its run-book file, with one entry per lane or unit left under Work. Lane entries, repository blocks, and handoff notes come from their own templates and go where Work says. The plan addresses every role by its relation, "whoever started you" and "each agent you start", so the same text serves a plan a person approves and a subplan nested below it.
 
 ````markdown
 # [what changes, and for whom]
 
 Goal: [the finished state in one sentence, complete enough to hand to a goal tracker as it stands]
 
-Run: [with a coordinator agent in the session's list: the session's main agent starts `[the coordinator's agent type]` once, in the background, with this file's absolute path and its Goal line, then answers what the coordinator hands up and changes no file this plan covers. From the next line on, "you" is that coordinator. | otherwise: you run this plan yourself.]
+Run: [with workers: you hold this plan as approved, at the session's top level. First read every file in the run book, whole: this plan, each run-book file the Roster lists, and each subplan's plan and files, so you can answer what the coordinator sends up. Then start `[the coordinator's agent type]` once, in the background, on model `sonnet` at effort `medium`, with a prompt holding the run book's absolute path, the absolute path of `plan.md` in it, this plan's Goal line, and the Glossary lines for the terms that line uses. Then answer each message it sends, by message, and change no file this plan covers. From the next line on, "you" is that coordinator. | with one agent: you work this plan yourself, from this text alone, and start no coordinator: its run book holds the plan and no worker file. | a subplan: the Run line `references/subplans.md` gives]
 
 Shape: [the number of units and waves, who works them, and where: you alone in this working tree, or you coordinating named workers in lanes, repositories, or sessions]
 
 ## Glossary
 
-[each term, label, abbreviation, and piece of context the plan uses that a fresh reader lacks, one line each; the absolute root that paths resolve against; with lanes, the trunk, the primary checkout, and the trunk commit at planning; with workers, the run book's absolute path]
+- run book: [the run book's absolute path]. It holds this plan as `plan.md`, which is the one place the plan changes, working files under `artifacts/`, logs under `logs/`, and one file per worker. It sits outside every commit.
+- [with workers] run log: `logs/coordinator-log.md` in the run book, yours to create and append to
+- [with workers] advisor: the session's main agent, which started the coordinator of the plan a person approved. It has read every run-book file, and it alone reaches a person.
+- [each term, label, abbreviation, and piece of context the plan uses that a fresh reader lacks, one line each; the absolute root that paths resolve against; with lanes, the trunk, the primary checkout, and the trunk commit at planning]
 
 ## Target outcomes
 
@@ -24,7 +27,7 @@ Shape: [the number of units and waves, who works them, and where: you alone in t
 
 ## Perspective
 
-[your role and job: the one agent doing the work, or the coordinator that implements nothing and opens no run-book file]
+[your role and job: the one agent doing the work, or the coordinator that implements nothing, opens no run-book file, and sends every judgment call to whoever started it by message]
 
 ## Task
 
@@ -71,14 +74,26 @@ relations: provider --> consumer : contract, and the data that crosses
 [the signature, types, ids, or format in full, as the code will spell them]
 ```
 
+## Subplans
+
+[only where the plan has subplans: one entry per subplan; this plan states each subplan's edge, and the subplan's own run book holds the rest]
+
+### [subplan name]
+
+- goal: [the subplan's Goal line, word for word]
+- owner: [the Roster agent that runs it]
+- contracts: [each contract at its edge, by the name the Contracts section uses, as provides or consumes]
+- run book: [the absolute path of its run book, under this run book's `subplans/`]
+
 ## Coordination
 
 ### Roster
 
 | agent | role | work | type, model, effort | owns | starts in | reports to | run-book file |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| you | coordinator | runs this plan | [the coordinator's agent type] | this plan | wave 1 | the session's main agent | none |
+| you | coordinator | runs this plan | [the coordinator's agent type], sonnet, medium | this plan | wave 1 | [the advisor; in a subplan, the agent that started you] | none |
 | [name] | [worker, integrator, or researcher] | [in one plain sentence, what it builds, changes, or finds out] | [the agent type the spawning tool takes, the model, and the effort] | [unit, lane, or question] | [wave] | you | [absolute path] |
+| [name] | [coordinator of a subplan, or the one agent that works it] | runs the subplan [subplan name] | [`[the coordinator's agent type]`, sonnet, medium, where its run book holds a worker file; otherwise the type and pair its plan warrants] | subplan [subplan name] | [wave] | you | [the subplan's run book, by absolute path] |
 
 ### Shared conventions
 
@@ -86,11 +101,11 @@ relations: provider --> consumer : contract, and the data that crosses
 
 ### Prompts
 
-Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill its placeholders, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread.
+Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses, the Roster in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill its placeholders, and the line "Read [its run-book file's absolute path] first; it holds your work." Hand each run-book file over by path, unread. Pass each agent's model and effort on the spawn call. [with subplans: The prompt of an agent that runs a subplan holds its run book's absolute path, the absolute path of `plan.md` in it, that plan's Goal line, and the line "Report to me."]
 
 ### Waves
 
-Wave [number]: [the units in it]
+Wave [number]: [the units in it, or the subplan it runs]
 
 1. before: [what must be true, as a command and its passing result]
 2. create: [each exact command for what the wave needs]
@@ -108,7 +123,9 @@ Every final report opens `landed [SHA] [subject]` or `blocked: [question]`, then
 
 ### Escalation
 
-[what you do with a decision the plan does not hold: which kinds you settle, which go to the session's main agent, which go through it to a person, and what you never decide alone]
+- A question this plan's text answers, or one a command or a read settles: answer it from the quoted line, or run or read it and answer.
+- Everything else goes to whoever started you, by message, as the Messages table states: a choice among approaches, a change to any contract, a change to who owns a path, a change to the order of waves, a question about what an outcome means, [each further kind this plan names]. Mark as a person's to settle each one that drops or changes a target outcome, and any deletion, push, or publication this plan's text does not hold word for word.
+- While a question is out, stop only the lanes it concerns.
 
 ## Work
 
