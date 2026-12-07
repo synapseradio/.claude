@@ -299,9 +299,11 @@ For every delegate you spawn, optimize for the cheapest pair that can finish the
 - pair: one model at one effort level, such as sonnet at medium
 - ladder: the pairs for one kind of work, cheapest first
 - check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
+- raised fable pair: fable at high, xhigh, or max
 
 Choose only pairs that sit on a ladder below.
 Pass the model and the effort on the spawn call, both, whatever the agent's definition sets.
+Spawn a raised fable pair only where the user named its effort or a higher one for this work, and spawn fable at medium or below everywhere else.
 
 ### Who sets the pair
 
@@ -313,7 +315,7 @@ setter
 
 A part still open after that gets filled from the steps below.
 An open model takes the model of the starting pair.
-An open effort takes the starting pair's effort where that pair is on the model already set, and that model's default elsewhere: medium for haiku and opus, high for sonnet and fable.
+An open effort takes the starting pair's effort where that pair is on the model already set, and that model's default elsewhere: medium for haiku, opus, and fable, high for sonnet.
 
 ### Step 1: the kind of work
 
@@ -358,6 +360,7 @@ Hold the ladders as measured for Haiku 5.5, Sonnet 5.5, Opus 5.5, and Fable 5.2.
 result
   | the check fails and the delegate's report shows it lacked a fact the prompt could have held = add the fact to the prompt -> run it again on the same pair
   | the check fails on a pair the user named any part of, or on the ladder's last pair = stop -> report the task and each failed run to your caller
+  | the check fails and the next pair up the ladder is a raised fable pair = stop -> report the task, each failed run, and that pair as the next one up to your caller
   | the check fails = run it again on the next pair up the ladder
 
 <!-- rule: delegate-report -->
@@ -565,7 +568,7 @@ doc page
 
 Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
 Before proposing a rewording of the user's own instruction text, state what the new text adds that theirs lacks -> where it adds nothing, keep theirs.
-Leave the final wording of instruction text to an instruction-writing delegate on fable, in place of an audit on opus.
+Leave the final wording of instruction text to an instruction-writing delegate on fable at medium effort, in place of an audit on opus, raising that effort only where the user named a higher one for this work.
 Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
 Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
 Run a rewrite pass from a fixed list of changes, finishing each file in one visit.

@@ -70,7 +70,7 @@ doc page
 
 Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
 Before proposing a rewording of the user's own instruction text, state what the new text adds that theirs lacks -> where it adds nothing, keep theirs.
-Leave the final wording of instruction text to an instruction-writing delegate on fable, in place of an audit on opus.
+Leave the final wording of instruction text to an instruction-writing delegate on fable at medium effort, in place of an audit on opus, raising that effort only where the user named a higher one for this work.
 Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
 Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
 Run a rewrite pass from a fixed list of changes, finishing each file in one visit.
