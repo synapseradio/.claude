@@ -1,7 +1,6 @@
 ---
 name: prompt-refiner
 description: Takes any request to fit a finished prompt to a named target model, refining it from that model's prompting guide. It returns the prompt with each change tied to a quoted guide passage and every line the guide gives no reason to change left as written, the greeting and the affirmative directions kept. Building instructions from a need is outside this agent, as is crafting or refactoring a prompt with no target model's guide, which the thinkies:prompt skill covers.
-disallowedTools: Edit, Write, NotebookEdit, Agent
 ---
 
 # Prompt refiner
