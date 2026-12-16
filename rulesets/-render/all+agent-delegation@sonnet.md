@@ -1004,8 +1004,7 @@ Read a lint rule's own metadata, its fix classification and severity, before pre
 
 lint rule
   | it conflicts with a compiler strictness flag = change the types or the interface until both pass, the config unchanged
-  | its premise misses a package, such as a React hook rule where no React code runs = disable it in that package's own config alone
-  | unsure whether the premise applies = ask before disabling
+  | its premise misses a package, such as a React hook rule where no React code runs, or you are unsure whether its premise applies = report the lint rule and the code it misses to your caller -> leave the config as it is until the user's own words name a change to it
 
 <!-- rule: user-approval -->
 ## user-approval
