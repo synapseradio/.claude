@@ -701,7 +701,6 @@
 	"viewMode": "default",
 	"enabledPlugins": {
 		"context-gauge@claude-root": true,
-		"epistemic-marks@claude-root": true,
 		"harness-config@claude-root": true,
 		"runbook@claude-root": true,
 		"rulesets@claude-root": true,
