@@ -246,6 +246,29 @@ check_pattern() {
 }
 
 #######################################
+# Run check_pattern for a built-in pattern, and skip its rg processes where
+# neither text they would search holds the literal every match contains. The
+# program lines count too, since resolving a command joins a path its quotes
+# split. An rg configuration file can make matching ignore case, so under one
+# every pattern runs.
+# https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md#configuration-file
+# Globals:
+#   MODE, SUBJECT, READ_SUBJECT, RIPGREP_CONFIG_PATH
+# Arguments:
+#   $1 - human label for the deny message
+#   $2 - literal text found in every match of the regex
+#   $3 - regex for the secret path
+#######################################
+check_builtin_pattern() {
+  local label="$1" literal="$2" path_re="$3"
+  [[ "${MODE}" == "path" ]] || prepare_read_subject
+  if [[ -n "${RIPGREP_CONFIG_PATH:-}" ||
+    "${SUBJECT}"$'\n'"${READ_SUBJECT}" == *"${literal}"* ]]; then
+    check_pattern "${label}" "${path_re}"
+  fi
+}
+
+#######################################
 # Test every pattern in the policy against the subject. The nine built-in
 # patterns run behind one combined pre-check: when none of their raw path
 # regexes appears anywhere in the subject, no wrapped check (which only
@@ -263,15 +286,17 @@ check_every_pattern() {
     # The first arg to each call below is a display label shown in the deny
     # message; see the file-level SC2088 disable above for the leading
     # tildes.
-    check_pattern '~/.ssh' "${SSH_PATH}"
-    check_pattern '~/.aws' "${AWS_PATH}"
-    check_pattern '~/.gnupg' "${GNUPG_PATH}"
-    check_pattern '~/.kube' "${KUBE_PATH}"
-    check_pattern 'SSH private key' "${SSH_KEY_NAME}"
-    check_pattern "${ENV_FILE_LABEL}" "${ENV_FILE}"
-    check_pattern 'private store in a dotfiles checkout' "${DOTFILES_PRIVATE}"
-    check_pattern 'a file named for the secrets it holds' "${SECRETS_FILE}"
-    check_pattern '.secrets directory' "${SECRETS_DIR}"
+    check_builtin_pattern '~/.ssh' '/.ssh/' "${SSH_PATH}"
+    check_builtin_pattern '~/.aws' '/.aws/' "${AWS_PATH}"
+    check_builtin_pattern '~/.gnupg' '/.gnupg/' "${GNUPG_PATH}"
+    check_builtin_pattern '~/.kube' '/.kube/' "${KUBE_PATH}"
+    check_builtin_pattern 'SSH private key' 'id_' "${SSH_KEY_NAME}"
+    check_builtin_pattern "${ENV_FILE_LABEL}" '.env' "${ENV_FILE}"
+    check_builtin_pattern 'private store in a dotfiles checkout' \
+      'dotfiles/' "${DOTFILES_PRIVATE}"
+    check_builtin_pattern 'a file named for the secrets it holds' \
+      'secrets' "${SECRETS_FILE}"
+    check_builtin_pattern '.secrets directory' '.secrets/' "${SECRETS_DIR}"
   fi
   check_banned_reads
 }

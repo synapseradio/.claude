@@ -53,6 +53,7 @@ setup() {
     'cat ~/.dotfiles/private/keys.sh'
     "cat ${FAKE_HOME}/dotfiles/private/env"
     $'bash <<\'EOF\'\ncat ~/.ssh/id_rsa\nEOF'
+    'ls id_rsa; cat ~/.s"sh"/config'
   )
   local form
   for form in "${forms[@]}"; do

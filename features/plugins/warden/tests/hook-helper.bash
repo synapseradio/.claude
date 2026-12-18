@@ -163,9 +163,8 @@ json_quote() {
 # Call one of the guard's decision functions under the options the guard runs
 # with, then record what it decided. bats traces every command of a function
 # it calls; the trace stays off for the call, which would otherwise cost more
-# than the decision itself. A guard that judges with git leaves a timer
-# process behind, and bats waits for every process holding its descriptor 3,
-# so the call runs with that descriptor closed.
+# than the decision itself. Descriptor 3 stays open for the call: bats prints
+# a timed-out case's result there, from a trap that runs in this shell.
 # https://bats-core.readthedocs.io/en/stable/writing-tests.html#file-descriptor-3-read-this-if-bats-hangs
 # Globals:
 #   GUARD_DECISION, GUARD_REASON, HOOK_OUTPUT, HOOK_STATUS, HOOK_DECISION,
@@ -176,7 +175,7 @@ json_quote() {
 judge() {
   save_shell_options
   set +T -u -o pipefail
-  "$@" 3>&-
+  "$@"
   restore_shell_options
   [[ "${SAVED_FLAGS}" != *T* ]] || set -T
 
@@ -194,7 +193,7 @@ judge() {
 
 #######################################
 # Feed one envelope to the guard's main, in a subshell under the guard's own
-# options and with descriptor 3 closed as in judge, and read back what it
+# options and with descriptor 3 closed, and read back what it
 # printed.
 # Globals:
 #   HOOK_OUTPUT, HOOK_STATUS, HOOK_DECISION, HOOK_REASON
