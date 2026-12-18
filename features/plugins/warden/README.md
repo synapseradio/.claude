@@ -29,13 +29,14 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 | `deny-remote-data-send` | Bash | A `curl` that sends data or a file, or uses a write method such as `POST`, to a host other than your own machine, or with no URL the guard can read |
 | `deny-unpinned-fetch-and-run` | Bash | Downloading a package or image and running it in one step with no version named: `npx`, `pnpx`, `bunx`, `bx`, `npm exec`, `npm create`, `pnpm dlx`, `yarn dlx`, `bun create`, `uvx`, `uv tool run`, `pipx run`, `docker run`, and `podman run`. A version, a tag such as `@latest`, an image digest, a binary the project already holds in `node_modules`, and a run that forbids fetching (`--no`, `--no-install`, `--offline`, `--pull never`) pass; the guard warns instead of refusing where it cannot be sure (see below) |
 | `deny-sleep` | Bash | A `sleep` that waits more than 60 seconds, forever, or for a time the guard cannot read (a variable, a command substitution, or no operand); a total of 60 seconds or less runs with a warning (see below) |
-| `deny-rm` | Bash | An `rm` that would remove anything git cannot restore, or that follows another step of the same command |
 | `deny-bulk-home-search` | Bash, Grep, Glob | A file search starting at the disk root, at the folder holding every home directory, or at your home directory itself |
 | `deny-eval` | Bash | Running `eval` |
 | `deny-git-amend` | Bash | `git commit --amend`; make a new commit or a `git commit --fixup` instead |
 | `deny-unsafe-soft-reset` | Bash | A `git reset --soft` that could lose work or rewrite published history; one over unpushed commits on a feature branch, as the command's first step, passes |
 | `deny-permission-bypass` | Bash, Write, Edit, MultiEdit | Starting a Claude session with permission checks bypassed, and writing a script or settings file that would start one: a `claude` command given the skip-permissions flag or the bypass permission mode, and a file or command that writes a launch shape together with one of those tokens. A launch shape is `claude` at the start of a line, after a shell operator, or as a quoted string such as `["claude", "-p"]`, or a name from the Agent SDK. The same pair inside the inline code of `python`, `node`, `bun`, `deno`, `ruby`, or `perl` (`-c`, `-e`, `--eval`, `-p`, `--print`, also behind `env` or `uv run`) is refused too. A `settings*.json` file may not set the bypass mode. A search for the words, prose or inline markdown code that mentions `claude` beside a token, and `claude` in another permission mode, pass |
 | `deny-unset-model` | Agent | A subagent spawn that names no model, unless it is a fork or its agent definition pins one, and a `critic` or `Plan` spawn on haiku |
+
+`hooks/deny-rm.sh` ships switched off, so warden lets every `rm` through. To refuse an `rm` of anything git cannot restore, add an entry for the script under the `Bash` matcher in `hooks/hooks.json`.
 
 ## When a guard steps in
 
@@ -71,7 +72,7 @@ One file needs this list. Claude Code can fetch your API key by running a progra
 A guard that breaks lets commands through without a word, so check after installing and after any change to your configuration.
 
 1. Run `/hooks` and open `PreToolUse`. Each guard appears against the tool it watches, labelled `[plugin:warden]`.
-2. From this plugin's directory, run `bash scripts/preflight.sh`. It sends sample calls through the guards and prints one line per case, then `Every guard decided as expected.` when all of them match. It has no cases for `deny-rm`.
+2. From this plugin's directory, run `bash scripts/preflight.sh`. It sends sample calls through the guards and prints one line per case, then `Every guard decided as expected.` when all of them match.
 3. A line starting with `FAIL` names the guard and what it decided instead. Treat that guard's protection as absent until the line reads `ok` again.
 
 ## Limits

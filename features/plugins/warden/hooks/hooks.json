@@ -42,12 +42,6 @@
 					},
 					{
 						"type": "command",
-						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-rm.sh\"",
-						"timeout": 5,
-						"statusMessage": "Checking the command for an rm"
-					},
-					{
-						"type": "command",
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-bulk-home-search.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking the command for a search of the whole home directory"
