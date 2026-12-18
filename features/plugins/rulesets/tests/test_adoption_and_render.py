@@ -3,7 +3,7 @@
 
 Serves the person who leaves the engine, edits through a composed view, or gates a push on a
 current render tree. Each case builds a rulesets directory under `tmp_path`, runs the `eject`,
-`render`, `split`, `adopt`, or `compare` subcommand as a script, and reads the files and the lines
+`render`, `split`, `adopt`, or `compare` subcommand, and reads the files and the lines
 it prints. Expected values come from `docs/commands.md` and the fixture files, never from the
 engine's own composition.
 
@@ -18,6 +18,7 @@ import sys
 
 import pytest
 from delivery_world import World
+from rulesets.cli import main
 from tier_corpus import FAMILIES, Corpus, define_agent
 
 PLUGIN_ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -513,8 +514,7 @@ def delivered_to(out, tmp_path, model, agent=None) -> dict[str, str]:
     """The rules and text a context receives from the rulesets directory `out`."""
     target = tmp_path / f"render-{model}-{agent}.md"
     context = ["--model", model, *(["--agent", agent, "--kind", "delegate"] if agent else [])]
-    result = run("render", *context, "--out", str(target), "--root", str(out))
-    assert result.returncode == 0, result.stderr
+    assert main(["render", *context, "--out", str(target), "--root", str(out)]) == 0
     return rendered_rules(target)
 
 
