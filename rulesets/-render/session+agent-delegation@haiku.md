@@ -620,8 +620,8 @@ For every act that deletes or removes or exposes or publishes or defers a fix, o
 
 approve act
   | deleting data a newer verified source disproves = back it up under a name no generator glob matches such as `backup-<file>.before-<item>-removal.json` -> delete it unasked -> rerun its generator -> confirm the stale output is gone
-  | deleting a run log, a trace dump, or a discarded draft in the scratchpad = delete it unasked with `trash <path>`
-  | deleting a file the work made only for a requirement, a plan, or another want the user dropped = delete it unasked with `trash <path>`
+  | deleting a run log, a trace dump, or a discarded draft in the scratchpad = delete it unasked
+  | deleting a file the work made only for a requirement, a plan, or another want the user dropped = delete it unasked
   | deleting a stale branch or an unmerged worktree = only on the user's confirmation, after a `git bundle` of it that `git bundle verify` passes and a tarball of its untracked files
   | deleting other data = only on the user's confirmation
   | removing existing functionality = only on the user's explicit approval, asked for where it is missing
