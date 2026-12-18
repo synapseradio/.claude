@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+import progress
 from events import TestOutcome
 from run import Finished
 from scope import Skipped
@@ -86,6 +87,35 @@ PARSERS: dict[str, tuple[Callable[[str], Counts], str | None]] = {
 }
 
 
+def missing_results(output: str) -> list[str]:
+    """The planned and executed counts of a bats run that left cases without a result, then each gap in its numbering.
+
+    TAP output never names such a case, so a gap is placed by the finished case beside it.
+    """
+    planned = 0
+    finished: dict[int, str] = {}
+    for line in output.splitlines():
+        if plan := progress.BATS_COUNT.match(line):
+            planned = planned or int(plan[1])
+        elif result := progress.BATS_FINISHED.match(line):
+            finished[int(result["number"])] = result["rest"]
+    if len(finished) >= planned:
+        return []
+    found = [f"bats planned {counted(planned, 'case')} and executed {len(finished)}"]
+    before = 0
+    for after in [*sorted(finished), planned + 1]:
+        first, last = before + 1, after - 1
+        if first <= last:
+            gap = f"case {first}" if first == last else f"cases {first}-{last}"
+            if before:
+                gap += f", after case {before}: {finished[before]}"
+            elif after in finished:
+                gap += f", before case {after}: {finished[after]}"
+            found.append(f"no result for {gap}")
+        before = after
+    return found
+
+
 def failure_lines(kind: str, output: str) -> list[str]:
     _, prefix = PARSERS.get(kind, (lambda _: Counts(), None))
     lines = output.splitlines()
@@ -93,6 +123,8 @@ def failure_lines(kind: str, output: str) -> list[str]:
         chosen = [line for line in lines if line.strip()]
     else:
         chosen = [line for line in lines if line.startswith(prefix)]
+    if kind == "bats":
+        chosen = [*missing_results(output), *chosen]
     return chosen[:FAILURE_LINES]
 
 

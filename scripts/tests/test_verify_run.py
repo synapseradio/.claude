@@ -35,6 +35,14 @@ from verify_stubs import (
 )
 
 SECONDS = r"\d+(?:\.\d+)?s"
+BATS_TWO_CASES_WITHOUT_A_RESULT = """\
+1..5
+ok 2 parcel is weighed in 3ms
+not ok 3 parcel is late in 1249ms # timeout after 1s
+# (in test file shell/tests/one.bats, line 4)
+ok 5 parcel is shipped in 2ms
+# bats warning: Executed 3 instead of expected 5 tests
+"""
 PYTEST_FAILURE_LINE = "FAILED pkg_a/tests/test_a1.py::test_two - AssertionError: boom"
 
 
@@ -106,6 +114,22 @@ class TestTextReport:
         assert re.fullmatch(r"\d{8}-\d{6}-\d+", run_dir.name), run_dir.name
         assert log.resolve() == run_dir.resolve() / "py-a.log"
         assert PYTEST_FAILURE_LINE in log.read_text(), "the log holds the runner's own output"
+
+    def test_a_planned_bats_case_without_a_result_is_placed_beside_the_case_next_to_it(
+        self, sb
+    ) -> None:
+        sb.respond("bats", "shell", BATS_TWO_CASES_WITHOUT_A_RESULT, exit_code=1)
+
+        result = sb.run("test", "shell")
+
+        assert result.returncode == 1, f"exit {result.returncode}: {result.stderr}"
+        lines = result.stdout.splitlines()
+        index, _ = find_line(lines, r"FAIL sh-bats \(.*")
+        counts, first, fourth, failed = indented_block(lines, index)
+        assert re.findall(r"\d+", counts) == ["5", "3"], "planned, then executed"
+        assert "case 1," in first and "case 2: parcel is weighed" in first
+        assert "case 4," in fourth and "case 3: parcel is late" in fourth
+        assert failed.startswith("not ok 3 parcel is late")
 
     def test_at_most_twenty_failing_ids_follow_a_failure(self, sb) -> None:
         failures = "".join(

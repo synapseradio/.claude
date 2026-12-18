@@ -30,7 +30,7 @@ PYTEST_WORKER_FINISHED = re.compile(
 
 BATS_COUNT = re.compile(rf"^1\.\.({NUMBER})$")
 BATS_FINISHED = re.compile(
-    rf"^(?P<not>not )?ok {NUMBER} (?P<rest>.+?)(?: in (?P<ms>{NUMBER})ms)?(?P<skip> # skip(?: .*)?)?$"
+    rf"^(?P<not>not )?ok (?P<number>{NUMBER}) (?P<rest>.+?)(?: in (?P<ms>{NUMBER})ms)?(?P<skip> # skip(?: .*)?)?$"
 )
 
 MOD_COUNT = re.compile(rf"^Ran ({NUMBER}) tests? across ")
