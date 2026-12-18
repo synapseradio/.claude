@@ -285,7 +285,7 @@ decide_bash() {
     return 0
   fi
 
-  git_guard::run_with_deadline "${WARDEN_RM_DEADLINE:-4}" deny-rm \
+  git_guard::run_with_deadline "${WARDEN_RM_DEADLINE:-4}" \
     judge_rm_lines "${cwd}" "${RM_LINES[@]}" || status=$?
   case "${status}" in
   0) ;;

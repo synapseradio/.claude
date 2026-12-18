@@ -28,6 +28,7 @@
 #######################################
 git_restorable::why_not() {
   local path="$1" bare dir base physical='' top listing line changes
+  local has_commit=1
   local -a git_cmd
 
   bare="${path%"${path##*[!/]}"}"
@@ -62,18 +63,27 @@ git_restorable::why_not() {
   git_cmd=(git --no-optional-locks --literal-pathspecs
     -c core.fsmonitor=false -C "${dir}")
 
-  top="$("${git_cmd[@]}" rev-parse --show-toplevel 2>/dev/null)" || {
+  # One call answers both questions: git prints the work tree's root, then the
+  # commit HEAD names, and fails after the root where there is no commit.
+  top="$("${git_cmd[@]}" rev-parse --show-toplevel --verify --quiet HEAD \
+    2>/dev/null)" || has_commit=0
+  if [[ -z "${top}" ]]; then
     echo 'is not inside a git work tree'
     return 1
-  }
+  fi
+  if ((has_commit)); then
+    top="${top%$'\n'*}"
+    # physical lost its trailing newlines to the substitution that read it.
+    top="${top%"${top##*[!$'\n']}"}"
+  fi
   if [[ -n "${physical}" && "${physical}" == "${top}" ]]; then
     echo 'is the root of a git repository, and removing it removes the .git directory'
     return 1
   fi
-  "${git_cmd[@]}" rev-parse --verify --quiet HEAD >/dev/null 2>&1 || {
+  if ((! has_commit)); then
     echo 'sits in a repository with no commit to restore from'
     return 1
-  }
+  fi
 
   # Each line reads "<tag> <mode> <object> <stage><TAB><path>"; the tag is H
   # for an ordinary tracked file.
@@ -98,9 +108,9 @@ git_restorable::why_not() {
 
   changes="$("${git_cmd[@]}" status --porcelain --ignored \
     --untracked-files=all -- "${base}" 2>/dev/null)" || {
-    echo 'could not be checked by git status'
-    return 1
-  }
+      echo 'could not be checked by git status'
+      return 1
+    }
   if [[ -n "${changes}" ]]; then
     echo "is not committed and unchanged (git status: ${changes%%$'\n'*})"
     return 1

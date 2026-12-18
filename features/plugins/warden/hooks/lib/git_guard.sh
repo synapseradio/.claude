@@ -6,9 +6,9 @@
 # what /bin/bash 3.2 on macOS offers.
 #
 # Each hook supplies its own program match, its judge function, its deadline
-# variable, its scratch-file prefix, and its denial wording. The library holds
-# what both hooks share: the clean git environment, the envelope read, the
-# scan for steps around the matched programs, and the deadline runner.
+# variable, and its denial wording. The library holds what both hooks share:
+# the clean git environment, the envelope read, the scan for steps around the
+# matched programs, and the deadline runner.
 #
 # Globals: GG_CWD, GG_COMMAND, GG_CD_SEEN, GG_AFTER_STEP, GG_DETAIL.
 
@@ -115,48 +115,69 @@ git_guard::scan_programs() {
 }
 
 #######################################
-# Run a function with a deadline. The function's stdout goes to a scratch
-# file, read back as GG_DETAIL; its stderr and stdin are closed. At the
-# deadline the function's whole process group is killed, its children too.
+# Run a function with a deadline. The function's stdout becomes GG_DETAIL; its
+# stderr and stdin are closed. At the deadline the function's whole process
+# group is killed, its children too.
+#
+# The wait is a read from a pipe, so a call starts no program of its own. The
+# pipe carries records that end in a NUL: the job's PID and its verdict, in
+# whichever order they land, then an empty one once the job is gone.
 # Globals:
-#   GG_DETAIL
+#   GG_DETAIL, TMPDIR
 # Arguments:
-#   $1 - seconds the function gets.
-#   $2 - prefix of the scratch file's name.
-#   $3 - the function.
+#   $1 - seconds the function gets; a fraction rounds up, since bash 3.2 reads
+#        with whole seconds only.
+#   $2 - the function.
 #   The rest - the function's arguments.
 # Returns:
 #   0 when the function succeeded in time, 1 when it failed or ran out of
-#   time, 2 when the scratch file could not be created.
+#   time, 2 when the directory for scratch files cannot be written, where bash
+#   3.2 cannot feed a here-string to the function.
 #######################################
 git_guard::run_with_deadline() {
-  local seconds="$1" prefix="$2" judge="$3" result_file worker watcher status=0
-  local monitor_was_on=0
-  shift 3
+  local seconds="$1" judge="$2" scratch="${TMPDIR:-/tmp}" record verdict
+  shift 2
   GG_DETAIL=''
 
-  result_file="$(mktemp "${TMPDIR:-/tmp}/${prefix}.XXXXXX")" || return 2
-  # Monitor mode gives each background job its own process group, led by the
-  # job's PID, so a negative PID in kill reaches the job's whole tree.
-  [[ "$-" == *m* ]] && monitor_was_on=1
-  set -m
-  "${judge}" "$@" >"${result_file}" 2>/dev/null </dev/null &
-  worker=$!
-  (
-    sleep "${seconds}"
-    kill -- "-${worker}"
-  ) >/dev/null 2>&1 </dev/null &
-  watcher=$!
-  wait "${worker}" 2>/dev/null || status=$?
-  kill -- "-${watcher}" >/dev/null 2>&1 || true
-  # Reaping the killed watcher here keeps bash 3.2's job notice off stderr.
-  wait "${watcher}" 2>/dev/null || true
-  # A sleep the watcher forked as the first kill landed missed that kill and
-  # outlives its parent, so signal the group again once the parent is gone.
-  kill -- "-${watcher}" >/dev/null 2>&1 || true
-  ((monitor_was_on)) || set +m
-  GG_DETAIL="$(<"${result_file}")"
-  command rm -f "${result_file}"
+  [[ -d "${scratch}" && -w "${scratch}" && -x "${scratch}" ]] || return 2
+  if [[ "${seconds}" =~ ^([0-9]*)\.[0-9]+$ ]]; then
+    seconds=$((10#0${BASH_REMATCH[1]} + 1))
+  fi
 
-  ((status == 0)) || return 1
+  {
+    IFS= read -r -d '' record || true
+    if [[ "${record}" != worker:* ]]; then
+      verdict="${record}"
+    elif ! IFS= read -r -d '' -t "${seconds}" verdict; then
+      verdict='1:'
+      kill -- "-${record#worker:}" 2>/dev/null || true
+      IFS= read -r -d '' record || true
+    fi
+  } < <(
+    exec 2>/dev/null
+    # Monitor mode gives each background job its own process group, led by the
+    # job's PID, so a negative PID in kill reaches the job's whole tree.
+    set -m
+    git_guard::report_verdict "${judge}" "$@" </dev/null &
+    printf 'worker:%s\0' "$!"
+    wait "$!" || true
+    printf '\0'
+  )
+
+  GG_DETAIL="${verdict#*:}"
+  [[ "${verdict%%:*}" == 0 ]]
+}
+
+#######################################
+# Run a function and print its verdict as one record that ends in a NUL.
+# Arguments:
+#   $1 - the function.
+#   The rest - the function's arguments.
+# Outputs:
+#   "<status>:<the function's stdout>" and a NUL, on stdout.
+#######################################
+git_guard::report_verdict() {
+  local detail status=0
+  detail="$("$@")" || status=$?
+  printf '%s:%s\0' "${status}" "${detail}"
 }

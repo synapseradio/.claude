@@ -405,7 +405,7 @@ decide_bash() {
     return 0
   fi
 
-  git_guard::run_with_deadline "${WARDEN_SOFT_RESET_DEADLINE:-4}" deny-unsafe-soft-reset \
+  git_guard::run_with_deadline "${WARDEN_SOFT_RESET_DEADLINE:-4}" \
     judge_reset_lines "${cwd}" || status=$?
   case "${status}" in
   0) ;;

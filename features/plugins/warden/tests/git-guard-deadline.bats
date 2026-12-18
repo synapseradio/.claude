@@ -34,7 +34,7 @@ hanging_judge() {
 
 @test "no process the judge started is left running once the deadline passes" {
   local status=0 pid
-  git_guard::run_with_deadline 1 deadline-test hanging_judge || status=$?
+  git_guard::run_with_deadline 1 hanging_judge || status=$?
   [ "${status}" -eq 1 ]
   [ "$(wc -l <"${PIDS}")" -eq 3 ]
   while read -r pid; do
@@ -48,7 +48,7 @@ quick_judge() {
 
 @test "a judge that finishes in time leaves no deadline watcher sleeping" {
   local seconds=7919 status=0
-  git_guard::run_with_deadline "${seconds}" deadline-test quick_judge || status=$?
+  git_guard::run_with_deadline "${seconds}" quick_judge || status=$?
   [ "${status}" -eq 0 ]
   [ "${GG_DETAIL}" = ok ]
   run ! pgrep -f "^sleep ${seconds}$"
