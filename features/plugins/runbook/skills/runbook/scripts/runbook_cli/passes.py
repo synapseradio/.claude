@@ -1,332 +1,184 @@
-"""Planning passes: pass moves between them behind gates, next prints what the pass needs."""
+"""`pass move`, `wait set`, `wait clear`, and `reopen`: `command-line.md` sections 3.5 to 3.7.
 
-import argparse
-import re
-from pathlib import Path
+`MOVES` is the move table of section 3.5: each legal `(from, to)` pair and the
+gate conditions that must hold. A gate condition returns the `unmet` name, the
+record ids, and the problems it fails with, or None where it holds. The script
+holds no order among the moves and names no next one.
+"""
 
-from runbook_cli import lint, waves
-from runbook_cli.state import (
-    EXIT_NO,
-    EXIT_OK,
-    EXIT_PATH,
-    EXIT_USAGE,
-    PASSES,
-    REFERENCES,
-    absolute,
-    command,
-    emit,
-    enter_pass,
-    fail,
-    load,
-    lock,
-    of,
-    plan_form,
-    runbook_flag,
-    worked_by,
-    write,
+from collections.abc import Callable
+
+from runbook_cli import store, validate, waves
+from runbook_cli.call import EXIT_NO, Call, Choice, Command, Reason, Refusal, Shape, Text
+from runbook_cli.validate import MachineReason
+
+PASSES = ("align", "size", "gather", "settle", "ask", "write", "verify", "exit")
+PUBLISHED = "published"
+
+Failure = tuple[str, list[str], list[dict]]
+Condition = Callable[[dict], Failure | None]
+
+
+def open_ids(state: dict, kind: str) -> list[str]:
+    return [entry["id"] for entry in store.records(state, kind) if entry.get("status") == "open"]
+
+
+def confirmed_intent(state: dict) -> Failure | None:
+    if any(entry.get("status") == "confirmed" for entry in store.records(state, "intent")):
+        return None
+    return ("no_confirmed_intent", [], [])
+
+
+def a_story(state: dict) -> Failure | None:
+    return None if store.records(state, "story") else ("no_story", [], [])
+
+
+def sizes_answered(state: dict) -> Failure | None:
+    missing = [q for q in ("repos", "sessions") if store.size_answer(state, q) is None]
+    return ("size_unanswered", missing, []) if missing else None
+
+
+def no_assumed(state: dict) -> Failure | None:
+    found = [entry["id"] for entry in store.records(state, "assumed")]
+    return ("assumed_remains", found, []) if found else None
+
+
+def no_open_must_verify(state: dict) -> Failure | None:
+    found = open_ids(state, "must-verify")
+    return ("must_verify_open", found, []) if found else None
+
+
+def no_open_must_determine(state: dict) -> Failure | None:
+    found = open_ids(state, "must-determine")
+    return ("must_determine_open", found, []) if found else None
+
+
+def a_unit(state: dict) -> Failure | None:
+    return None if store.records(state, "unit") else ("no_unit", [], [])
+
+
+def waves_hold(state: dict) -> Failure | None:
+    if store.worked_by(state) != "coordinator":
+        return None
+    _, problems = waves.compute(state)
+    return ("waves_problems", [], problems) if problems else None
+
+
+def an_open_must_verify(state: dict) -> Failure | None:
+    return None if open_ids(state, "must-verify") else ("no_open_must_verify", [], [])
+
+
+def an_open_must_determine(state: dict) -> Failure | None:
+    return None if open_ids(state, "must-determine") else ("no_open_must_determine", [], [])
+
+
+def validates(state: dict) -> Failure | None:
+    problems = validate.problems(state)
+    return ("validation_problems", [], problems) if problems else None
+
+
+NOTHING_OPEN: list[Condition] = [no_open_must_verify, no_open_must_determine]
+
+MOVES: dict[tuple[str, str], list[Condition]] = {
+    **{(start, "align"): [] for start in PASSES if start != "align"},
+    ("align", "size"): [confirmed_intent, a_story],
+    ("size", "gather"): [sizes_answered],
+    ("gather", "size"): [],
+    ("gather", "settle"): [no_assumed, no_open_must_verify, a_unit, waves_hold],
+    ("settle", "gather"): [an_open_must_verify],
+    ("settle", "ask"): [an_open_must_determine],
+    ("settle", "write"): NOTHING_OPEN,
+    ("ask", "write"): NOTHING_OPEN,
+    ("ask", "settle"): [],
+    ("write", "settle"): [],
+    ("write", "verify"): [validates],
+    ("verify", "gather"): [],
+    ("verify", "write"): [],
+    ("verify", "exit"): [validates],
+    ("exit", "settle"): [],
+    (PUBLISHED, "align"): [],
+    (PUBLISHED, "settle"): [],
+}
+
+
+def command_move(call: Call) -> dict:
+    to = call.data["to"]
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        planning = state["planning"]
+        start = PUBLISHED if planning["stage"] == PUBLISHED else planning["pass"]
+        gate = MOVES.get((start, to))
+        if gate is None:
+            raise Refusal(MachineReason.MOVE_NOT_LEGAL, EXIT_NO, **{"from": start, "to": to})
+        failures = [failure for condition in gate if (failure := condition(state)) is not None]
+        if failures:
+            raise Refusal(
+                MachineReason.GATE_UNMET,
+                EXIT_NO,
+                unmet=[name for name, _, _ in failures],
+                records=[record for _, records, _ in failures for record in records],
+                problems=[problem for _, _, problems in failures for problem in problems],
+            )
+        if start == PUBLISHED:
+            planning["stage"] = "planning"
+            planning["published"] = None
+        planning["pass"] = to
+    return {"from": start, "to": to}
+
+
+WAIT = Choice(
+    "on",
+    {
+        "answer": Shape({"on": Text(), "from": Text(choices=("user", "caller"))}),
+        "delegate": Shape({"on": Text(), "note": Text()}),
+        "mission": Shape({"on": Text(), "record": Text()}),
+    },
 )
 
-# Each pass's Next arms in the order next takes them; align is reachable from every pass.
-ARMS = {
-    "align": ("size",),
-    "size": ("gather",),
-    "gather": ("settle", "size"),
-    "settle": ("gather", "ask", "write"),
-    "ask": ("write", "settle", "align"),
-    "write": ("verify", "settle"),
-    "verify": ("exit", "gather", "write"),
-    "exit": (),
-}
-STAGE_MOVES = {
-    "published": ("align", "settle"),
-    "approved": ("settle",),
-    "handed_back": ("settle",),
-}
-JUDGE = {
-    "align": ["each story's subject is a person", "the confirming words are the user's own"],
-    "size": ["each file a size answer routes has been read"],
-    "gather": [
-        "a unit or contract record changed since the last size write sends the pass to size"
-    ],
-    "settle": ["each contract states the data it passes"],
-    "ask": ["each answer is written as a decision record"],
-    "write": ["each bracket in plan.md is replaced with what it describes"],
-    "verify": ["each contract is complete", "each reread source is current"],
-    "exit": [],
-}
-# A size answer other than the single case routes its reference.
-SIZE_ROUTES = {
-    "repos": ("one repository", "several-repositories"),
-    "sessions": ("one session", "several-sessions"),
-    "subplans": ("one plan", "subplans"),
-}
-WAITS = re.compile(r"answer:(user|caller)|delegate:(.+)|mission:(.+)|subplans", re.DOTALL)
+
+def command_wait_set(call: Call) -> dict:
+    wait = dict(call.data)
+    with store.change(call.runbook) as state:
+        store.require_planning(state)
+        if wait["on"] == "answer":
+            wait["records"] = open_ids(state, "must-determine")
+        if wait["on"] == "mission":
+            found = store.record(state, wait["record"])
+            if found is None or found["kind"] != "side":
+                raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=wait["record"])
+        state["planning"]["wait"] = wait
+    return {"wait": wait}
 
 
-def none_open(state: dict, kind: str, met: list[str], unmet: list[str]) -> None:
-    open_lines = of(state, kind, "open")
-    unmet += [f"{line['id']}: {kind} still open" for line in open_lines]
-    if not open_lines:
-        met.append(f"no open {kind} record")
+def command_wait_clear(call: Call) -> dict:
+    with store.change(call.runbook) as state:
+        store.require_planning(state)
+        state["planning"]["wait"] = {"on": "nothing"}
+    return {"wait": {"on": "nothing"}}
 
 
-def some_open(state: dict, kind: str, met: list[str], unmet: list[str]) -> None:
-    open_lines = of(state, kind, "open")
-    met += [f"{line['id']}: {kind} open" for line in open_lines]
-    if not open_lines:
-        unmet.append(f"no open {kind} record")
-
-
-def lint_gate(runbook: Path, met: list[str], unmet: list[str]) -> None:
-    result = lint.run(runbook)
-    if result["ok"]:
-        met.append("lint passes")
-    unmet += [
-        f"lint check {p['check']}: {p['file']}:{p['line']}: {p['message']}"
-        for p in result["problems"]
-    ]
-
-
-def align_gate(state: dict, met: list[str], unmet: list[str]) -> None:
-    confirmed = of(state, "intent", "confirmed")
-    met += [f"{line['id']}: intent confirmed" for line in confirmed]
-    if not confirmed:
-        open_intents = [f"{line['id']}: intent still open" for line in of(state, "intent")]
-        unmet += open_intents or ["no intent record"]
-    stories = of(state, "story")
-    if stories:
-        met.append(f"{len(stories)} story records")
-    else:
-        unmet.append("no story record")
-
-
-def size_gate(state: dict, met: list[str], unmet: list[str]) -> None:
-    for question in ("repos", "sessions", "subplans"):
-        lines = [line for line in of(state, "size") if line["question"] == question]
-        if lines:
-            met.append(f"{lines[0]['id']}: size {question} answered")
-        else:
-            unmet.append(f"no size record for {question}")
-
-
-def gather_gate(state: dict, met: list[str], unmet: list[str]) -> None:
-    unmet += [f"{line['id']}: assumed record remains" for line in of(state, "assumed")]
-    none_open(state, "must-verify", met, unmet)
-    decided = worked_by(state)
-    if decided == "undecided":
-        unmet.append("no unit record")
-        return
-    met.append(f"worked by {decided}")
-    if decided == "coordinator" and not unmet:
-        result = waves.compute(state)
-        if result["ok"]:
-            met.append("waves hold")
-        unmet += [f"waves: {problem}" for problem in result["problems"]]
-
-
-def gate(state: dict, runbook: Path, start: str, target: str) -> tuple[list[str], list[str]] | None:
-    """The conditions a move computes, as (met, unmet), or None for a move that computes none."""
-    met: list[str] = []
-    unmet: list[str] = []
-    match (start, target):
-        case ("align", "size"):
-            align_gate(state, met, unmet)
-        case ("size", "gather"):
-            size_gate(state, met, unmet)
-        case ("gather", "settle"):
-            gather_gate(state, met, unmet)
-        case ("settle", "gather"):
-            some_open(state, "must-verify", met, unmet)
-        case ("settle", "ask"):
-            some_open(state, "must-determine", met, unmet)
-        case ("settle", "write"):
-            none_open(state, "must-verify", met, unmet)
-            none_open(state, "must-determine", met, unmet)
-        case ("ask", "write"):
-            none_open(state, "must-determine", met, unmet)
-        case ("write", "verify") | ("verify", "exit"):
-            lint_gate(runbook, met, unmet)
-        case _:
-            return None
-    return met, unmet
-
-
-def parse_waits(state: dict, value: str | None) -> dict:
-    if value is None or value == "nothing":
-        return {"on": "nothing"}
-    match = WAITS.fullmatch(value)
-    if not match:
-        fail(
-            EXIT_USAGE,
-            f"--waits: '{value}' is not one of nothing, answer:user, answer:caller, "
-            "delegate:NOTE, mission:LINE, subplans",
-        )
-    asker, note, line = match.groups()
-    if asker:
-        lines = [record["id"] for record in of(state, "must-determine", "open")]
-        return {"on": "answer", "from": asker, "lines": lines}
-    if note:
-        return {"on": "delegate", "note": note}
-    if line:
-        if not any(record["id"] == line for record in state["readiness"]):
-            fail(EXIT_USAGE, f"--waits: no record '{line}' for the mission; name a side record")
-        return {"on": "mission", "line": line}
-    names = [entry["name"] for entry in state["subplans"] if entry.get("status") == "out"]
-    return {"on": "subplans", "names": names}
-
-
-def legal_moves(state: dict) -> list[str]:
-    planning = state["planning"]
-    if planning["stage"] != "planning":
-        return list(STAGE_MOVES.get(planning["stage"], ()))
-    current = planning["pass"]
-    return sorted({*ARMS[current], "align", current}, key=PASSES.index)
-
-
-def refuse(unmet: list[str], legal: list[str]) -> int:
-    emit({"refused": True, "unmet": unmet, "legal": legal})
-    return EXIT_NO
-
-
-def command_pass(args: argparse.Namespace) -> int:
-    runbook = absolute(args.runbook)
-    target = args.to
-    with lock(runbook):
-        state = load(runbook)
-        planning = state["planning"]
-        stage = planning["stage"]
-        start = planning["pass"] if stage == "planning" else stage
-        legal = legal_moves(state)
-        waits = parse_waits(state, args.waits)
-        if args.reopen and stage != "approved":
-            fail(EXIT_USAGE, "--reopen: applies only to an approved plan; drop it")
-        if target not in legal or (target == start and args.waits is None):
-            hint = f" (to stay at {start}, pass --waits)" if target == start else ""
-            return refuse([f"no move from {start} to {target}{hint}"], legal)
-        if stage == "approved" and not args.reopen:
-            return refuse(["a change after approval needs --reopen"], legal)
-        if stage == "planning" and target != start:
-            _, unmet = gate(state, runbook, start, target) or ([], [])
-            if unmet:
-                return refuse(unmet, legal)
-        if stage == "approved" and state["run"]["state"] == "not_started":
+def command_reopen(call: Call) -> dict:
+    with store.change(call.runbook) as state:
+        stage = store.stage(state)
+        if stage != "approved":
+            raise Refusal(MachineReason.NOT_CLOSED, EXIT_NO, stage=stage)
+        run = state["run"]["state"]
+        if run in ("running", "finishing"):
+            raise Refusal(MachineReason.RUN_LIVE, EXIT_NO, run=run)
+        state["planning"] = {
+            "stage": "planning",
+            "pass": "settle",
+            "wait": {"on": "nothing"},
+            "published": None,
+        }
+        if run == "not_started":
             state["run"] = {"state": "not_approved"}
-        enter_pass(state, target, waits)
-        write(runbook, state)
-    emit({"from": start, "to": target, "waits": waits})
-    return EXIT_OK
+    return {}
 
 
-def size_routed(state: dict) -> list[str]:
-    """The references whose size answer is other than the single case."""
-    names = []
-    for line in of(state, "size"):
-        route = SIZE_ROUTES.get(line["question"])
-        if route and line["answer"].strip().lower() != route[0]:
-            names.append(route[1])
-    return names
-
-
-def whole(names: list[str]) -> list[dict]:
-    return [{"name": name, "section": None} for name in names]
-
-
-def sections(names: list[str], heading: str) -> list[dict]:
-    return [{"name": name, "section": heading} for name in names]
-
-
-def reads(state: dict, current: str) -> list[dict]:
-    """The route table of design 2.5 as the plan's Amendments change it."""
-    by_size = size_routed(state)
-    two_units = len(of(state, "unit")) >= 2
-    by_units = ["several-units", "workers", "lanes"] if two_units else []
-    match current:
-        case "align":
-            return whole(["writing-user-stories"])
-        case "size":
-            return whole(by_size)
-        case "gather":
-            tools = ["tool-leverage"] if of(state, "tool") else []
-            return whole(["several-units", *by_units[1:], *tools]) + sections(by_size, "Gather")
-        case "write":
-            decided = worked_by(state)
-            examples = []
-            if decided != "undecided":
-                lean = plan_form(decided, bool(state["subplans"])) == "lean"
-                examples = ["example-lean-plan" if lean else "example-coordinated-plan"]
-            return whole(["plan-lines", *examples]) + sections(by_units + by_size, "Write")
-        case "verify":
-            return sections(by_units + by_size, "Verify")
-    return []
-
-
-def reference_text(entry: dict) -> str:
-    path = REFERENCES / f"{entry['name']}.md"
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as error:
-        fail(EXIT_PATH, f"{path}: cannot read ({error.strerror}); check the plugin's references")
-    heading = entry["section"]
-    if heading is None:
-        return text
-    found = re.search(rf"^## {re.escape(heading)}\n.*?(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
-    if not found:
-        fail(EXIT_PATH, f"{path}: no '## {heading}' section; check the plugin's references")
-    return found.group(0)
-
-
-def planning_needs(state: dict, runbook: Path, current: str) -> dict:
-    met: list[str] = []
-    unmet: list[str] = []
-    next_arm = None
-    for arm in ARMS[current]:
-        computed = gate(state, runbook, current, arm)
-        if computed is None:
-            continue
-        arm_met, arm_unmet = computed
-        if not arm_unmet:
-            met, unmet, next_arm = arm_met, [], arm
-            break
-        if not met and not unmet:
-            met, unmet = arm_met, arm_unmet
-    return {
-        "pass": current, "waits": state["planning"]["waits"], "met": met, "unmet": unmet,
-        "judge": JUDGE[current], "next_arm": next_arm, "read": reads(state, current),
-    }  # fmt: skip
-
-
-def command_next(args: argparse.Namespace) -> int:
-    runbook = absolute(args.runbook)
-    state = load(runbook)
-    planning = state["planning"]
-    if planning["stage"] == "planning":
-        payload = planning_needs(state, runbook, planning["pass"])
-    else:
-        read = whole(["hand-over"]) if planning["stage"] == "approved" else []
-        payload = {
-            "pass": None, "stage": planning["stage"], "waits": None, "met": [], "unmet": [],
-            "judge": [], "next_arm": None, "read": read,
-        }  # fmt: skip
-    text = "" if args.names_only else "\n".join(map(reference_text, payload["read"]))
-    emit(payload, text)
-    return EXIT_NO if payload["unmet"] else EXIT_OK
-
-
-def register(commands: argparse._SubParsersAction) -> None:
-    move = command(commands, "pass", "move to another planning pass behind its gate")
-    runbook_flag(move)
-    move.add_argument("--to", required=True, choices=PASSES, help="the pass to move to")
-    move.add_argument(
-        "--waits",
-        help="what the pass waits on: nothing, answer:user, answer:caller, delegate:NOTE, "
-        "mission:LINE, or subplans",
-    )
-    move.add_argument("--reopen", action="store_true", help="reopen an approved plan at settle")
-    move.set_defaults(run=command_pass)
-
-    needs = command(commands, "next", "print what the current pass needs")
-    runbook_flag(needs)
-    needs.add_argument(
-        "--names-only", action="store_true", help="print the JSON line without the reference text"
-    )
-    needs.set_defaults(run=command_next)
+COMMANDS = [
+    Command("pass move", command_move, Shape({"to": Text(choices=PASSES)})),
+    Command("wait set", command_wait_set, WAIT),
+    Command("wait clear", command_wait_clear),
+    Command("reopen", command_reopen),
+]
