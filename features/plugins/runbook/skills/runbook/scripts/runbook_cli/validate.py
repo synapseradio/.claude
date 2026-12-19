@@ -4,32 +4,12 @@
 requirements come from sections 3.2, 3.11, 3.16, and 3.17. Every check that
 reads waves reads the order `waves.compute` gives for the records as they
 stand.
-
-`MachineReason` holds the reasons the planning commands refuse with beyond
-`call.Reason`.
 """
 
-from enum import StrEnum
 from itertools import combinations
 
 from runbook_cli import store, waves
-from runbook_cli.call import EXIT_NO, Call, Command, Refusal
-
-
-class MachineReason(StrEnum):
-    """The reasons `pass move`, `validate`, `publish`, `approve`, and `reopen` refuse with."""
-
-    GATE_UNMET = "gate_unmet"
-    MOVE_NOT_LEGAL = "move_not_legal"
-    NOT_AT_EXIT = "not_at_exit"
-    NOT_CLOSED = "not_closed"
-    NOT_PUBLISHED = "not_published"
-    OPEN_RECORDS = "open_records"
-    PLAN_CHANGED = "plan_changed"
-    PLAN_MODE_FILE_CHANGED = "plan_mode_file_changed"
-    RUN_LIVE = "run_live"
-    VALIDATION_PROBLEMS = "validation_problems"
-
+from runbook_cli.call import EXIT_NO, Call, Command, Reason, Refusal
 
 ASSIGNED_ROLES = ("worker", "integrator")
 ALWAYS_PLAN = ("title", "goal", "tooling", "constraints", "suite")
@@ -283,7 +263,7 @@ def problems(state: dict) -> list[dict]:
 def command_validate(call: Call) -> dict:
     found = problems(store.load(call.runbook))
     if found:
-        raise Refusal(MachineReason.VALIDATION_PROBLEMS, EXIT_NO, problems=found)
+        raise Refusal(Reason.VALIDATION_PROBLEMS, EXIT_NO, problems=found)
     return {}
 
 

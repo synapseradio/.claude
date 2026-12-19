@@ -21,7 +21,6 @@ from runbook_cli.call import (
     Text,
     malformed,
 )
-from runbook_cli.validate import MachineReason
 
 
 def require_nothing_open(state: dict) -> None:
@@ -31,7 +30,7 @@ def require_nothing_open(state: dict) -> None:
         if entry["kind"] in ("must-verify", "must-determine") and entry.get("status") == "open"
     ]
     if found:
-        raise Refusal(MachineReason.OPEN_RECORDS, EXIT_NO, records=found)
+        raise Refusal(Reason.OPEN_RECORDS, EXIT_NO, records=found)
 
 
 def copy_plan(path: Path, plan: bytes) -> None:
@@ -58,11 +57,11 @@ def command_publish(call: Call) -> dict:
         at_exit = stage == "planning" and planning["pass"] == "exit"
         if not (at_exit or stage == "published"):
             fields = {"stage": stage, "pass": planning["pass"] if stage == "planning" else None}
-            raise Refusal(MachineReason.NOT_AT_EXIT, EXIT_NO, **fields)
+            raise Refusal(Reason.NOT_AT_EXIT, EXIT_NO, **fields)
         require_nothing_open(state)
         problems = validate.problems(state)
         if problems:
-            raise Refusal(MachineReason.VALIDATION_PROBLEMS, EXIT_NO, problems=problems)
+            raise Refusal(Reason.VALIDATION_PROBLEMS, EXIT_NO, problems=problems)
         planning["stage"] = "published"
         rendered = render.files(call.runbook, state)
         plan = rendered[layout.PLAN].encode()
@@ -85,16 +84,16 @@ def command_approve(call: Call) -> dict:
     with store.change(call.runbook) as state:
         stage = store.stage(state)
         if stage != "published":
-            raise Refusal(MachineReason.NOT_PUBLISHED, EXIT_NO, stage=stage)
+            raise Refusal(Reason.NOT_PUBLISHED, EXIT_NO, stage=stage)
         published = state["planning"]["published"]
         if (
             store.plan_sha256(call.runbook) != published["sha256"]
             or store.held_sha256(call.runbook, state) != published["held_sha256"]
         ):
-            raise Refusal(MachineReason.PLAN_CHANGED, EXIT_NO)
+            raise Refusal(Reason.PLAN_CHANGED, EXIT_NO)
         mode_file = published["plan_mode_file"]
         if store.file_sha256(Path(mode_file)) != published["sha256"]:
-            raise Refusal(MachineReason.PLAN_MODE_FILE_CHANGED, EXIT_NO, path=mode_file)
+            raise Refusal(Reason.PLAN_MODE_FILE_CHANGED, EXIT_NO, path=mode_file)
         require_nothing_open(state)
         if not store.records(state, "unit"):
             raise Refusal(Reason.NO_UNIT, EXIT_NO)

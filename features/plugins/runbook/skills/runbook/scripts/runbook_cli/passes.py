@@ -10,7 +10,6 @@ from collections.abc import Callable
 
 from runbook_cli import store, validate, waves
 from runbook_cli.call import EXIT_NO, Call, Choice, Command, Reason, Refusal, Shape, Text
-from runbook_cli.validate import MachineReason
 
 PASSES = ("align", "size", "gather", "settle", "ask", "write", "verify", "exit")
 PUBLISHED = "published"
@@ -109,11 +108,11 @@ def command_move(call: Call) -> dict:
         start = PUBLISHED if planning["stage"] == PUBLISHED else planning["pass"]
         gate = MOVES.get((start, to))
         if gate is None:
-            raise Refusal(MachineReason.MOVE_NOT_LEGAL, EXIT_NO, **{"from": start, "to": to})
+            raise Refusal(Reason.MOVE_NOT_LEGAL, EXIT_NO, **{"from": start, "to": to})
         failures = [failure for condition in gate if (failure := condition(state)) is not None]
         if failures:
             raise Refusal(
-                MachineReason.GATE_UNMET,
+                Reason.GATE_UNMET,
                 EXIT_NO,
                 unmet=[name for name, _, _ in failures],
                 records=[record for _, records, _ in failures for record in records],
@@ -161,10 +160,10 @@ def command_reopen(call: Call) -> dict:
     with store.change(call.runbook) as state:
         stage = store.stage(state)
         if stage != "approved":
-            raise Refusal(MachineReason.NOT_CLOSED, EXIT_NO, stage=stage)
+            raise Refusal(Reason.NOT_CLOSED, EXIT_NO, stage=stage)
         run = state["run"]["state"]
         if run in ("running", "finishing"):
-            raise Refusal(MachineReason.RUN_LIVE, EXIT_NO, run=run)
+            raise Refusal(Reason.RUN_LIVE, EXIT_NO, run=run)
         state["planning"] = {
             "stage": "planning",
             "pass": "settle",
