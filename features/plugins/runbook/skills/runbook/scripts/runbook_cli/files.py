@@ -1,484 +1,576 @@
-"""Plugin references and run-book files: show, read, put, edit, plan new, file new."""
+"""The files commands, with `open` and `status`.
 
-import argparse
+`open` creates a run book where its home template resolves. `status` prints
+where planning and the run stand and what the run book holds. The plan, the
+workers, a unit's notes, and the handoff notes are stored as JSON and rendered;
+documents, context files, answers, and logs are free files the script stores
+byte for byte at the paths `layout` derives from their names.
+"""
+
+import os
 import re
-import sys
 from pathlib import Path
-from typing import NoReturn
 
-from runbook_cli import passes, state
-from runbook_cli.state import EXIT_OK, EXIT_PATH, EXIT_USAGE, command, emit, fail
+from runbook_cli import layout, store, tools
+from runbook_cli.call import (
+    DATE,
+    EXIT_NO,
+    EXIT_PATH,
+    Boolean,
+    Call,
+    Choice,
+    Command,
+    Integer,
+    Items,
+    Reason,
+    Refusal,
+    Shape,
+    Spec,
+    Text,
+    malformed,
+)
 
-SCRIPT = Path(__file__).resolve().parent.parent / "runbook.py"
-CLI_PREFIX = f"uv run --python 3.15 --no-project {SCRIPT}"
+TEXT = Text()
+NAME = Text(pattern=layout.NAME)
+CHECK = Shape({"command": TEXT, "result": TEXT})
+DATED = Shape({"command": TEXT, "result": TEXT, "date": Text(pattern=DATE)})
 
-PLAN_PASSES = ("settle", "ask", "write")
-PROTECTED = frozenset({state.STATE_FILE, state.LOCK_FILE, state.READINESS, state.LOG})
-WORKER_NAME = re.compile(r"(unit|lane|agent)-[A-Za-z0-9._-]*\.md")
-HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
-OPENING_FENCE = re.compile(r"(`{3,}|~{3,})")
+DEFAULT_HOME = "{data}/runbooks/{project}/{plan}.runbook"
+UNFILLED_HOME = "${user_config."
+UNFILLED_DATA = "${CLAUDE_PLUGIN_DATA}"
+TOKENS = ("data", "home", "project", "branch", "repo", "plan")
+TOKEN = re.compile(r"\{([^{}]*)\}")
 
-OLD_MARK, SPLIT_MARK, NEW_MARK = "<<<<<<< old", "=======", ">>>>>>> new"
-
-RUN_BRACKET = "[the Run line, from the Run line template whose heading fits this run book]"
-BODY_HEADINGS = {
-    "unit": ("run-book-file", "Unit body"),
-    "researcher": ("run-book-file", "Researcher body"),
-    "lane": ("lane-block", "Lane file body"),
-}
-
-
-def reference_names() -> dict[str, Path]:
-    found: dict[str, Path] = {}
-    for directory in (state.REFERENCES, state.ASSETS):
-        for path in sorted(directory.glob("*.md")):
-            if path.stem in found:
-                fail(
-                    EXIT_PATH,
-                    f"{path.stem}: in both {state.REFERENCES} and {state.ASSETS}; rename one",
-                )
-            found[path.stem] = path
-    return found
-
-
-def asset(name: str) -> Path:
-    names = reference_names()
-    if name not in names:
-        fail(EXIT_USAGE, f"unknown name {name!r}; the names are: {' '.join(names)}")
-    return names[name]
+OPEN = Shape(
+    {"name": Text(pattern=layout.PLAN_NAME), "directory": TEXT},
+    {"home_template": Text(), "plugin_data": TEXT},
+)
 
 
-def read_bytes(path: Path) -> bytes:
+def git_common_holder(cwd: Path) -> Path | None:
+    common = tools.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd)
+    return Path(common).parent if common else None
+
+
+def token_value(token: str, data: dict, cwd: Path) -> str:
+    if token == "data":
+        plugin_data = data.get("plugin_data")
+        if plugin_data is None:
+            raise malformed(Reason.FIELD_MISSING, field="plugin_data")
+        if UNFILLED_DATA in plugin_data:
+            raise malformed(Reason.FIELD_INVALID, field="plugin_data")
+        return plugin_data
+    if token == "home":
+        return str(Path.home())
+    if token == "project":
+        name = (git_common_holder(cwd) or cwd).name
+        return "-" + name[1:] if name.startswith(".") else name
+    if token == "branch":
+        return tools.run(["git", "branch", "--show-current"], cwd) or ""
+    if token == "repo":
+        holder = git_common_holder(cwd)
+        if holder is None:
+            raise malformed(Reason.FIELD_INVALID, field="home_template")
+        return str(holder)
+    return data["name"]
+
+
+def resolve_home(data: dict, cwd: Path) -> Path:
+    """The run book's absolute directory, from the home template and the call's fields."""
+    template = data.get("home_template", "")
+    if not template.strip() or UNFILLED_HOME in template:
+        template = DEFAULT_HOME
+    if any(token not in TOKENS for token in TOKEN.findall(template)):
+        raise malformed(Reason.FIELD_INVALID, field="home_template")
+    if template == "~" or template.startswith("~/"):
+        template = str(Path.home()) + template[1:]
+    segments = []
+    for segment in template.split("/"):
+        resolved = TOKEN.sub(lambda match: token_value(match.group(1), data, cwd), segment)
+        if segment and not resolved and TOKEN.search(segment):
+            continue
+        segments.append(resolved)
+    result = "/".join(segments)
+    if not Path(result).is_absolute():
+        raise malformed(Reason.FIELD_INVALID, field="home_template")
+    return Path(result)
+
+
+def command_open(call: Call) -> dict:
+    cwd = Path(os.path.abspath(os.path.expanduser(call.data["directory"])))
+    if not cwd.is_dir():
+        raise malformed(Reason.FIELD_INVALID, field="directory")
+    runbook = resolve_home(call.data, cwd)
+    if (runbook / layout.STATE).exists():
+        return {"runbook": str(runbook), "created": False}
     try:
-        return path.read_bytes()
+        runbook.mkdir(parents=True, exist_ok=True)
     except OSError as error:
-        fail(EXIT_PATH, f"{path}: cannot read ({error.strerror}); check the path")
+        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(runbook)) from error
+    with store.locked(runbook):
+        if (runbook / layout.STATE).exists():
+            return {"runbook": str(runbook), "created": False}
+        state = store.new_state(call.data["name"], str(cwd), tools.repository_of(cwd))
+        store.save(runbook, state)
+    return {"runbook": str(runbook), "created": True}
 
 
-def command_show(args: argparse.Namespace) -> int:
-    if args.list == (args.name is not None):
-        fail(EXIT_USAGE, "give one NAME or --list; run `show --list` for the names")
-    if args.list:
-        names = list(reference_names())
-        emit({"names": names}, "\n".join(names))
-        return EXIT_OK
-    path = asset(args.name)
-    data = read_bytes(path)
-    emit({"name": args.name, "path": str(path), "bytes": len(data)}, data.decode("utf-8"))
-    return EXIT_OK
+def absolute(runbook: Path, relative: str) -> str:
+    return str(runbook / relative)
 
 
-def inside(runbook: Path, rel: str) -> Path:
-    """Resolve `rel` under the run book; exit 2 where it names a path outside."""
-    if Path(rel).is_absolute():
-        fail(EXIT_USAGE, f"--file {rel}: give a path relative to the run book")
-    root = Path(runbook).resolve()
-    target = (root / rel).resolve()
-    if not target.is_relative_to(root):
-        fail(EXIT_USAGE, f"--file {rel}: leaves the run book; give a path inside it")
-    return target
-
-
-def protected(runbook: Path, target: Path) -> bool:
-    """True where the path is a state, lock, or view file of this run book or a nested one."""
-    parts = target.relative_to(Path(runbook).resolve()).parts
-    while len(parts) > 2 and parts[0] == state.SUBPLANS and parts[1].endswith(state.RUNBOOK_SUFFIX):
-        parts = parts[2:]
-    return "/".join(parts) in PROTECTED
-
-
-def writable(runbook: Path, rel: str) -> Path:
-    target = inside(runbook, rel)
-    if protected(runbook, target):
-        fail(EXIT_USAGE, f"--file {rel}: the CLI writes this file; change it through its commands")
-    if target.is_dir():
-        fail(EXIT_USAGE, f"--file {rel}: a directory; name a file inside it")
-    return target
-
-
-def fence_closes(line: str, opening: str) -> bool:
-    stripped = line.strip()
-    return bool(stripped) and set(stripped) == {opening[0]} and len(stripped) >= len(opening)
-
-
-def headings(lines: list[str]) -> list[tuple[int, int, str]]:
-    """Return (index, level, text) of each heading outside a fenced block."""
-    found = []
-    opening = None
-    for index, line in enumerate(lines):
-        if opening:
-            if fence_closes(line, opening):
-                opening = None
-            continue
-        fence = OPENING_FENCE.match(line.lstrip())
-        if fence:
-            opening = fence.group(1)
-            continue
-        match = HEADING.fullmatch(line.rstrip())
-        if match:
-            found.append((index, len(match.group(1)), match.group(2)))
-    return found
-
-
-def section_span(lines: list[str], wanted: str) -> tuple[int, int] | None:
-    marked = wanted.startswith("#")
-    found = headings(lines)
-    for position, (index, level, text) in enumerate(found):
-        title = f"{'#' * level} {text}" if marked else text
-        if title != wanted.strip():
-            continue
-        end = next((later for later, lvl, _ in found[position + 1 :] if lvl <= level), None)
-        return index, end if end is not None else len(lines)
-    return None
-
-
-def command_read(args: argparse.Namespace) -> int:
-    runbook = state.absolute(args.runbook)
-    path = inside(runbook, args.file)
-    data = read_bytes(path)
-    text = state.decoded(data, path)
-    lines = text.splitlines(keepends=True)
-    start, end = 0, len(lines)
-    if args.section is not None:
-        span = section_span(text.splitlines(), args.section)
-        if span is None:
-            fail(EXIT_USAGE, f"--section {args.section!r}: no such heading in {args.file}")
-        start, end = span
-    emit(
-        {
-            "path": str(path),
-            "sha256": state.sha256_hex(data),
-            "section": args.section,
-            "lines": [start + 1, end],
-        },
-        "".join(lines[start:end]),
-    )
-    return EXIT_OK
-
-
-def content_from(args: argparse.Namespace) -> bytes:
-    if args.source is not None:
-        return read_bytes(Path(args.source))
-    return sys.stdin.buffer.read()
-
-
-def command_put(args: argparse.Namespace) -> int:
-    runbook = state.absolute(args.runbook)
-    target = writable(runbook, args.file)
-    rel = target.relative_to(runbook.resolve())
-    kind = "design" if args.design else "output" if args.output else None
-    artifact = rel.parts[0] == "artifacts"
-    if artifact and kind is None:
-        fail(EXIT_USAGE, f"--file {args.file}: a file under artifacts/ takes --design or --output")
-    if kind and not artifact:
-        fail(EXIT_USAGE, f"--design and --output apply to files under artifacts/, not {args.file}")
-    data = content_from(args)
-    created = not target.exists()
-    if artifact:
-        with state.update(runbook) as current:
-            state.replace(target, data)
-            records = [r for r in current["artifacts"] if r["path"] != rel.as_posix()]
-            records.append({"path": rel.as_posix(), "kind": kind, "writer": "runbook put"})
-            current["artifacts"] = records
-    else:
-        with state.lock(runbook):
-            state.replace(target, data)
-    emit(
-        {
-            "path": str(target),
-            "sha256": state.sha256_hex(data),
-            "bytes": len(data),
-            "created": created,
-        }
-    )
-    return EXIT_OK
-
-
-def parse_blocks(text: str) -> list[tuple[str, str]]:
-    """Split edit-block text into (old, new) pairs; exit 2 on any other shape."""
-    blocks: list[tuple[str, str]] = []
-    mode = "outside"
-    old: list[str] = []
-    new: list[str] = []
-    for line in text.splitlines():
-        if mode == "outside":
-            if line == OLD_MARK:
-                mode, old, new = "old", [], []
-            elif line.strip():
-                fail(
-                    EXIT_USAGE,
-                    f"edit blocks: text outside a block {line!r}; open one with {OLD_MARK}",
-                )
-        elif mode == "old":
-            if line == SPLIT_MARK:
-                mode = "new"
-            else:
-                old.append(line)
-        elif line == NEW_MARK:
-            blocks.append(("\n".join(old), "\n".join(new)))
-            mode = "outside"
-        else:
-            new.append(line)
-    if mode != "outside":
-        fail(EXIT_USAGE, f"edit blocks: a block is not closed with {NEW_MARK}")
-    if not blocks:
-        fail(EXIT_USAGE, f"edit blocks: none found; write {OLD_MARK}, {SPLIT_MARK}, {NEW_MARK}")
-    if any(not old for old, _ in blocks):
-        fail(EXIT_USAGE, "edit blocks: an old text is empty; name the text to replace")
-    return blocks
-
-
-def nearest_line(text: str, wanted: str) -> int | None:
-    import difflib
-
-    lines = text.splitlines()
-    first = wanted.splitlines()[0]
-    if not lines:
+def published(runbook: Path, state: dict) -> dict | None:
+    if store.stage(state) != "published":
         return None
-    ratios = [difflib.SequenceMatcher(None, first, line).ratio() for line in lines]
-    return ratios.index(max(ratios)) + 1
+    record = state["planning"].get("published") or {}
+    mode_file = record.get("plan_mode_file")
+    current = (
+        store.plan_sha256(runbook) == record.get("sha256")
+        and mode_file is not None
+        and store.file_sha256(Path(mode_file)) == record.get("sha256")
+        and store.held_sha256(runbook, state) == record.get("held_sha256")
+    )
+    return {"plan_mode_file": mode_file, "current": current}
 
 
-def apply_blocks(text: str, blocks: list[tuple[str, str]]) -> str:
-    for number, (old, new) in enumerate(blocks, start=1):
-        matched = text.count(old)
-        if matched != 1:
-            line = text.count("\n", 0, text.index(old)) + 1 if matched else nearest_line(text, old)
-            raise state.Refusal({"block": number, "matched": matched, "nearest_line": line})
-        text = text.replace(old, new, 1)
-    return text
-
-
-@state.verdict
-def command_edit(args: argparse.Namespace) -> int:
-    runbook = state.absolute(args.runbook)
-    target = writable(runbook, args.file)
-    blocks = parse_blocks(state.decoded(content_from(args), args.source or "edit blocks"))
-    with state.lock(runbook):
-        text = state.decoded(read_bytes(target), target)
-        data = apply_blocks(text, blocks).encode("utf-8")
-        state.replace(target, data)
-    emit({"path": str(target), "sha256": state.sha256_hex(data), "blocks": len(blocks)})
-    return EXIT_OK
-
-
-def template(source: str, heading: str) -> str:
-    """Return the first markdown fenced block after `## heading` in an asset."""
-    path = asset(source)
-    lines = read_bytes(path).decode("utf-8").splitlines(keepends=True)
-    try:
-        start = next(i for i, line in enumerate(lines) if line.rstrip() == f"## {heading}")
-        opening = next(
-            i for i in range(start + 1, len(lines)) if re.fullmatch(r"`{3,}markdown\s*", lines[i])
+def command_status(call: Call) -> dict:
+    runbook = call.runbook
+    state = store.load(runbook)
+    planning = state["planning"]
+    in_planning = planning["stage"] == "planning"
+    units = []
+    for entry in store.records(state, "unit"):
+        name = entry["id"]
+        kept = store.work(state, name)
+        held_by = store.holder(state, name)
+        units.append(
+            {
+                "name": name,
+                "parent": entry.get("parent"),
+                "units": store.children(state, name),
+                "worker": held_by["name"] if held_by else None,
+                "file": absolute(runbook, store.unit_file(state, name)),
+                "context": kept["context"],
+                "logs": kept["logs"],
+                "landed": kept["landing"] is not None,
+            }
         )
-    except StopIteration:
-        fail(
-            EXIT_PATH, f"{path}: no `## {heading}` heading with a markdown block; restore the file"
-        )
-    fence = lines[opening].strip()[: -len("markdown")]
-    end = next((i for i in range(opening + 1, len(lines)) if lines[i].strip() == fence), None)
-    if end is None:
-        fail(
-            EXIT_PATH,
-            f"{path}: the block under `## {heading}` has no closing {fence}; restore the file",
-        )
-    return "".join(lines[opening + 1 : end])
-
-
-def fill(text: str, values: dict[str, str]) -> tuple[str, list[str]]:
-    filled = [key for key in values if key in text]
-    for key in filled:
-        text = text.replace(key, values[key])
-    return text, filled
-
-
-def common_values(runbook: Path) -> dict[str, str]:
     return {
-        "[the run book's absolute path]": str(runbook),
-        "[the absolute path of `plan.md` in the run book]": str(runbook / state.PLAN_FILE),
-        "[the CLI prefix in full, with the script's absolute path]": CLI_PREFIX,
+        "runbook": str(runbook),
+        "stage": planning["stage"],
+        "pass": planning["pass"] if in_planning else None,
+        "wait": planning["wait"] if in_planning else None,
+        "worked_by": store.worked_by(state),
+        "form": store.form(state),
+        "plan": absolute(runbook, layout.PLAN),
+        "published": published(runbook, state),
+        "run": state["run"],
+        "units": units,
+        "workers": [
+            {
+                "name": entry["name"],
+                "role": entry["role"],
+                "agent_type": entry["agent_type"],
+                "model": entry["model"],
+                "effort": entry["effort"],
+                "units": entry.get("units", []),
+            }
+            for entry in state["workers"]
+        ],
+        "questions": [
+            {
+                "worker": entry["name"],
+                "file": absolute(runbook, layout.question_file(entry["name"])),
+                "answer": absolute(runbook, layout.answer_file(entry["name"]))
+                if entry["name"] in state["answers"]
+                else None,
+            }
+            for entry in store.workers(state, "researcher")
+        ],
+        "documents": [
+            {"name": name, "file": absolute(runbook, layout.document_file(name))}
+            for name in state["documents"]
+        ],
+        "handoffs": [
+            {
+                "session": entry["session"],
+                "file": absolute(runbook, layout.handoff_file(entry["session"])),
+            }
+            for entry in state["handoffs"]
+        ],
+        "logs": state["logs"],
+        "open": {
+            "must_verify": [
+                entry["id"]
+                for entry in store.records(state, "must-verify")
+                if entry["status"] == "open"
+            ],
+            "must_determine": [
+                entry["id"]
+                for entry in store.records(state, "must-determine")
+                if entry["status"] == "open"
+            ],
+        },
     }
 
 
-def refuse_plan(message: str) -> NoReturn:
-    raise state.Refusal({"refused": True, "unmet": [message], "legal": list(PLAN_PASSES)})
-
-
-def plan_gate(current: dict, runbook: Path, form: str | None) -> tuple[str, str]:
-    """Return (worked_by, form) for the plan to write, or raise a Refusal."""
-    planning = current["planning"]
-    if planning["stage"] != "planning" or planning["pass"] not in PLAN_PASSES:
-        where = planning.get("pass") or planning["stage"]
-        refuse_plan(f"the pass is {where}; move it to one of {', '.join(PLAN_PASSES)}")
-    _, unmet = passes.gate(current, runbook, planning["pass"], "write") or ([], [])
-    if unmet:
-        raise state.Refusal({"refused": True, "unmet": unmet, "legal": list(PLAN_PASSES)})
-    who = state.worked_by(current)
-    if who == "undecided":
-        refuse_plan("unit records: none; add each with `runbook line add --kind unit`")
-    derived = state.plan_form(who, bool(current["subplans"]))
-    if form not in (None, derived):
-        raise state.Refusal({"refused": True, "form": form, "derived": derived, "worked_by": who})
-    return who, derived
-
-
-def plan_text(runbook: Path, parent: str | None, who: str, form: str) -> tuple[str, list[str]]:
-    """The form's template with its paths and Run line filled, and the brackets it filled."""
-    text = template(f"plan-{form}", f"{form.capitalize()} plan template")
-    values = common_values(runbook)
-    filled: list[str] = []
-    if parent:
-        values["[the parent plan's absolute path]"] = str(Path(parent) / state.PLAN_FILE)
-    if form == "brief" or parent:
-        arm = template("plan-brief", state.RUN_ARMS[(bool(parent), who)]).rstrip("\n")
-        if form == "brief":
-            text = text.replace(RUN_BRACKET, arm)
-            filled.append(RUN_BRACKET)
-        else:
-            text = re.sub(r"^Run:.*$", lambda _: arm, text, count=1, flags=re.MULTILINE)
-    text, more = fill(text, values)
-    return text, filled + more
-
-
-@state.verdict
-def command_plan_new(args: argparse.Namespace) -> int:
-    runbook = state.absolute(args.runbook)
-    plan = runbook / state.PLAN_FILE
-    filled: list[str] = []
-    with state.update(runbook) as current:
-        who, form = plan_gate(current, runbook, args.form)
-        created = not plan.exists()
-        if created:
-            text, filled = plan_text(runbook, current["parent"], who, form)
-            state.replace(plan, text.encode("utf-8"))
-        if current["planning"]["pass"] != "write":
-            state.enter_pass(current, "write")
-    emit(
-        {
-            "plan": str(plan),
-            "form": form,
-            "worked_by": who,
-            "filled": filled,
-            "created": created,
-        }
-    )
-    return EXIT_OK
-
-
-def command_file_new(args: argparse.Namespace) -> int:
-    runbook = state.absolute(args.runbook)
-    name = args.name
-    if not WORKER_NAME.fullmatch(name):
-        fail(
-            EXIT_USAGE,
-            f"--name {name}: write unit-NAME.md, lane-NAME.md, or agent-NAME.md, with no slash",
-        )
-    target = runbook / name
-    kind = state.worker_kind(name)
-    filled: list[str] = []
-    with state.update(runbook) as current:
-        known = {line["id"] for line in state.of(current, "unit")}
-        for unit in args.unit:
-            if unit not in known:
-                fail(EXIT_USAGE, f"--unit {unit}: no unit record has this name; add it first")
-        created = not target.exists()
-        if created:
-            header = template("run-book-file", "Header")
-            body = template(*BODY_HEADINGS[kind])
-            values = {
-                "[reader]": args.reader,
-                "[the one agent or lane, by its Roster name]": args.reader,
-                "[this file's name]": name,
-                **common_values(runbook),
+PLAN_FIELDS: dict[str, Spec] = {
+    "title": TEXT,
+    "goal": TEXT,
+    "branch": TEXT,
+    "glossary": Items(Shape({"term": TEXT, "meaning": TEXT})),
+    "early_stops": TEXT,
+    "starting_state": TEXT,
+    "perspective": TEXT,
+    "task": TEXT,
+    "read_first": Items(Shape({"document": TEXT, "sections": TEXT})),
+    "amendments": Items(TEXT),
+    "unchanged_modules": Items(Shape({"name": TEXT, "path": TEXT})),
+    "contracts_none": TEXT,
+    "coordinator_agent_type": TEXT,
+    "conventions": Items(TEXT),
+    "messages": Items(Shape({"event": TEXT, "from": TEXT, "to": TEXT, "holds": TEXT})),
+    "escalation_kinds": Items(TEXT),
+    "waves": Items(
+        Shape({"wave": Integer(), "before": TEXT, "create": Items(TEXT), "ends_when": TEXT})
+    ),
+    "finish": Shape({"on_trunk": TEXT, "simplify": Boolean(), "suites": Items(CHECK)}),
+    "tooling": Items(DATED, 1),
+    "constraints": TEXT,
+    "invitations": TEXT,
+    "suite": CHECK,
+    "person_checks": Items(Shape({"steps": TEXT, "result": TEXT})),
+    "repositories": Items(
+        Shape(
+            {
+                "root": TEXT,
+                "name": TEXT,
+                "ships": TEXT,
+                "reaches": TEXT,
+                "rules": TEXT,
+                "checks": Items(DATED),
             }
-            text, filled = fill(f"{header}\n{body}", values)
-            state.replace(target, text.encode("utf-8"))
-        current["files"] = [
-            entry
-            for entry in current["files"]
-            if entry["name"] != name and (runbook / entry["name"]).exists()
-        ]
-        current["files"].append(
-            {"name": name, "kind": kind, "reader": args.reader, "units": list(args.unit)}
         )
-    emit(
-        {
-            "path": str(target),
-            "kind": kind,
-            "reader": args.reader,
-            "units": list(args.unit),
-            "filled": filled,
-            "created": created,
-        }
-    )
-    return EXIT_OK
+    ),
+    "sessions": Items(Shape({"name": NAME, "units": Items(NAME)})),
+}
 
 
-def register(commands: argparse._SubParsersAction) -> None:
-    show = command(commands, "show", "print a plugin reference or asset, or list their names")
-    show.add_argument(
-        "name", nargs="?", help="the file's name under references/ or assets/, without .md"
-    )
-    show.add_argument("--list", action="store_true", help="print every name instead of one file")
-    show.set_defaults(run=command_show)
+def command_plan_set(call: Call) -> dict:
+    if not call.data:
+        raise malformed(Reason.FIELD_MISSING, field="title")
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        state["plan"].update(call.data)
+    return {}
 
-    read = command(commands, "read", "print a run-book file or one section of it")
-    state.runbook_flag(read)
-    read.add_argument("--file", required=True, help="the file's path relative to the run book")
-    read.add_argument(
-        "--section", help="a heading's text; prints it to the next heading of its level"
-    )
-    read.set_defaults(run=command_read)
 
-    put = command(commands, "put", "write a whole run-book file from stdin or --from")
-    state.runbook_flag(put)
-    put.add_argument("--file", required=True, help="the file's path relative to the run book")
-    put.add_argument("--from", dest="source", help="read the content from this file, not stdin")
-    kind = put.add_mutually_exclusive_group()
-    kind.add_argument(
-        "--design", action="store_true", help="record an artifacts/ file as a design note"
-    )
-    kind.add_argument(
-        "--output", action="store_true", help="record an artifacts/ file as work output"
-    )
-    put.set_defaults(run=command_put)
+def plan_fields(state: dict) -> dict:
+    return {name: state["plan"].get(name) for name in PLAN_FIELDS}
 
-    edit = command(commands, "edit", "apply exact-match edit blocks from stdin or --from to a file")
-    state.runbook_flag(edit)
-    edit.add_argument("--file", required=True, help="the file's path relative to the run book")
-    edit.add_argument(
-        "--from", dest="source", help="read the edit blocks from this file, not stdin"
-    )
-    edit.set_defaults(run=command_edit)
 
-    plan = command(commands, "plan", "create plan.md")
-    plan_commands = plan.add_subparsers(dest="plan_command", required=True, metavar="SUBCOMMAND")
-    plan_new = command(
-        plan_commands,
-        "new",
-        "enter the write pass, creating plan.md from the form's template where it is missing",
-    )
-    state.runbook_flag(plan_new)
-    plan_new.add_argument(
-        "--form",
-        choices=("lean", "brief"),
-        help="the form the unit records derive; refused if it differs",
-    )
-    plan_new.set_defaults(run=command_plan_new)
+def command_plan_read(call: Call) -> dict:
+    return {"plan": plan_fields(store.load(call.runbook))}
 
-    file = command(commands, "file", "create a worker file")
-    file_commands = file.add_subparsers(dest="file_command", required=True, metavar="SUBCOMMAND")
-    file_new = command(
-        file_commands,
-        "new",
-        "record a worker file's reader and units, creating it from its template where it is missing",
-    )
-    state.runbook_flag(file_new)
-    file_new.add_argument(
-        "--name", required=True, help="unit-NAME.md, lane-NAME.md, or agent-NAME.md"
-    )
-    file_new.add_argument("--reader", required=True, help="the reader's Roster name")
-    file_new.add_argument(
-        "--unit", action="append", default=[], help="a unit record the file covers; repeatable"
-    )
-    file_new.set_defaults(run=command_file_new)
+
+def plan_digest(state: dict) -> dict:
+    plan = state["plan"]
+    return {
+        "glossary": plan.get("glossary", []),
+        "constraints": plan.get("constraints"),
+        "conventions": plan.get("conventions", []),
+    }
+
+
+COMMON = {
+    "name": NAME,
+    "role": TEXT,
+    "agent_type": TEXT,
+    "model": TEXT,
+    "effort": TEXT,
+    "work": TEXT,
+}
+ASSIGNED: dict[str, Spec] = {
+    "summary": TEXT,
+    "checks": CHECK,
+    "hook_runs": TEXT,
+    "commit_rule": TEXT,
+    "skills": TEXT,
+    "delegates": TEXT,
+    "provisioning": TEXT,
+    "lane": TEXT,
+    "base": TEXT,
+    "workspace": Items(TEXT),
+    "isolation_rules": TEXT,
+    "landing_steps": TEXT,
+    "early_start": Shape({"wave": Integer(), "sync": TEXT}),
+}
+WORKER = Choice(
+    "role",
+    {
+        "worker": Shape({**COMMON, "units": Items(NAME, 1)}, ASSIGNED),
+        "integrator": Shape({**COMMON, "units": Items(NAME, 1)}, ASSIGNED),
+        "researcher": Shape(
+            {**COMMON, "wave": Integer()},
+            {"summary": TEXT, "question": TEXT, "consumed_by": TEXT},
+        ),
+    },
+)
+
+
+def command_worker_set(call: Call) -> dict:
+    data = call.data
+    name = data["name"]
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        for unit_name in data.get("units", []):
+            store.require_unit(state, unit_name)
+        stored = store.worker(state, name)
+        if (
+            stored is not None
+            and stored["role"] == "researcher"
+            and data["role"] != "researcher"
+            and name in state["answers"]
+        ):
+            raise Refusal(Reason.WORKER_HAS_FILES, EXIT_NO, worker=name)
+        if stored is None:
+            state["workers"].append(data)
+        else:
+            state["workers"][state["workers"].index(stored)] = data
+    researcher = data["role"] == "researcher"
+    return {
+        "created": stored is None,
+        "file": absolute(call.runbook, layout.question_file(name)) if researcher else None,
+    }
+
+
+def command_worker_drop(call: Call) -> dict:
+    name = call.data["name"]
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        stored = store.worker(state, name)
+        if stored is None:
+            raise Refusal(Reason.WORKER_MISSING, EXIT_NO, worker=name)
+        if name in state["answers"]:
+            raise Refusal(Reason.WORKER_HAS_FILES, EXIT_NO, worker=name)
+        state["workers"].remove(stored)
+    return {}
+
+
+def command_worker_read(call: Call) -> dict:
+    runbook = call.runbook
+    state = store.load(runbook)
+    name = call.data["name"]
+    stored = store.worker(state, name)
+    if stored is None:
+        raise Refusal(Reason.WORKER_MISSING, EXIT_NO, worker=name)
+    researcher = stored["role"] == "researcher"
+    return {
+        "worker": stored,
+        "holds": [] if researcher else store.held_leaves(state, stored),
+        "plan": plan_digest(state),
+        "file": absolute(runbook, layout.question_file(name)) if researcher else None,
+        "answer": absolute(runbook, layout.answer_file(name))
+        if researcher and name in state["answers"]
+        else None,
+        "runbook": str(runbook),
+    }
+
+
+def command_unit_read(call: Call) -> dict:
+    runbook = call.runbook
+    state = store.load(runbook)
+    entry = store.require_unit(state, call.data["unit"])
+    name = entry["id"]
+    named = set(entry.get("provides", [])) | set(entry.get("consumes", []))
+    held_by = store.holder(state, name)
+    kept = store.work(state, name)
+    return {
+        "unit": entry,
+        "ancestors": store.ancestors(state, name),
+        "units": store.children(state, name),
+        "worker": held_by,
+        "contracts": [c for c in store.records(state, "contract") if c["id"] in named],
+        "plan": plan_digest(state),
+        "notes": kept["notes"],
+        "context": kept["context"],
+        "logs": kept["logs"],
+        "landing": kept["landing"],
+        "runbook": str(runbook),
+        "file": absolute(runbook, store.unit_file(state, name)),
+    }
+
+
+def command_unit_note(call: Call) -> dict:
+    with store.change(call.runbook) as state:
+        name = store.require_unit(state, call.data["unit"])["id"]
+        store.work(state, name)["notes"].append({"at": store.now(), "note": call.data["note"]})
+    return {}
+
+
+def put_free(runbook: Path, relative: str, body: bytes, names: list[str], name: str) -> dict:
+    """Write one free file and keep its name in `names`; the response's `file` and `created`."""
+    created = name not in names
+    path = store.write(runbook, relative, body)
+    if created:
+        names.append(name)
+    return {"file": str(path), "created": created}
+
+
+def read_free(runbook: Path, relative: str) -> tuple[dict, bytes]:
+    path = runbook / relative
+    try:
+        return {}, path.read_bytes()
+    except OSError as error:
+        raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(path)) from error
+
+
+def command_document_put(call: Call) -> dict:
+    name = call.data["name"]
+    if name == layout.READINESS_NAME:
+        raise malformed(Reason.FIELD_INVALID, field="name")
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        return put_free(
+            call.runbook, layout.document_file(name), call.body, state["documents"], name
+        )
+
+
+def command_document_read(call: Call) -> tuple[dict, bytes]:
+    state = store.load(call.runbook)
+    name = call.data["name"]
+    if name not in state["documents"]:
+        raise Refusal(Reason.DOCUMENT_MISSING, EXIT_NO, name=name)
+    return read_free(call.runbook, layout.document_file(name))
+
+
+def command_context_put(call: Call) -> dict:
+    with store.change(call.runbook) as state:
+        unit_name = store.require_unit(state, call.data["unit"])["id"]
+        relative = layout.context_file(store.chain(state, unit_name), call.data["name"])
+        kept = store.work(state, unit_name)["context"]
+        return put_free(call.runbook, relative, call.body, kept, call.data["name"])
+
+
+def command_context_read(call: Call) -> tuple[dict, bytes]:
+    state = store.load(call.runbook)
+    unit_name = store.require_unit(state, call.data["unit"])["id"]
+    name = call.data["name"]
+    if name not in store.work(state, unit_name)["context"]:
+        raise Refusal(Reason.CONTEXT_MISSING, EXIT_NO, unit=unit_name, name=name)
+    return read_free(call.runbook, layout.context_file(store.chain(state, unit_name), name))
+
+
+def require_researcher(state: dict, name: str) -> dict:
+    stored = store.worker(state, name)
+    if stored is None or stored["role"] != "researcher":
+        raise Refusal(Reason.WORKER_MISSING, EXIT_NO, worker=name)
+    return stored
+
+
+def command_answer_put(call: Call) -> dict:
+    name = call.data["worker"]
+    with store.change(call.runbook) as state:
+        require_researcher(state, name)
+        return put_free(call.runbook, layout.answer_file(name), call.body, state["answers"], name)
+
+
+def command_answer_read(call: Call) -> tuple[dict, bytes]:
+    state = store.load(call.runbook)
+    name = call.data["worker"]
+    require_researcher(state, name)
+    if name not in state["answers"]:
+        raise Refusal(Reason.ANSWER_MISSING, EXIT_NO, worker=name)
+    return read_free(call.runbook, layout.answer_file(name))
+
+
+def command_log_put(call: Call) -> dict:
+    data = call.data
+    if "unit" not in data and data["name"] == layout.LOG_NAME:
+        raise malformed(Reason.FIELD_INVALID, field="name")
+    source = Path(data["source"])
+    if not source.is_absolute():
+        raise malformed(Reason.FIELD_INVALID, field="source")
+    resolved = Path(os.path.realpath(source))
+    if resolved.is_relative_to(Path(os.path.realpath(call.runbook))):
+        raise malformed(Reason.FIELD_INVALID, field="source")
+    with store.change(call.runbook) as state:
+        if "unit" in data:
+            unit_name = store.require_unit(state, data["unit"])["id"]
+            relative = layout.unit_log_file(store.chain(state, unit_name), data["name"])
+            names = store.work(state, unit_name)["logs"]
+        else:
+            relative = layout.log_file(data["name"])
+            names = state["logs"]
+        try:
+            content = source.read_bytes()
+        except OSError as error:
+            raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(source)) from error
+        return put_free(call.runbook, relative, content, names, data["name"])
+
+
+HANDOFF = Shape(
+    {
+        "session": NAME,
+        "starts_at": TEXT,
+        "landed": Items(Shape({"sha": TEXT, "subject": TEXT, "base": TEXT})),
+        "state": TEXT,
+        "waiting_on": TEXT,
+        "learned": Items(TEXT),
+        "changed": Items(TEXT),
+        "open": Items(TEXT),
+        "first_step": TEXT,
+    }
+)
+
+
+def require_session(state: dict, session: str) -> None:
+    sessions = state["plan"].get("sessions") or []
+    if not any(entry["name"] == session for entry in sessions):
+        raise Refusal(Reason.SESSION_MISSING, EXIT_NO, session=session)
+
+
+def command_handoff_write(call: Call) -> dict:
+    session = call.data["session"]
+    with store.change(call.runbook) as state:
+        require_session(state, session)
+        state["handoffs"] = [e for e in state["handoffs"] if e["session"] != session]
+        state["handoffs"].append(
+            {"session": session, "written_on": store.today(), "note": call.data}
+        )
+    return {"file": absolute(call.runbook, layout.handoff_file(session))}
+
+
+def command_handoff_read(call: Call) -> dict:
+    state = store.load(call.runbook)
+    session = call.data["session"]
+    require_session(state, session)
+    found = next((e for e in state["handoffs"] if e["session"] == session), None)
+    if found is None:
+        raise Refusal(Reason.HANDOFF_MISSING, EXIT_NO, session=session)
+    return {"handoff": found["note"]}
+
+
+UNIT = Shape({"unit": NAME})
+FREE_NAME = Shape({"name": NAME})
+
+COMMANDS = [
+    Command("open", command_open, OPEN, runbook=False),
+    Command("status", command_status),
+    Command("plan set", command_plan_set, Shape({}, PLAN_FIELDS)),
+    Command("plan read", command_plan_read),
+    Command("worker set", command_worker_set, WORKER),
+    Command("worker drop", command_worker_drop, Shape({"name": NAME})),
+    Command("worker read", command_worker_read, Shape({"name": NAME})),
+    Command("unit read", command_unit_read, UNIT),
+    Command("unit note", command_unit_note, Shape({"unit": NAME, "note": TEXT})),
+    Command("document put", command_document_put, FREE_NAME, body=True),
+    Command("document read", command_document_read, FREE_NAME),
+    Command("context put", command_context_put, Shape({"unit": NAME, "name": NAME}), body=True),
+    Command("context read", command_context_read, Shape({"unit": NAME, "name": NAME})),
+    Command("answer put", command_answer_put, Shape({"worker": NAME}), body=True),
+    Command("answer read", command_answer_read, Shape({"worker": NAME})),
+    Command("log put", command_log_put, Shape({"name": NAME, "source": TEXT}, {"unit": NAME})),
+    Command("handoff write", command_handoff_write, HANDOFF),
+    Command("handoff read", command_handoff_read, Shape({"session": NAME})),
+]

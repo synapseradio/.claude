@@ -1,0 +1,52 @@
+# The usage meter in the terminal's own colours, for people who read it
+
+Goal: The usage meter draws each bar in the colour the terminal's theme gives its level.
+
+Run: read `[references]/hand-over.md` and follow it before any edit.
+
+## Glossary
+
+- root: [root of repo]
+- branch: theme-colours, built on trunk
+- run book: [run book]. It holds this plan as `plan.md`, which is the one place the plan changes: read it with `runbook plan read` and change it with `runbook plan set`. It holds documents under `plan-documents/` and one directory per unit under `units/`. The run book sits outside every commit.
+- `runbook`: the command prefix `uv run --python 3.15 --no-project [script]`. Every `runbook` command in this plan is this prefix, then the command.
+- level: a bar's fill, from 0 to 7
+
+## Target outcomes
+
+- story-1: As a reader of the usage meter, when my terminal uses a light theme, I want the bars in its own colours, so that I can read them.
+  - Done when: the bars take the theme's palette in a light terminal
+
+## Boundaries
+
+- palette-api, in `src/meter/palette.ts`, becomes the form below; relied on by src/meter/render.tsx
+
+  ```ts
+  export function colourOf(level: number): string
+  ```
+
+## Work
+
+You make this change yourself, as one commit.
+
+| path | symbol | change |
+| --- | --- | --- |
+| src/meter/palette.ts | colourOf | new: reads the theme's sixteen colours |
+| src/meter/render.tsx | none | drops the colour table and calls colourOf |
+
+- known in advance: The table's eighth row is bright black, src/meter/render.tsx:20.
+- order: Move the table before changing its callers.
+- test first: a light theme yields the theme's blue for level 1, and fails while the table is fixed
+- check: bun test src/meter/palette.test.ts, 3 pass, catches a fixed table
+- commit: one commit through the hooks, `feat(meter): read colours from the theme`
+
+## Constraints
+
+The sixteen-colour fallback stays. A push waits for a person's word.
+
+## Verification
+
+- before the work: `bun test`: 214 pass, 0 fail, run 2026-12-01
+- story-1: `bun test src/meter/palette.test.ts`, passing with 3 pass, 0 fail; it could pass with the defect present where a test that reads a fixed palette; the theme fixture closes that
+- suite: `bun test`, passing with 0 fail
+- left to a person: open the meter in a light terminal; passing result: every bar reads

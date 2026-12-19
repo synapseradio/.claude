@@ -1,0 +1,31 @@
+# palette: the meter's colours
+
+- reader: colours-worker
+- not needed by: the coordinator and every other agent; each works from the plan alone
+- plan: [run book]/plan.md; before the rest of this file, read its Glossary, Constraints, Shared conventions, and the contracts palette-api, token-type, all of which `runbook unit read --runbook [run book]` returns for the unit `palette`
+- run book: [run book]. Of its unit directories, open this one alone, and leave every other unit's directory unopened, apart from a context file read with `runbook context read`.
+- output: keep each command's output and each log with `runbook log put --runbook [run book]` under the unit `palette`, and hand on a result another unit reads with `runbook context put` under the same unit
+- notes: add each decision you make that a later agent on the same unit would need with `runbook unit note --runbook [run book]` under the unit `palette`, so a fresh agent on it carries on from them
+- filled by your prompt: <workspace>, <subject>, <question>, <name>, <files>
+
+- provisioning: bun install
+- owns: `src/meter/palette.ts`, `src/meter/render.tsx#colours`
+- isolation: you work in `<workspace>` and nowhere else. Each running worker owns files and regions no other running worker owns, and no worker's unfinished change reaches another worker's checks. A git worktree of its own, made by wt.
+- checks: `bun test src/meter`, passing with 0 fail, each run in the foreground from `<workspace>`; leave unrun the full suite, other lanes' tests, and what the commit hook runs: biome format, biome lint, tsc
+- leave undone: a push; a check, suite, or formatter run over files outside your owns line; an edit outside your owns line, a shared file such as a README or a module holding a contract included, which goes to the coordinator in a message; an end to your turn while a command you started still runs in the background; a revert or hand edit of what a formatter or linter changed, since every such change, in a file outside your owns line too, stays as the tool left it and goes into your commit
+- skills: testing-software
+- delegates: none; you write each one's prompt, each works only inside `<workspace>` on this lane's files, and each reports to you
+- early start: write your red tests as soon as `<workspace>` exists, against the fixed contracts alone; when the coordinator messages that an awaited lane landed, bring the trunk's new commits into `<workspace>` before the rest with `wt step rebase trunk`
+- commit and land: before your first change, note the commit `<workspace>` starts from as your base SHA. Once the checks pass, land this unit's change on trunk as one commit: wt step squash trunk, then wt merge trunk. Note the commit your change became on the trunk as your landed SHA. You alone answer for `<workspace>`: every change, commit, check, and landing step in it is yours. A command you cannot run goes to the coordinator, whole, in a message.
+- report: once the lane has landed or a blocker stops it, one final message to the coordinator, opening `landed <SHA> <subject>` with your landed SHA, or `blocked: <question>`, then `base <SHA>` with your base SHA, then, where the setup gave you a branch, `branch <name>` and one of `rebase none`, `rebase clean`, or `rebase resolved <files>`, then what changed, then what the next wave must know. A contract found wrong is reported, never changed.
+
+## Work
+
+### palette
+
+- makes true:
+  - colourOf gives the theme's blue for level 1, shown by bun test src/meter/palette.test.ts
+- owes: tests first
+- known in advance: The table's eighth row is bright black.
+- order: Move the table before changing its callers.
+- yours to settle: the test cases

@@ -1,0 +1,234 @@
+# The usage meter in the terminal's own colours
+
+Goal: The usage meter and its legend draw in the colours the terminal's theme gives each level.
+
+Run: read `[references]/hand-over.md` and follow it before any edit.
+
+Shape: 3 units in 3 waves, worked by a coordinator, you coordinating named workers, each worker in a workspace of its own, by git worktree per lane, across 2 repositories, across 2 sessions.
+
+## Glossary
+
+- run book: [run book]. It holds this plan as `plan.md`, which is the one place the plan changes: read it with `runbook plan read` and change it with `runbook plan set`. It holds documents under `plan-documents/`, one directory per unit under `units/`, one per researcher under `questions/`, and the run log under `logs/`. It sits outside every commit.
+- `runbook`: the command prefix `uv run --python 3.15 --no-project [script]`. Every `runbook` command in this plan and in the run book's files is this prefix, then the command.
+- run log: `logs/coordinator-log.md` in the run book, which the script writes from the events of `runbook run start`, `runbook worker spawn`, `runbook worker report`, `runbook unit land`, `runbook run check`, `runbook wave end`, `runbook run finish`, and `runbook run stop`
+- advisor: the session's main agent, which started the coordinator of the plan a person approved. It reads the run book through `runbook status` and the read commands, opens a unit's directory only when a question names it, and alone reaches a person.
+- level: a bar's fill, from 0 to 7
+- root: [root of term-app]
+- trunk: trunk, at commit [commit of term-app] at planning
+
+## Target outcomes
+
+- story-1: As a reader of the usage meter, when my terminal uses a light theme, I want the bars in its own colours, so that I can read them.
+  - Done when: the bars take the theme's palette
+
+No early stop is allowed. The trunk passes bun test, per the Tooling line.
+
+## Perspective
+
+You are the coordinator. You implement nothing.
+
+## Task
+
+Run the three waves and the finish.
+
+## Read first
+
+- /work/term-app/docs/theme.md: Palette
+
+## Decisions
+
+| decision | source |
+| --- | --- |
+| Truecolor sits beside the sixteen-colour fallback. | said: "keep the fallback" |
+| The legend shows bright black. | inferred: the theme table |
+
+## Amendments
+
+- theme.md, Palette: the legend shows bright black. Source: decision-2.
+
+## Module map
+
+```text
+modules: a name in square brackets is a unit this plan changes, a name in round brackets is code it leaves alone
+  [tokens]  src/tokens.ts  wave 1
+  [meter-colours]  src/meter/palette.ts, src/meter/legend.ts, src/meter/render.tsx  waves 2 to 3
+  (config)  src/config.ts  unchanged
+
+relations: provider --> consumer : contract, and the data that crosses
+  [palette] --> [legend] : palette-api, a level in, a colour name out
+  [tokens] --> [palette] : token-type, a token type
+```
+
+## Contracts
+
+### palette-api
+
+- owner: `src/meter/palette.ts`, owned by palette
+- consumers: legend
+- status: fixed
+
+```ts
+export function colourOf(level: number): string
+```
+
+### token-type
+
+- owner: `src/tokens.ts`, owned by tokens
+- consumers: palette
+- status: open: whether level is bounded; tokens closes it and messages the colours lane
+
+```ts
+export type Token = { level: number }
+```
+
+## Coordination
+
+### Roster
+
+| agent | role | work | type, model, effort | owns | starts in | reports to | run-book file |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| you | coordinator | runs this plan | runbook:work-coordinator, sonnet, medium | this plan | wave 1 | the advisor | none |
+| tokens-worker | worker | Adds the token type the palette colours. | general-purpose, sonnet, low | units tokens | wave 1 | you | [run book]/units/tokens/unit.md |
+| colours-worker | worker | Moves the colour table into a palette and draws the legend from it. | general-purpose, opus, medium | lane colours | wave 2 | you | [run book]/units/meter-colours/unit.md |
+| contrast-reader | researcher | Finds how bright black reads on a light background. | general-purpose, sonnet, low | question | wave 1 | you | [run book]/questions/contrast-reader/question.md |
+
+### Shared conventions
+
+- Every example uses invented names.
+
+### Prompts
+
+Each agent's prompt holds a greeting naming its role, the work sentence of its Roster row, the Glossary lines for the terms it uses with the `runbook` line among them, its own Roster row and every other agent's name and owned paths in a `<roster>` tag, Shared conventions in a `<conventions>` tag, the values that fill its placeholders, and the line "Read <its run-book file's absolute path> first; it holds your work." Hand each run-book file over by path, unread. Pass each agent's model and effort on the spawn call.
+
+### Waves
+
+Wave 1: tokens
+
+1. before: git status --short prints nothing
+2. create: nothing to create
+3. start: tokens-worker, contrast-reader, all in one message, in the background
+4. while they run: wait for reports, and act only by the Messages table
+5. ends when: tokens-worker reports landed
+
+Wave 2: palette
+
+1. before: the trunk holds tokens
+2. create: wt switch --create colours --base trunk
+3. start: colours-worker, all in one message, in the background
+4. while they run: wait for reports, and act only by the Messages table
+5. ends when: palette lands
+
+Wave 3: legend
+
+1. before: the trunk holds palette
+2. create: nothing to create
+3. start: no agent starts in this wave
+4. while they run: wait for reports, and act only by the Messages table
+5. ends when: legend lands
+
+### Messages
+
+| event | from | to | holds |
+| --- | --- | --- | --- |
+| tokens lands | you | colours-worker | the landed commit |
+
+Every final report opens `landed <SHA> <subject>` or `blocked: <question>`, then `base <SHA>`, then what changed, then what the next wave must know.
+
+### Escalation
+
+- A question this plan's text answers, or one a command or a read settles: answer it from the quoted line, or run or read it and answer.
+- Everything else goes to whoever started you, by message, as the Messages table states: a choice among approaches, a change to any contract, a change to who owns a path, a change to the order of waves, a question about what an outcome means, a change to a theme name. Mark as a person's to settle each one that drops or changes a target outcome, and any deletion, push, or publication this plan's text does not hold word for word.
+- While a question is out, stop only the workers it concerns.
+
+## Work
+
+- wave 1: tokens
+- wave 2: palette
+- wave 3: legend
+
+### Repository term-lib
+
+- root: [root of term-lib]
+- trunk: trunk, at commit [commit of term-lib] at planning
+- ships: first, ahead of term-app, for token-type
+- provides: token-type
+- consumes: none; none
+- rules: none
+- checks: `bun test`: 40 pass, run 2026-12-01
+- workers: tokens-worker
+- work:
+
+### tokens (wave 1)
+
+- worker: tokens-worker
+- makes true: term-lib exports the token type.
+- owns: `src/tokens.ts`
+- provides: token-type
+- consumes: none
+- waits on: none
+- run-book file: [run book]/units/tokens/unit.md; hand it to the worker by path, unread
+
+### Repository term-app
+
+- root: [root of term-app]
+- trunk: trunk, at commit [commit of term-app] at planning
+- ships: second
+- provides: none
+- consumes: token-type; a pinned commit of term-lib
+- rules: none
+- checks: none
+- workers: colours-worker
+- work:
+
+### Lane colours (wave 2)
+
+- worker: colours-worker
+- units: meter-colours
+- makes true:
+  - palette: The renderer asks the palette for each colour.
+  - legend: The legend shows each level's colour.
+- owns: `src/meter/palette.ts`, `src/meter/render.tsx#colours`, `src/meter/legend.ts`, `src/meter/render.tsx#legend`
+- provides: palette-api
+- consumes: token-type, palette-api
+- waits on: none
+- early start: red tests against fixed contracts, with this lane's workspace made in the create step of wave 1; message the worker as each awaited lane lands
+- base: trunk as it stands when wave 2 begins
+- workspace: wt switch --create colours --base trunk; put the absolute path it gives into the worker's prompt as `<workspace>`
+- run-book file: [run book]/units/meter-colours/unit.md; hand each to the worker by path, unread
+
+### Session first-half
+
+- units: tokens
+- closes with: the handoff note `handoffs/first-half.md`, written with `runbook handoff write` and read by the next session with `runbook handoff read`
+
+### Session second-half
+
+- units: meter-colours
+- closes with: the handoff note `handoffs/second-half.md`, written with `runbook handoff write` and read by the next session with `runbook handoff read`
+
+### Finish
+
+- after: every worker lands, each leaf unit with a landing that `runbook unit land` recorded
+- on the trunk: none
+- simplify: send whoever started you the message "every worker landed; the simplify run is yours", after which that agent runs the skill once over the source code the workers landed, from the trunk commit at planning to the trunk's tip, makes each change it calls for, and commits them on the trunk, before the suites and before any push; landed changes holding only prose get no run
+- suites: `bun test`, passing with 0 fail
+- outcomes: `bun test src/meter`, passing with 0 fail; record each result with `runbook run check`
+- report: one line per leaf unit, from its landing as `runbook unit land` printed it: the unit, its worker, the landed SHA and subject, the base SHA, the range between them, and the diff command, which shows that unit's whole change; the branch and the rebase outcome where the landing holds them. Name each leaf unit that has no landing.
+
+## Tooling
+
+- `bun test`: 214 pass, 0 fail, run 2026-12-01
+
+## Constraints
+
+Every commit goes through the hooks.
+
+## Invitations
+
+You word your own messages.
+
+## Verification
+
+- story-1: `bun test src/meter`, passing with 0 fail; it could pass with the defect present where a fixed palette in the fixture; the theme fixture closes that
+- suite: `bun test`, passing with 0 fail
+- left to a person: open the meter in a light terminal; passing result: every bar reads

@@ -1,14 +1,11 @@
-"""Report the tools a plan can lean on, and record each as a tool line.
+"""Find the tools a plan can lean on, record each as a tool record, and record the repository.
 
 Looks at the commands on PATH and the files of the repository holding the path
-given. For each job a plan has, it lists what it found, strongest first, as
-{"tool", "command", "evidence"}; "command" is null where the configuration
-exists and the command is missing from PATH. An empty list means the plan uses
-nothing for that job. Contacts no network; prints a remote's host and never its
-URL.
+given. For each job, `commit_hooks`, `task_runner`, and `tracker`, it finds
+what it can, strongest first, and records one tool record per finding.
+Contacts no network; records a remote's host and never its URL.
 """
 
-import argparse
 import json
 import os
 import re
@@ -16,8 +13,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from runbook_cli import state as run_state
-from runbook_cli.state import emit
+from runbook_cli import store
+from runbook_cli.call import EXIT_PATH, Call, Command, Reason, Refusal, Shape, Text
 
 HOOK_MANAGERS = (
     (
@@ -123,7 +120,7 @@ def repository(start: Path) -> dict | None:
         trunk, source = None, None
     return {
         "root": root,
-        "primary_checkout": primary,
+        "primary": primary,
         "trunk": trunk,
         "trunk_source": source,
         "remote_host": remote_host(Path(root)),
@@ -197,62 +194,76 @@ def tool_text(found: dict) -> str:
     return f"{found['tool']}; command: {command}; evidence: {', '.join(found['evidence'])}"
 
 
-def record(state: dict, report: dict) -> list[str]:
-    """Add a detected tool line for each finding not yet recorded; return every finding's id."""
-    lines = state["readiness"]
+def record(state: dict, jobs: dict) -> list[str]:
+    """Add a tool record for each finding not yet recorded; return every finding's record id."""
     ids = []
-    for job, findings in report["jobs"].items():
+    for job, findings in jobs.items():
         for found in findings:
             text = tool_text(found)
             existing = next(
                 (
-                    line
-                    for line in lines
-                    if line["kind"] == "tool"
-                    and line["source"] == "detected"
-                    and (line["job"], line["text"]) == (job, text)
+                    entry
+                    for entry in store.records(state, "tool")
+                    if (entry["job"], entry["text"]) == (job, text)
                 ),
                 None,
             )
             if existing is None:
-                number = 1 + sum(1 for line in lines if line["kind"] == "tool")
-                taken = {line["id"] for line in lines}
-                while f"tool-{number}" in taken:
-                    number += 1
                 existing = {
                     "kind": "tool",
-                    "id": f"tool-{number}",
+                    "id": store.next_id(state, "tool"),
                     "job": job,
                     "text": text,
-                    "source": "detected",
+                    "source": "found",
                 }
-                lines.append(existing)
+                state["records"].append(existing)
             ids.append(existing["id"])
     return ids
 
 
-def command_tools(args: argparse.Namespace) -> int:
-    start = run_state.absolute(args.repo)
+def repository_of(start: Path) -> dict | None:
+    """The repository holding `start` as the run book records it, or None outside one.
+
+    Holds `root`, `primary` (the directory holding the common git directory),
+    `trunk` (the branch checked out at `start`, or empty), and `base_sha` (HEAD).
+    """
+    root = run(["git", "rev-parse", "--show-toplevel"], start)
+    head = run(["git", "rev-parse", "HEAD"], start)
+    common = run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], start)
+    if not root or not head or not common:
+        return None
+    return {
+        "root": root,
+        "primary": str(Path(common).parent),
+        "trunk": run(["git", "branch", "--show-current"], start) or "",
+        "base_sha": head,
+    }
+
+
+def record_repository(state: dict, start: Path) -> None:
+    """Record the repository holding `start`; a repository already recorded is refreshed."""
+    found = repository_of(start)
+    if found is None:
+        return
+    known = next(
+        (entry for entry in state["repositories"] if entry["primary"] == found["primary"]), None
+    )
+    if known is None:
+        state["repositories"].append(found)
+    elif known["root"] == found["root"]:
+        known.update(found)
+
+
+def command_tools(call: Call) -> dict:
+    start = Path(os.path.abspath(call.data["path"]))
     if not start.is_dir():
-        run_state.fail(run_state.EXIT_PATH, f"{args.repo}: not a directory")
-    report = detect(start)
-    if args.runbook:
-        with run_state.update(run_state.absolute(args.runbook)) as state:
-            report["recorded"] = record(state, report)
-            run_state.record_repository(state, start)
-    emit(report)
-    return run_state.EXIT_OK
+        raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(start))
+    with store.change(call.runbook) as state:
+        store.require_open(state)
+        report = detect(start)
+        ids = record(state, report["jobs"])
+        record_repository(state, start)
+    return {"repository": report["repository"], "tools": ids}
 
 
-def register(commands: argparse._SubParsersAction) -> None:
-    parser = run_state.command(commands, "tools", "detect the tools a repository offers")
-    parser.add_argument(
-        "--repo",
-        default=".",
-        help="a path inside the repository to inspect (default: the current directory)",
-    )
-    parser.add_argument(
-        "--runbook",
-        help="a run book that gets one tool line for each finding of the jobs commit_hooks, task_runner, and tracker",
-    )
-    parser.set_defaults(run=command_tools)
+COMMANDS = [Command("tools", command_tools, Shape({"path": Text()}))]
