@@ -10,11 +10,12 @@ is rendered. A landing is stored on its unit and outlives the run.
 """
 
 import re
-import subprocess
+from pathlib import Path
 
-from runbook_cli import store, waves
+from runbook_cli import store, tools, waves
 from runbook_cli.call import (
     EXIT_NO,
+    TEXT,
     Call,
     Command,
     Integer,
@@ -26,7 +27,7 @@ from runbook_cli.call import (
     malformed,
 )
 
-LIVE = ("running", "finishing")
+ACTIVE = ("running", "blocked")
 STOPPABLE = ("not_started", "running", "finishing")
 SHA = re.compile(r"[0-9a-fA-F]{7,64}")
 BLOCKED = "blocked:"
@@ -41,7 +42,7 @@ def run_state(state: dict) -> str:
 
 def require_live(state: dict) -> dict:
     run = state["run"]
-    if run["state"] not in LIVE:
+    if run["state"] not in store.LIVE:
         raise Refusal(Reason.RUN_NOT_LIVE, EXIT_NO, run=run["state"])
     return run
 
@@ -98,9 +99,7 @@ def command_run_check(call: Call) -> dict:
         require_live(state)
         story = data.get("story")
         if story is not None:
-            found = store.record(state, story)
-            if found is None or found["kind"] != "story":
-                raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=story)
+            store.require_record(state, story, "story")
         fields = {"story": story} if story is not None else {}
         store.append_event(
             state,
@@ -119,7 +118,7 @@ def command_wave_end(call: Call) -> dict:
         run = require_running(state)
         if wave != run["wave"]:
             raise Refusal(Reason.WAVE_MISMATCH, EXIT_NO, wave=run["wave"])
-        order = state["waves"]["waves"]
+        order = store.stored_waves(state)
         due = {leaf for members in order[:wave] for leaf in members}
         units = [
             leaf
@@ -131,7 +130,7 @@ def command_wave_end(call: Call) -> dict:
         researchers = [
             entry["name"]
             for entry in store.workers(state, "researcher")
-            if status_of(state, entry) in ("running", "blocked")
+            if status_of(state, entry) in ACTIVE
         ]
         if units or researchers:
             raise Refusal(Reason.UNITS_NOT_LANDED, EXIT_NO, units=units, workers=researchers)
@@ -189,11 +188,14 @@ def command_run_stop(call: Call) -> dict:
 def overlap(state: dict, worker: dict) -> tuple[str, str] | None:
     """The first other worker reading running or blocked whose leaves own a path this one owns."""
     mine = owned(state, worker)
+    if not mine:
+        return None
     for other in store.workers(state):
-        if other["name"] == worker["name"] or status_of(state, other) not in ("running", "blocked"):
+        if other["name"] == worker["name"] or status_of(state, other) not in ACTIVE:
             continue
+        theirs = owned(state, other)
         for path in mine:
-            if any(waves.overlap(path, theirs) for theirs in owned(state, other)):
+            if any(waves.overlap(path, held) for held in theirs):
                 return other["name"], path
     return None
 
@@ -254,6 +256,12 @@ def reported(first_line: str, researcher: bool) -> tuple[str, dict]:
     return "failed", {"reason": line}
 
 
+def clear_reasons(entry: dict) -> None:
+    """Drop the `question` and `reason` a worker's status carried."""
+    entry.pop("question", None)
+    entry.pop("reason", None)
+
+
 def command_worker_report(call: Call) -> dict:
     name = call.data["worker"]
     first_line = call.data["first_line"]
@@ -262,40 +270,23 @@ def command_worker_report(call: Call) -> dict:
         worker = store.worker(state, name)
         status = status_of(state, worker) if worker is not None else NOT_SPAWNED
         entry = entry_of(state, name)
-        if entry is None or status not in ("running", "blocked"):
+        if entry is None or status not in ACTIVE:
             raise Refusal(Reason.WORKER_NOT_REPORTING, EXIT_NO, worker=name, status=status)
         new, stored = reported(first_line, worker["role"] == "researcher")
-        entry.pop("question", None)
-        entry.pop("reason", None)
+        clear_reasons(entry)
         entry.update(status=new, **stored)
         store.append_event(state, "report", worker=name, first_line=first_line, status=new)
     return {"status": new}
 
 
-def git(directory: str, *args: str) -> str | None:
-    """A git command's standard output in `directory`, or None where it fails."""
-    try:
-        result = subprocess.run(
-            ["git", "-C", directory, *args],
-            capture_output=True,
-            text=True,
-            check=False,
-            stdin=subprocess.DEVNULL,
-        )
-    except OSError:
-        return None
-    return result.stdout.strip() if result.returncode == 0 else None
-
-
 def is_commit(repository: dict, sha: str) -> bool:
-    return (
-        git(repository["primary"], "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
-        is not None
-    )
+    command = ["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"]
+    return tools.run(command, Path(repository["primary"]), timeout=None) is not None
 
 
 def is_ancestor(repository: dict, older: str, newer: str) -> bool:
-    return git(repository["primary"], "merge-base", "--is-ancestor", older, newer) is not None
+    command = ["git", "merge-base", "--is-ancestor", older, newer]
+    return tools.run(command, Path(repository["primary"]), timeout=None) is not None
 
 
 def landing_repository(state: dict, base: str, landed: str) -> dict:
@@ -332,11 +323,7 @@ def command_unit_land(call: Call) -> dict:
             raise Refusal(Reason.ALREADY_LANDED, EXIT_NO, unit=name)
         repository = landing_repository(state, base, landed)
         trunk = repository["trunk"]
-        if (
-            not trunk
-            or git(repository["primary"], "rev-parse", "--verify", "--quiet", f"refs/heads/{trunk}")
-            is None
-        ):
+        if not trunk or not is_commit(repository, f"refs/heads/{trunk}"):
             raise Refusal(Reason.NO_TRUNK, EXIT_NO, root=repository["root"])
         if not is_ancestor(repository, landed, f"refs/heads/{trunk}"):
             raise Refusal(Reason.NOT_ON_TRUNK, EXIT_NO, sha=landed)
@@ -351,7 +338,10 @@ def command_unit_land(call: Call) -> dict:
             "landed_sha": landed,
             "range": f"{base}..{landed}",
             "diff": f"git -C {primary} diff {base}..{landed}",
-            "subject": git(primary, "log", "-1", "--format=%s", landed) or "",
+            "subject": tools.run(
+                ["git", "log", "-1", "--format=%s", landed], Path(primary), timeout=None
+            )
+            or "",
         }
         landing.update(
             {key: data[key] for key in ("branch", "rebase", "resolved_files") if key in data}
@@ -360,15 +350,13 @@ def command_unit_land(call: Call) -> dict:
         if holder is not None and all_landed(state, holder):
             entry = entry_of(state, holder["name"])
             if entry is not None:
-                entry.pop("question", None)
-                entry.pop("reason", None)
+                clear_reasons(entry)
                 entry["status"] = "landed"
         store.append_event(state, "landed", unit=name, worker=landing["worker"], landed_sha=landed)
     return {"landing": landing}
 
 
 SHA_TEXT = Text(pattern=SHA)
-NAME = Text()
 
 COMMANDS = [
     Command("run start", command_run_start),
@@ -376,30 +364,30 @@ COMMANDS = [
         "run check",
         command_run_check,
         Shape(
-            {"command": NAME, "result": Text(choices=("passed", "failed")), "detail": NAME},
-            {"story": NAME},
+            {"command": TEXT, "result": Text(choices=("passed", "failed")), "detail": TEXT},
+            {"story": TEXT},
         ),
     ),
     Command("wave end", command_wave_end, Shape({"wave": Integer()})),
     Command("run finish", command_run_finish),
-    Command("run stop", command_run_stop, Shape({"why": NAME})),
+    Command("run stop", command_run_stop, Shape({"why": TEXT})),
     Command(
         "worker spawn",
         command_worker_spawn,
         Shape(
-            {"worker": NAME, "agent_type": NAME, "agent_id": NAME, "model": NAME, "effort": NAME}
+            {"worker": TEXT, "agent_type": TEXT, "agent_id": TEXT, "model": TEXT, "effort": TEXT}
         ),
     ),
-    Command("worker report", command_worker_report, Shape({"worker": NAME, "first_line": NAME})),
+    Command("worker report", command_worker_report, Shape({"worker": TEXT, "first_line": TEXT})),
     Command(
         "unit land",
         command_unit_land,
         Shape(
-            {"unit": NAME, "base": SHA_TEXT, "landed": SHA_TEXT},
+            {"unit": TEXT, "base": SHA_TEXT, "landed": SHA_TEXT},
             {
-                "branch": NAME,
+                "branch": TEXT,
                 "rebase": Text(choices=("none", "clean", "resolved")),
-                "resolved_files": Items(NAME, 1),
+                "resolved_files": Items(TEXT, 1),
             },
         ),
     ),

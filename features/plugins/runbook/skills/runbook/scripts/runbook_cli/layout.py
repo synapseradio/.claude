@@ -23,7 +23,6 @@ LOG = f"{LOGS}/{LOG_NAME}"
 UNITS = "units"
 QUESTIONS = "questions"
 HANDOFFS = "handoffs"
-TOP_DIRECTORIES = (DOCUMENTS, UNITS, QUESTIONS, HANDOFFS, LOGS)
 
 
 def unit_dir(chain: Sequence[str]) -> str:

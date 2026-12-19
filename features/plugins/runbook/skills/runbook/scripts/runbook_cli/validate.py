@@ -40,7 +40,6 @@ def required_record_fields(state: dict, entry: dict, form: str) -> list[str]:
     """The fields `validate` requires of one record, as sections 3.2 and 3.11 state them."""
     kind = entry["kind"]
     brief = form == "brief"
-    lean = form == "lean"
     if kind == "story":
         return ["check"]
     if kind == "decision":
@@ -59,7 +58,7 @@ def required_record_fields(state: dict, entry: dict, form: str) -> list[str]:
     fields.append("known_in_advance")
     if store.size_answer(state, "repos") == "several":
         fields.append("repository")
-    if lean:
+    if not brief:
         fields += ["edits", "test_first", "check", "commit"]
     return fields
 
@@ -208,9 +207,7 @@ def wave_problems(state: dict, order: list[list[str]]) -> list[dict]:
 
 def waiting_problems(state: dict, order: list[list[str]]) -> list[dict]:
     wave = {leaf: number for number, members in enumerate(order, start=1) for leaf in members}
-    open_contracts = {
-        entry["id"] for entry in store.records(state, "contract") if entry["status"] == "open"
-    }
+    open_contracts = set(store.open_ids(state, "contract"))
     waits = waves.leaf_waits(state, store.leaves(state), open_contracts)
     problems: list[dict] = []
     for entry in store.workers(state):
@@ -231,7 +228,7 @@ def waiting_problems(state: dict, order: list[list[str]]) -> list[dict]:
                     "waits_on": other,
                 }
                 for other in sorted(waits[leaf])
-                if entry["name"] not in holders(state, other) and holders(state, other)
+                if (holding := holders(state, other)) and entry["name"] not in holding
             ]
     return problems
 

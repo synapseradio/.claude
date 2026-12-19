@@ -35,11 +35,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from runbook_cli import layout
-from runbook_cli.call import EXIT_NO, EXIT_PATH, Reason, Refusal
+from runbook_cli.call import EXIT_NO, EXIT_PATH, Reason, Refusal, unwritable
 
 SCHEMA = 2
 LOCK_SECONDS = 10
 FAR = 1 << 30
+LIVE = ("running", "finishing")
 
 
 def now() -> str:
@@ -57,6 +58,11 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def fresh_planning(pass_name: str) -> dict:
+    """The planning section at `pass_name`, waiting on nothing and not published."""
+    return {"stage": "planning", "pass": pass_name, "wait": {"on": "nothing"}, "published": None}
+
+
 def new_state(name: str, directory: str, repository: dict | None) -> dict:
     """A fresh state: stage planning at the align pass, waiting on nothing, run not_approved."""
     return {
@@ -64,12 +70,7 @@ def new_state(name: str, directory: str, repository: dict | None) -> dict:
         "name": name,
         "directory": directory,
         "repositories": [repository] if repository else [],
-        "planning": {
-            "stage": "planning",
-            "pass": "align",
-            "wait": {"on": "nothing"},
-            "published": None,
-        },
+        "planning": fresh_planning("align"),
         "records": [],
         "numbers": {},
         "plan": {},
@@ -109,7 +110,7 @@ def locked(runbook: Path) -> Iterator[None]:
     try:
         handle = lock_path.open("a")
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(lock_path)) from error
+        raise unwritable(lock_path) from error
     with handle:
         deadline = time.monotonic() + LOCK_SECONDS
         while True:
@@ -173,7 +174,7 @@ def write(runbook: Path, relative: str, content: bytes) -> Path:
             handle.write(content)
         os.replace(temporary, path)
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(path)) from error
+        raise unwritable(path) from error
     return path
 
 
@@ -186,7 +187,7 @@ def remove(runbook: Path, relative: str) -> None:
         else:
             path.unlink(missing_ok=True)
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(path)) from error
+        raise unwritable(path) from error
 
 
 def prune(runbook: Path) -> None:
@@ -205,6 +206,11 @@ def records(state: dict, kind: str | None = None) -> list[dict]:
     return [entry for entry in state["records"] if kind is None or entry["kind"] == kind]
 
 
+def open_ids(state: dict, *kinds: str) -> list[str]:
+    """The ids of the records of `kinds` whose status is open, in the order added."""
+    return [e["id"] for e in state["records"] if e["kind"] in kinds and e.get("status") == "open"]
+
+
 def record(state: dict, record_id: str) -> dict | None:
     """The record whose id is `record_id`, or None."""
     return next((entry for entry in state["records"] if entry["id"] == record_id), None)
@@ -216,12 +222,17 @@ def unit(state: dict, name: str) -> dict | None:
     return found if found is not None and found["kind"] == "unit" else None
 
 
+def require_record(state: dict, record_id: str, kind: str | None = None) -> dict:
+    """The record `record_id` (of `kind` where given); refuses `record_missing` (exit 1, `id`)."""
+    found = record(state, record_id)
+    if found is None or (kind is not None and found["kind"] != kind):
+        raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=record_id)
+    return found
+
+
 def require_unit(state: dict, name: str) -> dict:
     """The unit record named `name`; refuses `record_missing` (exit 1, `id`) where none is."""
-    found = unit(state, name)
-    if found is None:
-        raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=name)
-    return found
+    return require_record(state, name, "unit")
 
 
 def children(state: dict, name: str | None) -> list[str]:
@@ -299,16 +310,19 @@ def held_leaves(state: dict, entry: dict) -> list[str]:
     return held
 
 
+def stored_waves(state: dict) -> list[list[str]]:
+    """The waves `waves` stored, wave by wave; empty before one is stored."""
+    return (state.get("waves") or {}).get("waves", [])
+
+
 def wave_order(state: dict) -> list[str]:
     """The leaves of the stored waves, wave by wave, or an empty list before `waves` stores one."""
-    stored = state.get("waves") or {}
-    return [name for members in stored.get("waves", []) for name in members]
+    return [name for members in stored_waves(state) for name in members]
 
 
 def wave_of(state: dict, name: str) -> int | None:
     """The stored wave number of the leaf `name`, or None."""
-    stored = state.get("waves") or {}
-    for number, members in enumerate(stored.get("waves", []), start=1):
+    for number, members in enumerate(stored_waves(state), start=1):
         if name in members:
             return number
     return None
@@ -425,10 +439,7 @@ def held_files(state: dict) -> list[str]:
 
 def plan_sha256(runbook: Path) -> str | None:
     """The sha256 of the run book's `plan.md`, or None where it cannot be read."""
-    try:
-        return sha256_hex((runbook / layout.PLAN).read_bytes())
-    except OSError:
-        return None
+    return file_sha256(runbook / layout.PLAN)
 
 
 def held_sha256(runbook: Path, state: dict) -> str | None:

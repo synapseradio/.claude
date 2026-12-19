@@ -130,9 +130,7 @@ def compute(state: dict) -> tuple[dict, list[dict]]:
     problems = named_problems(state)
     if problems:
         return result, problems
-    open_contracts = {
-        entry["id"] for entry in store.records(state, "contract") if entry["status"] == "open"
-    }
+    open_contracts = set(store.open_ids(state, "contract"))
     leaves = store.leaves(state)
     waits = leaf_waits(state, leaves, open_contracts)
     wave, cycle = place(waits)

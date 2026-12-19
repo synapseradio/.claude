@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 from runbook_cli import store
-from runbook_cli.call import EXIT_PATH, Call, Command, Reason, Refusal, Shape, Text
+from runbook_cli.call import Call, Command, Shape, Text, unreadable
 
 HOOK_MANAGERS = (
     (
@@ -48,15 +48,15 @@ TRACKERS = (
 )
 
 
-def run(args: list[str], cwd: Path) -> str | None:
-    """Return a command's stdout, or None where it fails or is missing."""
+def run(args: list[str], cwd: Path, timeout: float | None = 5) -> str | None:
+    """Return a command's stdout, or None where it fails or is missing; `timeout` None waits without bound."""
     try:
         result = subprocess.run(
             args,
             cwd=cwd,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=timeout,
             check=False,
             stdin=subprocess.DEVNULL,
         )
@@ -257,7 +257,7 @@ def record_repository(state: dict, start: Path) -> None:
 def command_tools(call: Call) -> dict:
     start = Path(os.path.abspath(call.data["path"]))
     if not start.is_dir():
-        raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(start))
+        raise unreadable(start)
     with store.change(call.runbook) as state:
         store.require_open(state)
         report = detect(start)

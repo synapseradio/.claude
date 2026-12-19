@@ -18,10 +18,6 @@ Failure = tuple[str, list[str], list[dict]]
 Condition = Callable[[dict], Failure | None]
 
 
-def open_ids(state: dict, kind: str) -> list[str]:
-    return [entry["id"] for entry in store.records(state, kind) if entry.get("status") == "open"]
-
-
 def confirmed_intent(state: dict) -> Failure | None:
     if any(entry.get("status") == "confirmed" for entry in store.records(state, "intent")):
         return None
@@ -43,12 +39,12 @@ def no_assumed(state: dict) -> Failure | None:
 
 
 def no_open_must_verify(state: dict) -> Failure | None:
-    found = open_ids(state, "must-verify")
+    found = store.open_ids(state, "must-verify")
     return ("must_verify_open", found, []) if found else None
 
 
 def no_open_must_determine(state: dict) -> Failure | None:
-    found = open_ids(state, "must-determine")
+    found = store.open_ids(state, "must-determine")
     return ("must_determine_open", found, []) if found else None
 
 
@@ -64,11 +60,11 @@ def waves_hold(state: dict) -> Failure | None:
 
 
 def an_open_must_verify(state: dict) -> Failure | None:
-    return None if open_ids(state, "must-verify") else ("no_open_must_verify", [], [])
+    return None if store.open_ids(state, "must-verify") else ("no_open_must_verify", [], [])
 
 
 def an_open_must_determine(state: dict) -> Failure | None:
-    return None if open_ids(state, "must-determine") else ("no_open_must_determine", [], [])
+    return None if store.open_ids(state, "must-determine") else ("no_open_must_determine", [], [])
 
 
 def validates(state: dict) -> Failure | None:
@@ -140,11 +136,9 @@ def command_wait_set(call: Call) -> dict:
     with store.change(call.runbook) as state:
         store.require_planning(state)
         if wait["on"] == "answer":
-            wait["records"] = open_ids(state, "must-determine")
+            wait["records"] = store.open_ids(state, "must-determine")
         if wait["on"] == "mission":
-            found = store.record(state, wait["record"])
-            if found is None or found["kind"] != "side":
-                raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=wait["record"])
+            store.require_record(state, wait["record"], "side")
         state["planning"]["wait"] = wait
     return {"wait": wait}
 
@@ -162,14 +156,9 @@ def command_reopen(call: Call) -> dict:
         if stage != "approved":
             raise Refusal(Reason.NOT_CLOSED, EXIT_NO, stage=stage)
         run = state["run"]["state"]
-        if run in ("running", "finishing"):
+        if run in store.LIVE:
             raise Refusal(Reason.RUN_LIVE, EXIT_NO, run=run)
-        state["planning"] = {
-            "stage": "planning",
-            "pass": "settle",
-            "wait": {"on": "nothing"},
-            "published": None,
-        }
+        state["planning"] = store.fresh_planning("settle")
         if run == "not_started":
             state["run"] = {"state": "not_approved"}
     return {}

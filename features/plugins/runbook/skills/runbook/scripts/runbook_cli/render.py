@@ -66,6 +66,18 @@ def text(value: object) -> str:
     return value if isinstance(value, str) and value else UNSET
 
 
+def document(lines: list[str]) -> str:
+    """The lines joined into a file's text, ending in one newline."""
+    return "\n".join(lines) + "\n"
+
+
+def contract_users(view: View, contract_id: str, verb: str) -> list[str]:
+    """The leaves whose `verb` list (`provides` or `consumes`) names `contract_id`."""
+    return [
+        leaf for leaf in store.leaves(view.state) if contract_id in view.unit(leaf).get(verb, [])
+    ]
+
+
 def listed(values: list[str] | None) -> str:
     return ", ".join(values) if values else "none"
 
@@ -248,13 +260,13 @@ def lean_plan(view: View) -> str:
         + ("; ".join(dated_text(e) for e in plan.get("tooling") or []) or UNSET),
         *verification(view),
     ]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def shape_line(view: View) -> str:
     state = view.state
     leaves = store.leaves(state)
-    waves = len((state.get("waves") or {}).get("waves", []))
+    waves = len(store.stored_waves(state))
     who = {
         "coordinator": "worked by a coordinator, you coordinating named workers",
         "session": "worked by the session that holds this plan",
@@ -324,9 +336,8 @@ def brief_contracts(view: View) -> list[str]:
     if not contracts:
         return [f"None: {text(view.plan.get('contracts_none'))}"]
     lines: list[str] = []
-    leaves = store.leaves(view.state)
     for entry in contracts:
-        consumers = [leaf for leaf in leaves if entry["id"] in view.unit(leaf).get("consumes", [])]
+        consumers = contract_users(view, entry["id"], "consumes")
         status = (
             "fixed" if entry["status"] == "fixed" else f"open: {text(entry.get('open_detail'))}"
         )
@@ -356,10 +367,9 @@ def module_map(view: View) -> list[str]:
         for entry in view.plan.get("unchanged_modules") or []
     ]
     relations = []
-    leaves = store.leaves(state)
     for entry in store.records(state, "contract"):
-        providers = [leaf for leaf in leaves if entry["id"] in view.unit(leaf).get("provides", [])]
-        consumers = [leaf for leaf in leaves if entry["id"] in view.unit(leaf).get("consumes", [])]
+        providers = contract_users(view, entry["id"], "provides")
+        consumers = contract_users(view, entry["id"], "consumes")
         relations += [
             f"  [{provider}] --> [{consumer}] : {entry['id']}, {text(entry.get('data'))}"
             for provider in providers
@@ -403,13 +413,14 @@ def roster(view: View) -> list[str]:
 
 def wave_steps(view: View) -> list[str]:
     state = view.state
-    stored = (state.get("waves") or {}).get("waves", [])
+    stored = store.stored_waves(state)
     steps = {entry["wave"]: entry for entry in view.plan.get("waves") or []}
     one_at_a_time = store.size_answer(state, "isolation") == "one-at-a-time"
+    firsts = [(entry["name"], view.first_wave(entry)) for entry in state["workers"]]
     lines: list[str] = []
     for number, members in enumerate(stored, start=1):
         step = steps.get(number, {})
-        starting = [e["name"] for e in state["workers"] if view.first_wave(e) == number]
+        starting = [name for name, first in firsts if first == number]
         if not starting:
             start = "no agent starts in this wave"
         elif one_at_a_time:
@@ -647,7 +658,7 @@ def repository_block(view: View, entry: dict) -> list[str]:
 
 def work_part(view: View) -> list[str]:
     state = view.state
-    stored = (state.get("waves") or {}).get("waves", [])
+    stored = store.stored_waves(state)
     lines = [
         *[f"- wave {number}: {listed(members)}" for number, members in enumerate(stored, start=1)],
     ] or ["No wave is stored yet."]
@@ -768,7 +779,7 @@ def brief_plan(view: View) -> str:
         "",
         *verification(view),
     ]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def header(
@@ -926,7 +937,7 @@ def unit_file(view: View, name: str) -> str:
     title = f"{name}: {summary or entry['changes']}"
     reader = holder["name"] if holder is not None else session_of(view, name)
     lines = [*header(view, title, reader, body, name), "", *body]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def question_file(view: View, entry: dict) -> str:
@@ -941,12 +952,12 @@ def question_file(view: View, entry: dict) -> str:
     ]
     title = f"{entry['name']}: {text(entry.get('summary'))}"
     lines = [*header(view, title, entry["name"], body, None), "", *body]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def notes_file(name: str, notes: list[dict]) -> str:
     lines = [f"# Notes on {name}", "", *[f"- {n['at']}: {n['note']}" for n in notes]]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def handoff_file(view: View, entry: dict) -> str:
@@ -969,7 +980,7 @@ def handoff_file(view: View, entry: dict) -> str:
         f"- open: {'; '.join(note['open']) or 'none'}",
         f"- first step: {note['first_step']}",
     ]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def fields_text(entry: dict, skip: tuple[str, ...]) -> str:
@@ -990,7 +1001,7 @@ def readiness(state: dict) -> str:
         f"- {entry['kind']} {entry['id']}: {fields_text(entry, ('kind', 'id'))}"
         for entry in state["records"]
     ]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def coordinator_log(state: dict) -> str:
@@ -999,7 +1010,7 @@ def coordinator_log(state: dict) -> str:
         f"- {event['at']} {event['kind']}: {fields_text(event, ('at', 'kind'))}"
         for event in state["events"]
     ]
-    return "\n".join(lines) + "\n"
+    return document(lines)
 
 
 def files(runbook: Path, state: dict) -> dict[str, str]:

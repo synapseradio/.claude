@@ -15,7 +15,8 @@ from runbook_cli import layout, store, tools
 from runbook_cli.call import (
     DATE,
     EXIT_NO,
-    EXIT_PATH,
+    NAME,
+    TEXT,
     Boolean,
     Call,
     Choice,
@@ -28,10 +29,10 @@ from runbook_cli.call import (
     Spec,
     Text,
     malformed,
+    unreadable,
+    unwritable,
 )
 
-TEXT = Text()
-NAME = Text(pattern=layout.NAME)
 CHECK = Shape({"command": TEXT, "result": TEXT})
 DATED = Shape({"command": TEXT, "result": TEXT, "date": Text(pattern=DATE)})
 
@@ -106,7 +107,7 @@ def command_open(call: Call) -> dict:
     try:
         runbook.mkdir(parents=True, exist_ok=True)
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(runbook)) from error
+        raise unwritable(runbook) from error
     with store.locked(runbook):
         if (runbook / layout.STATE).exists():
             return {"runbook": str(runbook), "created": False}
@@ -200,16 +201,8 @@ def command_status(call: Call) -> dict:
         ],
         "logs": state["logs"],
         "open": {
-            "must_verify": [
-                entry["id"]
-                for entry in store.records(state, "must-verify")
-                if entry["status"] == "open"
-            ],
-            "must_determine": [
-                entry["id"]
-                for entry in store.records(state, "must-determine")
-                if entry["status"] == "open"
-            ],
+            "must_verify": store.open_ids(state, "must-verify"),
+            "must_determine": store.open_ids(state, "must-determine"),
         },
     }
 
@@ -305,11 +298,12 @@ ASSIGNED: dict[str, Spec] = {
     "landing_steps": TEXT,
     "early_start": Shape({"wave": Integer(), "sync": TEXT}),
 }
+ASSIGNED_WORKER = Shape({**COMMON, "units": Items(NAME, 1)}, ASSIGNED)
 WORKER = Choice(
     "role",
     {
-        "worker": Shape({**COMMON, "units": Items(NAME, 1)}, ASSIGNED),
-        "integrator": Shape({**COMMON, "units": Items(NAME, 1)}, ASSIGNED),
+        "worker": ASSIGNED_WORKER,
+        "integrator": ASSIGNED_WORKER,
         "researcher": Shape(
             {**COMMON, "wave": Integer()},
             {"summary": TEXT, "question": TEXT, "consumed_by": TEXT},
@@ -422,7 +416,7 @@ def read_free(runbook: Path, relative: str) -> tuple[dict, bytes]:
     try:
         return {}, path.read_bytes()
     except OSError as error:
-        raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(path)) from error
+        raise unreadable(path) from error
 
 
 def command_document_put(call: Call) -> dict:
@@ -505,7 +499,7 @@ def command_log_put(call: Call) -> dict:
         try:
             content = source.read_bytes()
         except OSError as error:
-            raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(source)) from error
+            raise unreadable(source) from error
         return put_free(call.runbook, relative, content, names, data["name"])
 
 
@@ -560,8 +554,8 @@ COMMANDS = [
     Command("plan set", command_plan_set, Shape({}, PLAN_FIELDS)),
     Command("plan read", command_plan_read),
     Command("worker set", command_worker_set, WORKER),
-    Command("worker drop", command_worker_drop, Shape({"name": NAME})),
-    Command("worker read", command_worker_read, Shape({"name": NAME})),
+    Command("worker drop", command_worker_drop, FREE_NAME),
+    Command("worker read", command_worker_read, FREE_NAME),
     Command("unit read", command_unit_read, UNIT),
     Command("unit note", command_unit_note, Shape({"unit": NAME, "note": TEXT})),
     Command("document put", command_document_put, FREE_NAME, body=True),

@@ -17,7 +17,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import BinaryIO
+
+from runbook_cli import layout
 
 EXIT_OK, EXIT_NO, EXIT_MALFORMED, EXIT_PATH = 0, 1, 2, 3
 
@@ -108,6 +109,16 @@ def malformed(reason: Reason, **fields: object) -> Refusal:
     return Refusal(reason, EXIT_MALFORMED, **fields)
 
 
+def unreadable(path: Path | str) -> Refusal:
+    """A `path_unreadable` refusal naming `path`, exit 3."""
+    return Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(path))
+
+
+def unwritable(path: Path | str) -> Refusal:
+    """A `path_unwritable` refusal naming `path`, exit 3."""
+    return Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(path))
+
+
 def joined(path: str, key: str | int) -> str:
     return f"{path}.{key}" if path else str(key)
 
@@ -131,13 +142,18 @@ class Text(Spec):
     choices: tuple[str, ...] | None = None
 
     def check(self, value: object, path: str) -> object:
-        if not isinstance(value, str) or not value:
-            raise malformed(Reason.FIELD_INVALID, field=path)
-        if self.pattern is not None and not self.pattern.fullmatch(value):
-            raise malformed(Reason.FIELD_INVALID, field=path)
-        if self.choices is not None and value not in self.choices:
+        if (
+            not isinstance(value, str)
+            or not value
+            or (self.pattern is not None and not self.pattern.fullmatch(value))
+            or (self.choices is not None and value not in self.choices)
+        ):
             raise malformed(Reason.FIELD_INVALID, field=path)
         return value
+
+
+TEXT = Text()
+NAME = Text(pattern=layout.NAME)
 
 
 @dataclass(frozen=True)
@@ -335,7 +351,8 @@ def parse_argv(argv: list[str]) -> Argv:
     return parsed
 
 
-def emit(stream: BinaryIO, payload: dict, text: bytes | None = None) -> None:
+def emit(payload: dict, text: bytes | None = None) -> None:
+    stream = sys.stdout.buffer
     stream.write(json.dumps(payload, ensure_ascii=False).encode() + b"\n")
     if text is not None:
         stream.write(b"\n" + text)
@@ -355,23 +372,23 @@ def help_payload(command: Command) -> dict:
     return {"ok": True, "usage": usage, "fields": names}
 
 
-def read_input(argv: Argv, stdin: BinaryIO) -> bytes:
+def read_input(argv: Argv) -> bytes:
     if argv.source is None:
-        return stdin.read()
+        return sys.stdin.buffer.read()
     path = Path(os.path.abspath(argv.source))
     try:
         return path.read_bytes()
     except OSError as error:
-        raise Refusal(Reason.PATH_UNREADABLE, EXIT_PATH, path=str(path)) from error
+        raise unreadable(path) from error
 
 
-def parse_call(command: Command, argv: Argv, stdin: BinaryIO) -> Call:
+def parse_call(command: Command, argv: Argv) -> Call:
     if command.runbook and argv.runbook is None:
         raise malformed(Reason.ARGUMENT_MISSING, argument="--runbook")
     data: dict = {}
     body = b""
     if command.fields is not None:
-        raw = read_input(argv, stdin)
+        raw = read_input(argv)
         if command.body:
             data, body = split_body(raw)
         else:
@@ -387,29 +404,22 @@ def parse_call(command: Command, argv: Argv, stdin: BinaryIO) -> Call:
     return Call(runbook=runbook, data=data, body=body)
 
 
-def main(
-    argv: list[str],
-    commands: Mapping[str, Command],
-    stdin: BinaryIO | None = None,
-    stdout: BinaryIO | None = None,
-) -> int:
+def main(argv: list[str], commands: Mapping[str, Command]) -> int:
     """Run one call and print its response; return the exit code."""
-    stdin = stdin if stdin is not None else sys.stdin.buffer
-    stdout = stdout if stdout is not None else sys.stdout.buffer
     parsed = parse_argv(argv)
     command = commands.get(" ".join(parsed.words))
     try:
         if command is None or parsed.unknown:
             raise malformed(Reason.COMMAND_UNKNOWN)
         if parsed.help:
-            emit(stdout, help_payload(command))
+            emit(help_payload(command))
             return EXIT_OK
-        reply = command.run(parse_call(command, parsed, stdin))
+        reply = command.run(parse_call(command, parsed))
     except Refusal as refusal:
-        emit(stdout, refusal.payload())
+        emit(refusal.payload())
         return refusal.code
     fields, text = reply if isinstance(reply, tuple) else (reply, None)
-    emit(stdout, {"ok": True, **fields}, text)
+    emit({"ok": True, **fields}, text)
     return EXIT_OK
 
 

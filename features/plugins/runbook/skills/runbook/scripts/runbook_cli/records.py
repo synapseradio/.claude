@@ -9,10 +9,12 @@ unit it names, and `record set` with a new `parent` moves the unit's directory.
 import os
 from pathlib import Path
 
-from runbook_cli import layout, store
+from runbook_cli import store
 from runbook_cli.call import (
     DATE,
     EXIT_NO,
+    NAME,
+    TEXT,
     Call,
     Choice,
     Command,
@@ -25,10 +27,9 @@ from runbook_cli.call import (
     Spec,
     Text,
     malformed,
+    unwritable,
 )
 
-TEXT = Text()
-NAME = Text(pattern=layout.NAME)
 SOURCE = Text(choices=("said", "shown", "inferred"))
 CHECK = Shape({"command": TEXT, "result": TEXT, "false_pass": TEXT})
 WAIT = Shape({"unit": NAME, "needs": TEXT})
@@ -104,29 +105,12 @@ ADD = Choice(
 )
 
 # Per kind: the fields `record set` may change.
+FIXED_FIELDS = {"name", "status", "question"}
 SETTABLE: dict[str, dict[str, Spec]] = {
-    "intent": {"text": TEXT},
-    "must-determine": {"text": TEXT},
-    "side": {"text": TEXT},
-    "story": {"text": TEXT, "done_when": TEXT, "check": CHECK},
-    "size": {"answer": TEXT, "fact": TEXT},
-    "tool": {"job": TEXT, "text": TEXT},
-    "decision": {"text": TEXT, "source": SOURCE, "where": TEXT},
-    "known": {"text": TEXT, "source": TEXT, "read_on": Text(pattern=DATE)},
-    "assumed": {"text": TEXT, "evidence": TEXT},
-    "must-verify": {"text": TEXT, "check": TEXT},
-    "contract": {"boundary": TEXT, **CONTRACT_OPTIONAL},
-    "unit": {"changes": TEXT, "owns": Items(TEXT, 1), **UNIT_OPTIONAL, "parent": Nullable(NAME)},
+    kind: {n: s for n, s in {**required, **optional}.items() if n not in FIXED_FIELDS}
+    for kind, (required, optional, _) in KINDS.items()
 }
-
-STATUSES = {
-    "intent": ("open", "confirmed"),
-    "decision": ("open", "confirmed"),
-    "contract": ("open", "fixed"),
-    "must-verify": ("open", "checked"),
-    "must-determine": ("open", "answered"),
-    "side": ("running", "landed"),
-}
+SETTABLE["unit"]["parent"] = Nullable(NAME)
 
 # (kind, from, to): the evidence field the move requires, and that field's shape.
 MOVES: dict[tuple[str, str, str], tuple[str, Shape] | None] = {
@@ -143,7 +127,10 @@ MOVES: dict[tuple[str, str, str], tuple[str, Shape] | None] = {
     ),
     ("side", "running", "landed"): ("commit", Shape({"sha": TEXT, "subject": TEXT})),
 }
-EVIDENCE = {"confirmed_by", "known", "decision", "commit"}
+STATUSES: dict[str, set[str]] = {}
+for kind, old, new in MOVES:
+    STATUSES.setdefault(kind, set()).update((old, new))
+EVIDENCE = {move[0] for move in MOVES.values() if move is not None}
 
 SIZE_ANSWERS = {"repos": ("one", "several"), "sessions": ("one", "several")}
 
@@ -276,7 +263,7 @@ def move_directory(runbook: Path, old: str, new: str) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         os.rename(source, target)
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, 3, path=str(target)) from error
+        raise unwritable(target) from error
 
 
 def command_set(call: Call) -> dict:
@@ -285,9 +272,7 @@ def command_set(call: Call) -> dict:
         raise malformed(Reason.FIELD_MISSING, field="status")
     with store.change(call.runbook) as state:
         store.require_open(state)
-        entry = store.record(state, data["id"])
-        if entry is None:
-            raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=data["id"])
+        entry = store.require_record(state, data["id"])
         changes, status, evidence = check_set_fields(entry, data)
         moving = "parent" in changes and changes["parent"] != entry.get("parent")
         if moving:
@@ -308,9 +293,7 @@ def command_drop(call: Call) -> dict:
     record_id = call.data["id"]
     with store.change(call.runbook) as state:
         store.require_open(state)
-        entry = store.record(state, record_id)
-        if entry is None:
-            raise Refusal(Reason.RECORD_MISSING, EXIT_NO, id=record_id)
+        entry = store.require_record(state, record_id)
         if entry["kind"] == "unit":
             held = store.children(state, record_id)
             if held:

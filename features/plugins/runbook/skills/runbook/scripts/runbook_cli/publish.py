@@ -12,7 +12,6 @@ from pathlib import Path
 from runbook_cli import layout, render, store, validate
 from runbook_cli.call import (
     EXIT_NO,
-    EXIT_PATH,
     Call,
     Command,
     Reason,
@@ -20,15 +19,12 @@ from runbook_cli.call import (
     Shape,
     Text,
     malformed,
+    unwritable,
 )
 
 
 def require_nothing_open(state: dict) -> None:
-    found = [
-        entry["id"]
-        for entry in state["records"]
-        if entry["kind"] in ("must-verify", "must-determine") and entry.get("status") == "open"
-    ]
+    found = store.open_ids(state, "must-verify", "must-determine")
     if found:
         raise Refusal(Reason.OPEN_RECORDS, EXIT_NO, records=found)
 
@@ -41,9 +37,9 @@ def copy_plan(path: Path, plan: bytes) -> None:
         path.write_bytes(plan)
         copied = path.read_bytes()
     except OSError as error:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(path)) from error
+        raise unwritable(path) from error
     if copied != plan:
-        raise Refusal(Reason.PATH_UNWRITABLE, EXIT_PATH, path=str(path))
+        raise unwritable(path)
 
 
 def command_publish(call: Call) -> dict:
@@ -72,12 +68,13 @@ def command_publish(call: Call) -> dict:
             else None
         )
         copy_plan(path, plan)
+        sha256 = store.sha256_hex(plan)
         planning["published"] = {
             "plan_mode_file": str(path),
-            "sha256": store.sha256_hex(plan),
+            "sha256": sha256,
             "held_sha256": held_sha256,
         }
-    return {"sha256": store.sha256_hex(plan), "held_sha256": held_sha256}
+    return {"sha256": sha256, "held_sha256": held_sha256}
 
 
 def command_approve(call: Call) -> dict:

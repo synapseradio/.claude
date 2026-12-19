@@ -8,61 +8,16 @@ requires of its form.
 
 from pathlib import Path
 
-TOOLING = [{"command": "bun test", "result": "214 pass, 0 fail", "date": "2026-12-19"}]
-SUITE = {"command": "bun test", "result": "0 fail"}
+from plan_fields import COORDINATED_PLAN as BRIEF_PLAN
+from plan_fields import SESSION_PLAN as LEAN_PLAN
+from plan_fields import UNIT_FIELDS, WORKER
 
-BRIEF_UNIT = {
-    "makes_true": "The meter draws in the terminal's own colours.",
-    "behaviors": ["a sixteen-colour terminal shows the fallback table, seen in palette.test.ts"],
-    "owes": "a test file beside the module",
-    "settle": "the names of the colour constants",
-    "known_in_advance": "The fallback table keeps bright black at index 8.",
-}
 LEAN_UNIT = {
     "known_in_advance": "The fallback table keeps bright black at index 8.",
     "edits": [{"path": "src/meter/palette.ts", "symbol": "PALETTE", "change": "new module"}],
     "test_first": "a sixteen-colour terminal gets the fallback table",
     "check": "bun test src/meter/palette.test.ts passes; it catches a missing fallback",
     "commit": "One commit through the hooks.",
-}
-WORKER = {
-    "role": "worker",
-    "agent_type": "general-purpose",
-    "model": "sonnet",
-    "effort": "medium",
-    "work": "Builds the meter's colours.",
-    "summary": "the meter's colours",
-    "checks": {"command": "bun test src/meter", "result": "0 fail"},
-    "hook_runs": "biome format, biome lint, tsc",
-    "commit_rule": "One commit through the hooks, subject in the imperative.",
-}
-BRIEF_PLAN = {
-    "title": "Usage meter colours",
-    "goal": "The usage meter draws in the terminal's own sixteen colours and in truecolor.",
-    "tooling": TOOLING,
-    "constraints": "Touch only src/meter.",
-    "suite": SUITE,
-    "early_stops": "none",
-    "starting_state": "the trunk at its tip",
-    "perspective": "a terminal user who picked their own theme",
-    "task": "Move the colours into a palette module and colour the legend from it.",
-    "invitations": "Say where a colour reads wrong.",
-    "contracts_none": "src/meter read in full; no boundary crosses a unit",
-    "coordinator_agent_type": "work-coordinator",
-    "finish": {"on_trunk": "bun test", "simplify": True, "suites": [SUITE]},
-    "waves": [
-        {"wave": 1, "before": "nothing", "create": [], "ends_when": "palette lands"},
-        {"wave": 2, "before": "nothing", "create": [], "ends_when": "legend lands"},
-    ],
-}
-LEAN_PLAN = {
-    "title": "Usage meter palette",
-    "goal": "The usage meter draws in the terminal's own sixteen colours.",
-    "branch": "meter-palette",
-    "tooling": TOOLING,
-    "constraints": "Touch only src/meter.",
-    "suite": SUITE,
-    "contracts_none": "src/meter read in full; no boundary crosses a unit",
 }
 
 
@@ -127,7 +82,7 @@ class Plans:
 
     def unit(self, runbook: Path, name: str, owns: list[str], **fields: object) -> None:
         data = {"kind": "unit", "name": name, "changes": f"Builds {name}.", "owns": owns}
-        self.cli.ok("record add", {**data, **BRIEF_UNIT, **fields}, runbook=runbook)
+        self.cli.ok("record add", {**data, **UNIT_FIELDS, **fields}, runbook=runbook)
 
     def worker(self, runbook: Path, name: str, units: list[str], **fields: object) -> None:
         self.cli.ok(
