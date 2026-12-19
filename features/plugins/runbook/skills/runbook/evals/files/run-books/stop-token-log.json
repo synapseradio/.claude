@@ -1,0 +1,172 @@
+{
+	"name": "stop-token-log",
+	"calls": [
+		[
+			"record add",
+			{
+				"kind": "intent",
+				"text": "src/sync_job.py logs each request's URL and never the courier API token"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "story",
+				"text": "As an operator who shares the nightly job's log with a colleague, when I pass the log on, I want it free of the courier API token, so that I can share it without rotating the token.",
+				"done_when": "a run of pages with a fake fetch writes no log record that contains the token's value",
+				"check": {
+					"command": "uv run --with pytest pytest tests/test_sync_job.py",
+					"result": "every test passes",
+					"false_pass": "a test that never captures the log passes with the token still logged; the test asserts on the captured records of a pages call"
+				}
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "tool",
+				"job": "asking",
+				"text": "the session holds AskUserQuestion"
+			}
+		],
+		[
+			"record set",
+			{
+				"id": "intent-1",
+				"status": "confirmed",
+				"confirmed_by": {
+					"who": "the user",
+					"words": "yes, the lines say what the work is"
+				}
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "size"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "repos",
+				"answer": "one",
+				"fact": "1 repository holds every file the story names"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "sessions",
+				"answer": "one",
+				"fact": "no story names an event outside the session"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "gather"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "contract",
+				"name": "pages",
+				"status": "fixed",
+				"boundary": "src/sync_job.py; run relies on pages and its signature stays as it is",
+				"declared_in": "src/sync_job.py",
+				"language": "python",
+				"statement": "def pages(config: SyncConfig, fetch: Fetch) -> Iterator[Rows]",
+				"relied_on_by": "run, in src/sync_job.py",
+				"change": "stays"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "unit",
+				"name": "token-log",
+				"changes": "log the URL alone in pages, with a test that the token stays out of the log",
+				"owns": ["src/sync_job.py", "tests/test_sync_job.py"],
+				"provides": ["pages"],
+				"known_in_advance": "pages logs with log.info(\"GET %s token=%s\", url, config.token), the one call that receives the token",
+				"edits": [
+					{
+						"path": "src/sync_job.py",
+						"symbol": "pages",
+						"change": "the log call names the URL alone"
+					}
+				],
+				"test_first": "a pages call with a fake fetch writes no log record holding the token's value; the remaining cases are the worker's to choose",
+				"check": "uv run --with pytest pytest tests/test_sync_job.py passes; it catches the token in any log record of a pages call",
+				"commit": "one commit on the branch, through the repository's hooks, subject fix(sync): keep the courier token out of the request log"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "isolation",
+				"answer": "one-at-a-time",
+				"fact": "1 unit record"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "settle"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "write"
+			}
+		],
+		[
+			"plan set",
+			{
+				"title": "Stop logging the courier API token, for operators who share job logs",
+				"goal": "src/sync_job.py logs each request's URL and never the courier API token.",
+				"branch": "the branch and working tree the session starts in",
+				"glossary": [
+					{
+						"term": "courier-sync",
+						"meaning": "@ROOT@, the directory every relative path in this plan resolves against"
+					},
+					{
+						"term": "token",
+						"meaning": "the courier API token, SyncConfig.token, which pages passes to fetch with every request"
+					}
+				],
+				"tooling": [
+					{
+						"command": "uv run --with pytest pytest tests/test_sync_job.py",
+						"result": "no tests ran: the file does not exist yet",
+						"date": "2031-05-06"
+					}
+				],
+				"constraints": "Change only src/sync_job.py and tests/test_sync_job.py under courier-sync. Push nothing.",
+				"suite": {
+					"command": "uv run --with pytest pytest",
+					"result": "every test passes"
+				}
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "verify"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "exit"
+			}
+		]
+	]
+}

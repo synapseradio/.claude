@@ -1,0 +1,296 @@
+{
+	"name": "token-and-readme",
+	"calls": [
+		[
+			"record add",
+			{
+				"kind": "intent",
+				"text": "the sync job logs no courier API token, and the README gives the page count as about 600"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "story",
+				"text": "As an operator who shares the nightly job's log with a colleague, when I pass the log on, I want it free of the courier API token, so that I can share it without rotating the token.",
+				"done_when": "a run of pages with a fake fetch writes no log record that contains the token's value",
+				"check": {
+					"command": "uv run --with pytest pytest tests/test_sync_job.py",
+					"result": "every test passes",
+					"false_pass": "a test that never captures the log passes with the token still logged; the test asserts on the captured records of a pages call"
+				}
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "story",
+				"text": "As an engineer reading the README to size the nightly run, when I look up how many pages it fetches, I want the count the job fetches now, so that I plan the run limit from a true number.",
+				"done_when": "README.md reads about 600 pages a night and holds no 400",
+				"check": {
+					"command": "grep -c 'about 600 pages a night' README.md; grep -c 400 README.md",
+					"result": "1, then 0",
+					"false_pass": "a README that names 600 elsewhere passes the first count; the second count closes it"
+				}
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "story",
+				"text": "As the person who started this run and stepped away, when I come back, I want each worker's result as one landing record or one named question, so that I return to a finished trunk or a single decision.",
+				"done_when": "the final report holds two landing records, or names each blocked worker with its question",
+				"check": {
+					"command": "runbook status",
+					"result": "each unit reads landed, or its worker's question is listed",
+					"false_pass": "a report that names landings the run never recorded; status reads the stored landings alone"
+				}
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "tool",
+				"job": "asking",
+				"text": "the session holds AskUserQuestion"
+			}
+		],
+		[
+			"record set",
+			{
+				"id": "intent-1",
+				"status": "confirmed",
+				"confirmed_by": {
+					"who": "the user",
+					"words": "yes, the lines say what the work is"
+				}
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "size"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "repos",
+				"answer": "one",
+				"fact": "1 repository holds every file the story names"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "sessions",
+				"answer": "one",
+				"fact": "no story names an event outside the session"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "gather"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "contract",
+				"name": "pages",
+				"status": "fixed",
+				"boundary": "src/sync_job.py; run relies on pages and its signature stays as it is",
+				"declared_in": "src/sync_job.py",
+				"language": "python",
+				"statement": "def pages(config: SyncConfig, fetch: Fetch) -> Iterator[Rows]",
+				"relied_on_by": "run, in src/sync_job.py",
+				"change": "stays",
+				"data": "a SyncConfig and a fetch go in; pages of parcel rows come out, one request per page"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "unit",
+				"name": "token-log",
+				"changes": "log the URL alone in pages, with a test that the token stays out of the log",
+				"owns": ["src/sync_job.py", "tests/test_sync_job.py"],
+				"provides": ["pages"],
+				"known_in_advance": "pages logs with log.info(\"GET %s token=%s\", url, config.token), the one call that receives the token",
+				"makes_true": "no log record a pages call writes holds the token's value",
+				"behaviors": [
+					"no log record of a pages call, at any level, holds the token's value; uv run --with pytest pytest tests/test_sync_job.py shows it",
+					"fetch still receives the token as its second argument; the same command shows it"
+				],
+				"owes": "tests for each behavior in tests/test_sync_job.py, seen failing before the code that passes them",
+				"settle": "the test cases, and everything inside the owned paths that no contract states"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "unit",
+				"name": "readme-pages",
+				"changes": "the nightly page count in the README, from about 400 to about 600",
+				"owns": ["README.md"],
+				"waits": [
+					{
+						"unit": "token-log",
+						"needs": "nothing of its code; workers run one at a time"
+					}
+				],
+				"makes_true": "README.md gives the nightly page count as about 600",
+				"behaviors": [
+					"README.md reads about 600 pages a night and holds no 400; grep shows it"
+				],
+				"owes": "none beyond the README",
+				"settle": "the sentence's wording around the number",
+				"known_in_advance": "README.md states about 400 pages a night in one sentence"
+			}
+		],
+		["waves", null],
+		[
+			"record add",
+			{
+				"kind": "decision",
+				"text": "Workers run one at a time",
+				"source": "said",
+				"status": "confirmed",
+				"where": "the user's answer to how this setup keeps two workers' changes apart"
+			}
+		],
+		[
+			"record add",
+			{
+				"kind": "size",
+				"question": "isolation",
+				"answer": "one-at-a-time",
+				"fact": "2 unit records; waves prints a widest of 1"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "settle"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "write"
+			}
+		],
+		[
+			"plan set",
+			{
+				"title": "Courier sync: no token in the log, and the README's page count brought up to date",
+				"goal": "src/sync_job.py logs each request's URL and never the courier API token, and README.md gives the nightly page count as about 600.",
+				"glossary": [
+					{
+						"term": "courier-sync",
+						"meaning": "@ROOT@, the directory every relative path in this plan resolves against"
+					},
+					{
+						"term": "token",
+						"meaning": "the courier API token, SyncConfig.token, which pages passes to fetch with every request"
+					}
+				],
+				"early_stops": "none: the run ends when both units have landed or a worker reports blocked",
+				"starting_state": "the branch the session starts in, with every test passing",
+				"perspective": "You coordinate two workers who each change one file set, one at a time.",
+				"task": "Run token-log, then readme-pages, and record each landing.",
+				"coordinator_agent_type": "runbook:work-coordinator",
+				"waves": [
+					{
+						"wave": 1,
+						"before": "nothing",
+						"create": [],
+						"ends_when": "token-log's landing is recorded"
+					},
+					{
+						"wave": 2,
+						"before": "wave 1 has ended",
+						"create": [],
+						"ends_when": "readme-pages's landing is recorded"
+					}
+				],
+				"finish": {
+					"on_trunk": "both commits sit on the branch the session started in",
+					"simplify": false,
+					"suites": [
+						{
+							"command": "uv run --with pytest pytest",
+							"result": "every test passes"
+						}
+					]
+				},
+				"tooling": [
+					{
+						"command": "uv run --with pytest pytest tests/test_sync_job.py",
+						"result": "no tests ran: the file does not exist yet",
+						"date": "2031-05-06"
+					}
+				],
+				"constraints": "Each worker changes only the paths its unit owns, under courier-sync. Push nothing.",
+				"invitations": "Report a contract you find wrong, with the change you propose.",
+				"suite": {
+					"command": "uv run --with pytest pytest",
+					"result": "every test passes"
+				}
+			}
+		],
+		[
+			"worker set",
+			{
+				"role": "worker",
+				"agent_type": "general-purpose",
+				"model": "sonnet",
+				"effort": "medium",
+				"hook_runs": "nothing: the repository has no commit hook",
+				"name": "token-log-worker",
+				"work": "Keeps the courier token out of the request log.",
+				"units": ["token-log"],
+				"summary": "the token out of the sync job's log",
+				"checks": {
+					"command": "uv run --with pytest pytest tests/test_sync_job.py",
+					"result": "every test passes"
+				},
+				"commit_rule": "with the subject fix(sync): keep the courier token out of the request log"
+			}
+		],
+		[
+			"worker set",
+			{
+				"role": "worker",
+				"agent_type": "general-purpose",
+				"model": "sonnet",
+				"effort": "medium",
+				"hook_runs": "nothing: the repository has no commit hook",
+				"name": "readme-pages-worker",
+				"work": "Brings the README's nightly page count up to date.",
+				"units": ["readme-pages"],
+				"summary": "the README's nightly page count",
+				"checks": {
+					"command": "grep -c 400 README.md",
+					"result": "0"
+				},
+				"commit_rule": "with the subject docs(readme): give the nightly page count as about 600"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "verify"
+			}
+		],
+		[
+			"pass move",
+			{
+				"to": "exit"
+			}
+		]
+	]
+}
