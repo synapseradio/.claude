@@ -22,9 +22,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from conftest import SCRIPTS, Sandbox
 
-PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = PLUGIN_ROOT / "skills/runbook/scripts/runbook.py"
 FLOOR = (3, 14)
 SANDBOX_PREFIX = "runbook-tests-"
 
@@ -96,43 +95,17 @@ def sandbox_root() -> Iterator[Path]:
         shutil.rmtree(root, ignore_errors=True)
 
 
-class World:
+class World(Sandbox):
     """One test's directory, with a skill directory holding the script and fixture templates."""
 
-    def __init__(self, root: Path) -> None:
-        self.root = root
-        self.home = root / "home"
-        self.data = root / "data"
+    def __init__(self, root: Path, scripts: Path) -> None:
+        super().__init__(root, scripts)
         self.work = root / "work"
-        for directory in (self.home, self.data, self.work):
-            directory.mkdir()
-        self.skill = root / "skill"
-        (self.skill / "scripts").mkdir(parents=True)
+        self.work.mkdir()
         (self.skill / "assets").mkdir()
-        shutil.copy(SCRIPT, self.skill / "scripts/runbook.py")
         (self.skill / "assets/plan-lean.md").write_text(LEAN_FIXTURE)
         (self.skill / "assets/plan-brief.md").write_text(BRIEF_FIXTURE)
         (self.skill / "assets/run-book-file.md").write_text(FILE_FIXTURE)
-
-    @property
-    def env(self) -> dict[str, str]:
-        git_dir = Path(shutil.which("git") or "/usr/bin/git").parent
-        return {
-            "HOME": str(self.home),
-            "PATH": f"{git_dir}:/usr/bin:/bin",
-            "TMPDIR": str(self.root),
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_AUTHOR_NAME": "Test",
-            "GIT_AUTHOR_EMAIL": "test@example.invalid",
-            "GIT_COMMITTER_NAME": "Test",
-            "GIT_COMMITTER_EMAIL": "test@example.invalid",
-        }
-
-    def git(self, cwd: Path, *args: str) -> None:
-        subprocess.run(
-            ["git", "-C", str(cwd), *args], env=self.env, check=True, capture_output=True
-        )
 
     def runbook(self, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -143,14 +116,6 @@ class World:
             text=True,
             check=False,
         )
-
-    def repository(self, name: str) -> Path:
-        """Make a git repository on branch `trunk` holding one empty commit."""
-        path = self.root / name
-        path.mkdir()
-        self.git(path, "init", "--initial-branch", "trunk")
-        self.git(path, "commit", "--allow-empty", "-m", "first")
-        return path
 
     def init(
         self,
@@ -179,8 +144,8 @@ class World:
 
 
 @pytest.fixture
-def world(sandbox_root: Path) -> World:
-    return World(Path(tempfile.mkdtemp(dir=sandbox_root)))
+def world(sandbox_root: Path, scripts_template: Path) -> World:
+    return World(Path(tempfile.mkdtemp(dir=sandbox_root)), scripts_template)
 
 
 def parsed(result: subprocess.CompletedProcess[str]) -> dict:
@@ -190,6 +155,13 @@ def parsed(result: subprocess.CompletedProcess[str]) -> dict:
 
 def digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+def legacy(runbook: Path) -> Path:
+    """Remove every state.json under runbook, leaving a tree as run books were before state."""
+    for state in runbook.rglob("state.json"):
+        state.unlink()
+    return runbook
 
 
 def assert_layout(report: dict, runbook: Path) -> None:
@@ -337,25 +309,6 @@ def test_a_file_is_written_from_the_first_block_of_the_run_book_header_template(
     assert not (runbook / "plan.md").exists()
 
 
-def test_publish_leaves_the_target_holding_the_bytes_of_plan_md(world: World) -> None:
-    runbook = world.new_runbook()
-    content = b"# Plan\r\n\xff\xfe no final newline  "
-    (runbook / "plan.md").write_bytes(content)
-    target = world.root / "plan-mode-file.md"
-    target.write_bytes(b"older and longer text that publish must replace entirely")
-
-    result = world.runbook("publish", "--runbook", str(runbook), "--to", str(target))
-
-    assert result.returncode == 0, result.stderr
-    assert target.read_bytes() == content
-    assert json.loads(result.stdout) == {
-        "plan": str(runbook / "plan.md"),
-        "published": str(target),
-        "sha256": digest(content),
-        "identical": True,
-    }
-
-
 def test_check_exits_0_on_identical_files_and_1_on_differing_or_missing_ones_and_writes_nothing(
     world: World,
 ) -> None:
@@ -385,7 +338,7 @@ def test_check_exits_0_on_identical_files_and_1_on_differing_or_missing_ones_and
 def test_status_names_the_session_or_the_coordinator_as_the_one_who_works_the_run_book(
     world: World,
 ) -> None:
-    runbook = world.new_runbook("{data}/rb", "--form", "lean")
+    runbook = legacy(world.new_runbook("{data}/rb", "--form", "lean"))
     (runbook / "notes.md").write_text("not a worker file")
     alone = world.status(runbook)
     for name in ("unit-b.md", "lane-a.md", "agent-c.md"):
@@ -394,13 +347,13 @@ def test_status_names_the_session_or_the_coordinator_as_the_one_who_works_the_ru
     with_workers = world.status(runbook)
 
     assert alone.returncode == with_workers.returncode == 0
-    assert json.loads(alone.stdout) == {
-        "runbook": str(runbook),
-        "plan": str(runbook / "plan.md"),
-        "worker_files": [],
-        "worked_by": "session",
-        "subplans": [],
-    }
+    report = json.loads(alone.stdout)
+    assert report["runbook"] == str(runbook)
+    assert report["plan"] == str(runbook / "plan.md")
+    assert report["worker_files"] == []
+    assert report["worked_by"] == "session"
+    assert report["worked_by_source"] == "worker files"
+    assert report["subplans"] == []
     listed = json.loads(with_workers.stdout)
     assert listed["worker_files"] == [
         str(runbook / n) for n in ("agent-c.md", "lane-a.md", "unit-b.md")
@@ -418,7 +371,8 @@ def test_status_exits_1_where_plan_md_is_missing(world: World) -> None:
 
 
 def test_the_script_parses_at_the_python_floor() -> None:
-    ast.parse(SCRIPT.read_text(), filename=str(SCRIPT), feature_version=FLOOR)
+    for source in (SCRIPTS / "runbook.py", *sorted((SCRIPTS / "runbook_cli").glob("*.py"))):
+        ast.parse(source.read_text(), filename=str(source), feature_version=FLOOR)
 
 
 def test_init_parent_creates_a_nested_run_book_with_the_layout_form_and_files(
@@ -474,6 +428,7 @@ def test_status_lists_nested_run_books_by_name_each_worked_by_its_own_files(
     first = Path(parsed(world.nest(top, "alpha", "--form", "lean"))["runbook"])
     deep = Path(parsed(world.nest(first, "deep"))["runbook"])
     (top / "agent-t.md").write_text("worker")
+    legacy(top)
 
     result = world.status(top)
 

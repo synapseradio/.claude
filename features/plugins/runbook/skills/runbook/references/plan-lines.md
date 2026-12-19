@@ -1,6 +1,6 @@
 # Lines every plan keeps
 
-Read this when the write pass begins. These lines hold for a plan of either form.
+These lines hold for a plan of either form. Follow them through the whole write pass.
 
 ## The reader
 
@@ -30,6 +30,14 @@ A plan keeps two acts apart.
 - Shipping is the push, the pull request, and the deploy. Plan it last, as a step of its own, run on the user's permission. A session boundary, an outside gate, and a deploy order each hold back shipping alone.
 - Where one piece of work must ship after another's deploy, land both at once, and put only the later one's shipping behind the deploy.
 - Write a push, a pull request, or a deploy into the plan's finish only where the user permitted it, citing that permission beside the step.
+
+## The landing record
+
+Landing stays immediate, and a person reviews each change afterwards from its landing record. A landing record holds the worker, the base SHA its work started from, the landed SHA, the range between them, and the command that shows the change. A branch and a rebase outcome appear in it only where the setup gives them.
+
+- In a plan with workers, plan each worker's final report to carry its base SHA and its landed SHA, so that whoever runs the plan records the landing with `runbook land --runbook [the run book] --worker [the worker's Roster name] --base [the base SHA] --landed [the landed SHA]`. The command prints the record, with its range and its diff command computed. It exits 1 and records nothing where the landed SHA is off the trunk or the base SHA is no ancestor of the landed SHA.
+- Plan the finish to report one landing record per worker, each with the diff command the record holds, so the reader of the report runs one command per worker to see that worker's whole change.
+- In a plan the session works alone, plan the finish to report the base SHA, the landed SHA, and the command that shows the change between them.
 
 ## The page
 

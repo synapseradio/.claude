@@ -1,15 +1,11 @@
-"""Report the tools a plan can lean on, as JSON on stdout.
+"""Report the tools a plan can lean on, and record each as a tool line.
 
-    uv run --python 3.15 --no-project detect-tools.py [--repo PATH]
-
-Looks at the commands on PATH and the files of the repository holding PATH
-(default: the current directory). For each job a plan has, it lists what it
-found, strongest first, as {"tool", "command", "evidence"}; "command" is null
-where the configuration exists and the command is missing from PATH. An empty
-list means the plan uses nothing for that job.
-
-Reads only; contacts no network; prints a remote's host and never its URL.
-Runs on Python 3.14 and later with the standard library alone.
+Looks at the commands on PATH and the files of the repository holding the path
+given. For each job a plan has, it lists what it found, strongest first, as
+{"tool", "command", "evidence"}; "command" is null where the configuration
+exists and the command is missing from PATH. An empty list means the plan uses
+nothing for that job. Contacts no network; prints a remote's host and never its
+URL.
 """
 
 import argparse
@@ -18,8 +14,10 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
+
+from runbook_cli import state as run_state
+from runbook_cli.state import emit
 
 HOOK_MANAGERS = (
     (
@@ -83,6 +81,15 @@ def first_present(directory: Path, names: tuple[str, ...]) -> str | None:
     return next((name for name in names if name in present), None)
 
 
+def configured(directory: Path, table: tuple) -> list[dict]:
+    """A finding for each tool of `table` whose configuration file the directory holds."""
+    return [
+        finding(tool, on_path(tool), [name])
+        for tool, names in table
+        if (name := first_present(directory, names))
+    ]
+
+
 def remote_host(root: Path) -> str | None:
     url = run(["git", "remote", "get-url", "origin"], root)
     if not url:
@@ -124,11 +131,7 @@ def repository(start: Path) -> dict | None:
 
 
 def commit_hooks(root: Path) -> list[dict]:
-    found = []
-    for tool, names in HOOK_MANAGERS:
-        name = first_present(root, names)
-        if name:
-            found.append(finding(tool, on_path(tool), [name]))
+    found = configured(root, HOOK_MANAGERS)
     evidence = []
     hooks_path = run(["git", "config", "--get", "core.hooksPath"], root)
     if hooks_path:
@@ -147,11 +150,7 @@ def commit_hooks(root: Path) -> list[dict]:
 
 
 def task_runner(directory: Path) -> list[dict]:
-    found = []
-    for tool, names in TASK_RUNNERS:
-        name = first_present(directory, names)
-        if name:
-            found.append(finding(tool, on_path(tool), [name]))
+    found = configured(directory, TASK_RUNNERS)
     package = directory / "package.json"
     if package.is_file():
         try:
@@ -180,13 +179,10 @@ def tracker(host: str | None) -> list[dict]:
     return found
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
-    parser.add_argument("--repo", default=".", help="a path inside the repository to inspect")
-    start = Path(parser.parse_args().repo).resolve()
+def detect(start: Path) -> dict:
     repo = repository(start)
     root = Path(repo["root"]) if repo else start
-    report = {
+    return {
         "repository": repo,
         "jobs": {
             "commit_hooks": commit_hooks(root) if repo else [],
@@ -194,10 +190,69 @@ def main() -> int:
             "tracker": tracker(repo["remote_host"] if repo else None),
         },
     }
-    json.dump(report, sys.stdout, indent=2)
-    sys.stdout.write("\n")
-    return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def tool_text(found: dict) -> str:
+    command = found["command"] or "none on PATH"
+    return f"{found['tool']}; command: {command}; evidence: {', '.join(found['evidence'])}"
+
+
+def record(state: dict, report: dict) -> list[str]:
+    """Add a detected tool line for each finding not yet recorded; return every finding's id."""
+    lines = state["readiness"]
+    ids = []
+    for job, findings in report["jobs"].items():
+        for found in findings:
+            text = tool_text(found)
+            existing = next(
+                (
+                    line
+                    for line in lines
+                    if line["kind"] == "tool"
+                    and line["source"] == "detected"
+                    and (line["job"], line["text"]) == (job, text)
+                ),
+                None,
+            )
+            if existing is None:
+                number = 1 + sum(1 for line in lines if line["kind"] == "tool")
+                taken = {line["id"] for line in lines}
+                while f"tool-{number}" in taken:
+                    number += 1
+                existing = {
+                    "kind": "tool",
+                    "id": f"tool-{number}",
+                    "job": job,
+                    "text": text,
+                    "source": "detected",
+                }
+                lines.append(existing)
+            ids.append(existing["id"])
+    return ids
+
+
+def command_tools(args: argparse.Namespace) -> int:
+    start = run_state.absolute(args.repo)
+    if not start.is_dir():
+        run_state.fail(run_state.EXIT_PATH, f"{args.repo}: not a directory")
+    report = detect(start)
+    if args.runbook:
+        with run_state.update(run_state.absolute(args.runbook)) as state:
+            report["recorded"] = record(state, report)
+            run_state.record_repository(state, start)
+    emit(report)
+    return run_state.EXIT_OK
+
+
+def register(commands: argparse._SubParsersAction) -> None:
+    parser = run_state.command(commands, "tools", "detect the tools a repository offers")
+    parser.add_argument(
+        "--repo",
+        default=".",
+        help="a path inside the repository to inspect (default: the current directory)",
+    )
+    parser.add_argument(
+        "--runbook",
+        help="a run book that gets one tool line for each finding of the jobs commit_hooks, task_runner, and tracker",
+    )
+    parser.set_defaults(run=command_tools)

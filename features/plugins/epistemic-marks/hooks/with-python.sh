@@ -100,9 +100,9 @@ install_uv() {
   if download_installer "${installer}"; then
     UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="${CLAUDE_PLUGIN_DATA}/bin" \
       sh "${installer}" --quiet </dev/null >&2 || {
-      status=1
-      FAILURE_REASON='the installer failed'
-    }
+        status=1
+        FAILURE_REASON='the installer failed'
+      }
   else
     status=1
   fi
@@ -163,8 +163,7 @@ report_failure_to_model() {
     print_with_system_message "${fragment}" "${text}"
     ;;
   Stop | SubagentStop)
-    if ! printf '%s' "${payload}" |
-      grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
+    if ! grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' <<<"${payload}"; then
       printf -v fragment '"decision":"block","reason":"%s"' "${text}"
       print_with_system_message "${fragment}" "${text}"
     fi

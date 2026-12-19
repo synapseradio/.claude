@@ -1,19 +1,26 @@
 # Lean plan
 
-For one work unit worked by one agent. Replace each bracket with what it describes. Leave out a part that would be empty, heading included, except Boundaries, which always says what was checked. The run book of a lean plan holds the plan alone, so the session that holds the approved plan works it itself, starting no coordinator, and this plan carries everything that session needs.
+For a plan whose `form` in `runbook status` is `lean`: one unit record and no subplan, so `worked_by` is `session`. `runbook plan new` writes the template below into `plan.md`, with the run book's path filled. The session that holds the approved plan works it itself and starts no coordinator, so this plan carries everything that session needs.
+
+Replace each square bracket with what it describes. No square bracket of the template stays in a plan.
+
+Every part is required and stays in every lean plan, in this order, with no part added: the title, Goal, Run, Glossary, Target outcomes, Boundaries, Work, Constraints, and Verification. Boundaries with no contract to state holds its None line.
+
+## Lean plan template
 
 ````markdown
 # [what changes, and for whom]
 
 Goal: [the finished state in one sentence, complete enough to hand to a goal tracker as it stands]
 
-Run: you work this plan yourself, from this text alone, and start no coordinator: its run book holds the plan and no worker file. You may be a fresh session holding none of the conversation that planned it; everything the work needs is below or in a file named below.
+Run: you work this plan yourself, from this text alone, and start no coordinator. You may be a fresh session holding none of the conversation that planned it; everything the work needs is below or in a file named below.
 
 ## Glossary
 
 - root: [the absolute path every relative path below resolves against]
-- branch: [the branch and working tree the work happens in, and the branch it builds on]
-- run book: [the run book's absolute path]. It holds this plan as `plan.md`, which is the one place the plan changes; put working files under its `artifacts/` and logs under its `logs/`. It sits outside every commit.
+- branch: [the branch the work happens on, and the branch it builds on]
+- run book: [the run book's absolute path]. It holds this plan as `plan.md`, which is the one place the plan changes. Read it with `runbook read` and change it with `runbook edit`. Send command output to a file under the root, left uncommitted, or under `/tmp`. The run book sits outside every commit.
+- `runbook`: the command prefix `[the CLI prefix in full, with the script's absolute path]`. Every `runbook` command in this plan is this prefix, then the command.
 - [each term, label, abbreviation, and piece of context the plan uses that a fresh reader lacks, one line each]
 
 ## Target outcomes
@@ -23,9 +30,9 @@ Run: you work this plan yourself, from this text alone, and start no coordinator
 
 ## Boundaries
 
-[one entry per contract the change meets, or the line "None: [what was read to know it]"]
+[one entry per contract the change meets, in the form below; with none, the one line "None: " followed by what was read to know it, in place of every entry]
 
-- [contract name], in `[path]`, [stays as it is | becomes the form below]; relied on by [callers, tests, or files]
+- [contract name], in `[path]`, [stays as it is, or becomes the form below]; relied on by [callers, tests, or files]
 
   ```[language]
   [the signature, type, or format in full]
@@ -50,8 +57,8 @@ You make this change yourself, as one commit.
 
 ## Verification
 
-- before the work: [each check's result on the branch as it stands, with the date run]
-- [one check per "Done when" line, with its command and passing result; each way it could pass with the defect present, and what closes that]
+- before the work: [each check's result on the branch as it stands, with the date it was run, written as YYYY-MM-DD]
+- [one bullet per "Done when" line of Target outcomes: its check, with the command and passing result, each way the check could pass with the defect present, and what closes that]
 - [the one suite run before the work is declared done, with its command and passing result]
-- [each check left to a person, with steps and the passing result]
+- [one bullet per check left to a person, with its steps and passing result]
 ````

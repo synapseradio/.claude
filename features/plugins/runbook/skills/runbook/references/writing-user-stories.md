@@ -1,6 +1,6 @@
 # Writing user stories
 
-Read this when a story's draft subject is a system, a module, or an agent, or when the change serves more than one kind of person. A plan's target outcomes are user stories. A story tells the executor whose day the change improves and how, so that when the plan runs out of detail, the executor chooses what that person would want.
+A plan's target outcomes are user stories. A story tells the executor whose day the change improves and how, so that when the plan runs out of detail, the executor chooses what that person would want. This file holds a story's form, how to find the person where a draft names a system, a module, or an agent, and how many stories a request takes.
 
 ## Form
 
@@ -39,7 +39,13 @@ Work with no visible user still has people. Look for them here:
 
 ## How many
 
-Write the fewest stories that cover the request. A bug fix carries one. Add a story only for a different person, a different situation, or a different purpose. Two stories with the same subject and the same "so that" are one story with two "Done when" lines.
+Write one story for each topic the request names. A topic is one subject the work changes, named in the few words a person would use to ask for it alone; a name that needs the word "and" holds two topics. Two topics take two stories, even where one person wants both for one purpose. A fix to one behavior carries one story.
+
+Add a story as well for each different person, each different situation, and each different purpose the request names inside one topic.
+
+Fold two draft stories into one, keeping the "Done when" lines of both, only where both describe one topic and these three are the same in both: the subject, the situation, and the purpose after "so that". Where any one of the three differs, keep both stories.
+
+The count is right when every topic the request names appears in the "I want" of one story or more, and no two stories remain that the fold rule joins.
 
 ## What a story checks
 
