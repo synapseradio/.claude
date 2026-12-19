@@ -69,7 +69,7 @@ Take each entry of the plan's `waves` field in the order of its `wave` number.
 
 A `before` that does not hold, or a `create` command that fails, goes through the Asking section.
 
-A worker of role `worker` or `integrator` is of the wave that holds the earliest of its units, in the order `run start` returned as `waves`. A researcher is of the wave its `wave` field names.
+A worker of role `worker` or `integrator` is of the wave that holds the earliest of its units, in the order of the plan's `waves` field. A researcher is of the wave its `wave` field names.
 
 Start every agent of a wave in one message, each in the background.
 

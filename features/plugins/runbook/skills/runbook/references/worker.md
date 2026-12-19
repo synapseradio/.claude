@@ -41,6 +41,7 @@ JSON
 - Decide what `settle` gives you without asking, and follow each line `further` holds.
 - Run `worker.checks.command` until it gives `worker.checks.result`. Leave unrun the full suite, other workers' tests, and what `worker.hook_runs` names, which the commit runs.
 - Send each command's output to a file under `/tmp`.
+- Reach the run book through `runbook` commands alone.
 - Where `context` names a file, or a unit's lines name another unit's context file, read `context-read.md` in the directory this file is in, then the file. Where they name a planning document, read `document-read.md`, then the document. Where they name a researcher's answer, read `answer-read.md`, then the answer.
 - Where `worker.delegates` or a unit's `delegates` names a delegate, you write its prompt, it works only on your paths, and it reports to you.
 
@@ -49,6 +50,7 @@ JSON
 This section binds you only where the `worker` object that `worker read` returned holds a field named `lane`. Where it holds none, follow no line of this section and go on to Commit and land.
 
 - The directory your prompt names is your workspace. Work nowhere else, and follow each rule of `worker.isolation_rules`.
+- You alone answer for `<workspace>`: every change, commit, check, and landing step in it is yours.
 - Where a new workspace lacks what your checks need, run `worker.provisioning` first.
 - Where `worker.early_start` is set, write your failing tests against the fixed contracts as soon as the workspace exists. When the coordinator messages that a unit you wait on landed, run `worker.early_start.sync` before the rest.
 - Run each check in the foreground, from the workspace.
