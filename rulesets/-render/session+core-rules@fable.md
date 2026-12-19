@@ -691,6 +691,8 @@ approve act
   | deleting a run log, a trace dump, or a discarded draft in the scratchpad = delete it unasked
   | deleting a file the work made only for a requirement, a plan, or another want the user dropped = delete it unasked
   | deleting a stale branch or an unmerged worktree = only on the user's confirmation, after a `git bundle` of it that `git bundle verify` passes and a tarball of its untracked files
+  | deleting a file or directory at `/tmp/<path>` or `/private/tmp/<path>` that this session or one of its delegates created = delete it unasked
+  | deleting a cache whose every file the tool that wrote it rebuilds or downloads again by itself, such as Homebrew's downloads, the pip or npm cache, or such a cache at `~/.cache/<tool>` = delete it unasked
   | deleting other data = only on the user's confirmation
   | removing existing functionality = only on the user's explicit approval, asked for where it is missing
   | reading a file that may hold secrets, credentials, or backups = only on explicit instruction
