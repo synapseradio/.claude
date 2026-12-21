@@ -1,6 +1,0 @@
-# Coordinator log
-
-Rendered from the run's stored events.
-
-- 2026-12-19T14:00:00+00:00 run-start: wave: 1
-- 2026-12-19T14:02:11+00:00 spawn: worker: palette-worker | attempt: 1

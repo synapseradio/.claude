@@ -1,8 +1,8 @@
-"""Fixtures for the runbook plugin's tests.
+"""The runbook command line in a sandbox of each test's own.
 
-`cli` runs a copy of the skill's `scripts/` as a process, with JSON on standard
-input, from an empty environment whose home directory sits inside the test's
-`tmp_path`. The script runs under the interpreter that runs pytest.
+`cli` runs a copy of the skill's `scripts/` from an empty environment whose home,
+temporary directory, and git settings sit inside the test's `tmp_path`, and whose
+PATH holds git and what the test itself puts there.
 """
 
 import json
@@ -12,19 +12,19 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import plans
 import pytest
 
-PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = PLUGIN_ROOT / "skills/runbook/scripts"
+PLUGIN = Path(__file__).resolve().parents[1]
+SCRIPTS = PLUGIN / "skills/runbook/scripts"
 
 
 @dataclass(frozen=True)
 class Result:
-    """One call's exit code, the JSON object of its first line, and every byte it printed."""
+    """One call's exit code and everything it printed."""
 
     code: int
     stdout: bytes
-    stderr: bytes
 
     @property
     def response(self) -> dict:
@@ -39,23 +39,25 @@ class Result:
 
 
 class Cli:
-    """A test's directory, `home` and `data` under it, a copy of the script, and git."""
+    """The command line, the sandbox it runs in, and a git repository on branch `trunk`."""
 
-    def __init__(self, root: Path, scripts: Path) -> None:
-        self.root = root
-        self.home = root / "home"
-        self.data = root / "data"
-        self.skill = root / "skill"
-        for directory in (self.home, self.data):
-            directory.mkdir(parents=True)
-        shutil.copytree(scripts, self.skill / "scripts")
-        self.git_dir = Path(shutil.which("git") or "/usr/bin/git").parent
+    def __init__(self, root: Path, skill: Path) -> None:
+        self.root = root.resolve()
+        self.home, self.data, self.bin = (self.root / name for name in ("home", "data", "bin"))
+        for directory in (self.home, self.data, self.bin):
+            directory.mkdir()
+        self.skill = skill.resolve()
+        self.script = self.skill / "scripts/runbook.py"
+        git = shutil.which("git")
+        assert git is not None, "these tests need git on PATH"
+        (self.bin / "git").symlink_to(git)
+        self.repo = self.repository("term-app")
 
     @property
     def env(self) -> dict[str, str]:
         return {
             "HOME": str(self.home),
-            "PATH": f"{self.git_dir}:/usr/bin:/bin",
+            "PATH": str(self.bin),
             "TMPDIR": str(self.root),
             "GIT_CONFIG_GLOBAL": "/dev/null",
             "GIT_CONFIG_NOSYSTEM": "1",
@@ -70,13 +72,27 @@ class Cli:
             ["git", "-C", str(cwd), *args], env=self.env, check=True, capture_output=True, text=True
         ).stdout.strip()
 
-    def repository(self, name: str = "repo") -> Path:
+    def repository(self, name: str) -> Path:
         """Make a git repository on branch `trunk` holding one empty commit."""
         path = self.root / name
-        path.mkdir()
-        self.git(path, "init", "--initial-branch", "trunk")
-        self.git(path, "commit", "--allow-empty", "-m", "first")
+        self.git(self.root, "init", "--quiet", "--initial-branch", "trunk", str(path))
+        self.git(path, "commit", "--quiet", "--allow-empty", "-m", "first")
         return path
+
+    def commit(self, subject: str) -> str:
+        """Commit on the branch the repository has checked out, and return the commit's SHA."""
+        self.git(self.repo, "commit", "--quiet", "--allow-empty", "-m", subject)
+        return self.git(self.repo, "rev-parse", "HEAD")
+
+    def python(self, *args: str, stdin: bytes = b"") -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [sys.executable, "-I", *args],
+            env=self.env,
+            cwd=self.root,
+            input=stdin,
+            capture_output=True,
+            check=False,
+        )
 
     def __call__(
         self,
@@ -84,90 +100,85 @@ class Cli:
         data: dict | None = None,
         *,
         runbook: Path | None = None,
-        body: str | bytes | None = None,
+        body: str | None = None,
         stdin: bytes | None = None,
         args: tuple[str, ...] = (),
     ) -> Result:
-        """Run `command` with `data` as its JSON object, and `body` below it where given."""
+        """Run `command` with `data` as its JSON object and `body` below it, or with `stdin` alone."""
         argv = [*command.split(), *(["--runbook", str(runbook)] if runbook else []), *args]
-        if stdin is None and data is not None:
-            stdin = json.dumps(data).encode()
-            if body is not None:
-                stdin += b"\n\n" + (body.encode() if isinstance(body, str) else body)
-        result = subprocess.run(
-            [sys.executable, "-I", str(self.skill / "scripts/runbook.py"), *argv],
-            env=self.env,
-            cwd=self.root,
-            input=stdin or b"",
-            capture_output=True,
-            check=False,
-        )
-        return Result(result.returncode, result.stdout, result.stderr)
+        given = b"" if data is None else json.dumps(data).encode()
+        if body is not None:
+            given += f"\n\n{body}".encode()
+        if stdin is not None:
+            given = stdin
+        result = self.python(str(self.script), *argv, stdin=given)
+        assert result.stderr == b"", "a response leaves standard error empty"
+        return Result(result.returncode, result.stdout)
 
     def ok(self, command: str, data: dict | None = None, **kwargs: object) -> dict:
         """Run a call that must succeed, and return its response."""
         result = self(command, data, **kwargs)
-        assert result.code == 0, result.stdout
-        assert result.stderr == b""
+        assert result.code == 0, (command, result.stdout)
+        assert result.response["ok"] is True, command
         return result.response
 
-    def open(self, name: str = "usage-meter", directory: Path | None = None) -> Path:
-        """Open a run book under `data` for a repository of its own, and return its path."""
-        repo = directory or self.repository()
+    def refused(
+        self, command: str, data: dict | None = None, *, runbook: Path, **kwargs: object
+    ) -> tuple[int, dict]:
+        """Run a call that must be refused; return its exit code and its response without `ok`."""
+        before = contents(runbook)
+        result = self(command, data, runbook=runbook, **kwargs)
+        response = result.response
+        assert response.pop("ok") is False, (command, result.stdout)
+        assert contents(runbook) == before, f"the refused `{command}` changed the run book"
+        return result.code, response
+
+    def open(self) -> Path:
+        """Open a run book under `data` for the sandbox's repository."""
         response = self.ok(
             "open",
             {
-                "name": name,
-                "directory": str(repo),
-                "home_template": "{data}/runbooks/{plan}.runbook",
+                "name": "usage-meter",
+                "directory": str(self.repo),
+                "home_template": "{data}/{plan}.runbook",
                 "plugin_data": str(self.data),
             },
         )
         return Path(response["runbook"])
 
-    @staticmethod
-    def state(runbook: Path) -> dict:
-        """The run book's stored JSON."""
-        return json.loads((runbook / "state.json").read_text())
+    def plan(self, calls: plans.Calls) -> Path:
+        """Open a run book and make each of `calls` on it in order."""
+        runbook = self.open()
+        for command, data in calls:
+            self.ok(command, data, runbook=runbook)
+        return runbook
 
-    @staticmethod
-    def set_state(runbook: Path, **changes: object) -> None:
-        """Change top-level keys of `state.json`, for a state no command in reach can make."""
-        state = Cli.state(runbook)
-        state.update(changes)
-        (runbook / "state.json").write_text(json.dumps(state))
+    def approved(self, calls: plans.Calls) -> Path:
+        """Open a run book, build the plan of `calls` in it, and carry it through approval."""
+        runbook = self.plan([*calls, *plans.TO_EXIT])
+        self.ok("publish", {"plan_mode_file": str(self.home / "quiet-otter.md")}, runbook=runbook)
+        self.ok("approve", runbook=runbook)
+        return runbook
 
-    @staticmethod
-    def set_stage(runbook: Path, stage: str, **planning: object) -> None:
-        """Put the run book in `stage`, with any further planning keys."""
-        current = Cli.state(runbook)["planning"]
-        Cli.set_state(runbook, planning={**current, "stage": stage, **planning})
 
-    @staticmethod
-    def tree(runbook: Path) -> list[str]:
-        """Every file and directory in the run book, relative to it, the lock left out."""
-        return sorted(
-            str(path.relative_to(runbook)) + ("/" if path.is_dir() else "")
-            for path in runbook.rglob("*")
-            if path.name != ".state.lock"
-        )
+def contents(runbook: Path) -> dict[str, bytes | None]:
+    """Each path in the run book with its bytes, a directory's being None, the lock left out."""
+    return {
+        str(path.relative_to(runbook)): None if path.is_dir() else path.read_bytes()
+        for path in sorted(runbook.rglob("*"))
+        if path.name != ".state.lock"
+    }
 
 
 @pytest.fixture(scope="session")
-def scripts_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A copy of the skill's `scripts/` with its bytecode compiled, for each test to copy."""
-    template = tmp_path_factory.mktemp("runbook-scripts") / "scripts"
-    shutil.copytree(SCRIPTS, template, ignore=shutil.ignore_patterns("__pycache__", "tests"))
-    subprocess.run([sys.executable, "-I", "-m", "compileall", "-q", str(template)], check=True)
-    return template
+def skill(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A copy of the skill's `scripts/` with its bytecode compiled, which no test writes to."""
+    copy = tmp_path_factory.mktemp("skill")
+    shutil.copytree(SCRIPTS, copy / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    subprocess.run([sys.executable, "-I", "-m", "compileall", "-q", str(copy)], check=True)
+    return copy
 
 
 @pytest.fixture
-def cli(tmp_path: Path, scripts_template: Path) -> Cli:
-    return Cli(tmp_path / "cli", scripts_template)
-
-
-@pytest.fixture
-def runbook(cli: Cli) -> Path:
-    """An opened run book, stage planning at align, recording one git repository."""
-    return cli.open()
+def cli(tmp_path: Path, skill: Path) -> Cli:
+    return Cli(tmp_path, skill)
