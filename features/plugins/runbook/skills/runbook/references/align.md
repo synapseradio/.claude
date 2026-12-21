@@ -22,7 +22,7 @@ Act in this order, one step per message. Each file a step names is in this direc
 
 ## Through the pass
 
-- Ask here only what the work is. Every question of approach, of a tradeoff, of how the result behaves, or of a fact only the user holds waits as a must-determine record for the ask pass.
+- Ask insightful questions focused only on what the work is until you have certainty that you are aligned with the user on what needs to be done and what is expected of it. Every question of approach, of risk, tradeoff, contracts, or of a fact only the user holds waits as a must-determine record for the ask pass.
 - Hold every size, unit, and contract record, every plan field, and every read whose result holds under only one open reading until the intent record reads confirmed.
 - Store a sketch or a note made here that a later pass needs whole with `document put`.
 - Open each later message that presents the plan with the confirmed records and who confirmed them.

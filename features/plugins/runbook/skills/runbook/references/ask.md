@@ -1,6 +1,6 @@
 # Ask
 
-For every ask pass, optimize for each open choice answered by the one who owns it, with its evidence in front of them.
+For every ask pass, optimize for insightful questions that minimize your ignorance, maximize clarity, and can be backed by evidence or further conversation with the user.
 
 Entered: the settle pass ends with a must-determine record open.
 

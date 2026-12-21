@@ -1,6 +1,6 @@
 # Asking
 
-For every question you put to someone, optimize for a question its reader can answer from the question alone.
+For every question you put to someone, optimize for a question with context enough that its reader can reasonably decide or source its answer from the question alone.
 
 Entered: a pass or a procedure has a question for the user or for whoever started you.
 
@@ -33,7 +33,7 @@ answer
 
 ## The question
 
-- Write each question to stand alone, naming the items it asks about and the evidence it rests on, each by path. The dialog can cover the message text before it, so the question and its options are all the user is sure to see.
+- Write each question to make sense standalone, even if that question is part of a question ladder, naming the items it asks about with clarity on why it is being asked. The dialog can cover the message text before it, so the question and its options are all the user is sure to see.
 - Put an artifact a question reviews, the intent and story records for one, in the `preview` field of each option that accepts it.
 - Put every question open at the same moment into one asking call. With more than four open, send the four whose answers decide the most, then the rest in the next call.
 - Where a skill in the session's skill list words questions, send its wording in an asking call.
