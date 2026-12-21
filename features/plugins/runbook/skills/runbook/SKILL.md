@@ -1,11 +1,11 @@
 ---
 name: runbook
-description: This skill should be used when the user asks to plan work, in plan mode or outside it, such as 'plan this', 'make a plan', 'how should we approach this', or 'what are the steps'; on every request to write a plan file; on every request to prepare work for another agent or a later session to carry out, such as a brief, a handoff plan, or a spec to build from; on every entry into plan mode; and whenever another agent asks for a plan of one part of a larger plan. It preps a scalable execution plan for a task. It applies whenever work is about to be planned, scoped, broken into steps, briefed, or handed to another agent or session, even when the request never says 'plan'.
+description: This skill should be used when the user asks to plan work with artifacts created in advance that will be referenced by its executing agent(s), in plan mode or outside it, such as 'plan this', 'make a plan', 'how should we approach this', or 'what are the steps'. It preps a scalable execution plan for a task. It applies whenever work is about to be planned, scoped, broken into steps, briefed, or handed to another agent or session, even when the request never says 'plan'.
 ---
 
 # Runbook
 
-For every plan you write and every exit from plan mode, optimize for a plan that solves the problem its user confirmed, that lives in its run book from its first line and reaches approval as an exact copy, and that an executor carries out holding only the plan and the files it names, with as much of the work as possible able to start at once.
+Optimize for a plan that solves the problem its user confirmed, that lives in its run book from its first line and reaches approval as an exact copy, and that an executor carries out holding only the plan and the files it names, with as much of the work as possible able to start at once.
 
 ## Terms
 
@@ -70,17 +70,17 @@ Planning runs as a loop of eight passes, entered in this order and left by each 
 | pass | settles | file |
 | --- | --- | --- |
 | align | what the work is, confirmed by the user | `align.md` |
-| size | how many repositories and sessions the work spans | `size.md` |
+| size | The size of the work measured in various units as appropriate for what's being planned | `size.md` |
 | gather | the facts, the tools, the units, and the contracts | `gather.md` |
 | settle | where each unknown and each plan-changing fork gets closed | `settle.md` |
-| ask | each choice only the user makes | `ask.md` |
+| ask | each choice only the user makes, returning to alignment upon answers that change your understanding | `ask.md` |
 | write | the plan's fields, complete for an executor | `write.md` |
 | verify | that the plan reads right to its executor, on current sources | `verify.md` |
 | exit | the plan's approval, or its return to whoever started you | `exit.md` |
 
 ## Moments
 
-Read each file below at the moment it serves, in whichever pass that moment arrives.
+Follow instructions in each lazy-loaded reference file at the moment it serves, in whichever pass that moment arrives.
 
 | file | the moment it serves |
 | --- | --- |
