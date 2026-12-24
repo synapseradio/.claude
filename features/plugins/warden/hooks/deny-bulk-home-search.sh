@@ -45,6 +45,10 @@ CWD=''
 BARE_RE=''
 GLOB_RE=''
 
+# The results of normalize_path and resolve_root.
+NORMALIZED=''
+RESOLVED=''
+
 #######################################
 # Record a deny decision.
 # Globals:
@@ -93,15 +97,22 @@ build_root_patterns() {
 }
 
 #######################################
-# Collapse . and .. segments in an absolute path.
+# Collapse . and .. segments in an absolute path, into NORMALIZED.
+# Globals:
+#   NORMALIZED
 # Arguments:
 #   $1 - the path.
-# Outputs:
-#   The normalized path on stdout.
 #######################################
 normalize_path() {
   local path="$1" segment out=''
   local -a segments
+  case "${path}" in
+  *//* | */./* | */../* | */. | */.. | */ | *$'\n'*) ;;
+  /*)
+    NORMALIZED="${path}"
+    return 0
+    ;;
+  esac
   IFS='/' read -r -a segments <<<"${path}"
   for segment in ${segments[@]+"${segments[@]}"}; do
     case "${segment}" in
@@ -110,28 +121,25 @@ normalize_path() {
     *) out="${out}/${segment}" ;;
     esac
   done
-  printf '%s\n' "${out:-/}"
+  NORMALIZED="${out:-/}"
 }
 
 #######################################
-# Resolve a search root against the working directory. Roots already
-# written from /, ~, or $HOME pass through as written.
+# Resolve a search root against the working directory, into RESOLVED. Roots
+# already written from /, ~, or $HOME pass through as written.
 # Globals:
-#   CWD
+#   CWD, NORMALIZED, RESOLVED
 # Arguments:
 #   $1 - the root as written.
-# Outputs:
-#   The root to test on stdout.
 #######################################
 resolve_root() {
-  local root="$1"
-  case "${root}" in
-  /* | '~'* | '$'*) printf '%s\n' "${root}" ;;
+  RESOLVED="$1"
+  case "$1" in
+  /* | '~'* | '$'*) ;;
   *)
     if [[ -n "${CWD}" ]]; then
-      normalize_path "${CWD}/${root}"
-    else
-      printf '%s\n' "${root}"
+      normalize_path "${CWD}/$1"
+      RESOLVED="${NORMALIZED}"
     fi
     ;;
   esac
@@ -150,10 +158,12 @@ is_broad() {
 #######################################
 # Test whether the working directory is broad.
 # Globals:
-#   CWD
+#   CWD, NORMALIZED
 #######################################
 cwd_is_broad() {
-  [[ -n "${CWD}" ]] && is_broad "$(normalize_path "${CWD}")"
+  [[ -n "${CWD}" ]] || return 1
+  normalize_path "${CWD}"
+  is_broad "${NORMALIZED}"
 }
 
 #######################################
@@ -196,7 +206,7 @@ ls_is_recursive() {
 #######################################
 # Check one search command's words and deny when it searches broadly.
 # Globals:
-#   VALUE_OPTIONS, GUARD_DECISION, GUARD_REASON
+#   VALUE_OPTIONS, RESOLVED, GUARD_DECISION, GUARD_REASON
 # Arguments:
 #   $1 - the command name.
 #   $2 - 1 when the first positional word is a pattern, not a root.
@@ -204,11 +214,16 @@ ls_is_recursive() {
 #######################################
 check_search() {
   local command="$1" pattern_first="$2" word skip=0 positional=0 roots=0
-  local stop_at_expression=0 resolved
+  local stop_at_expression=0
+  local -a words
   shift 2
+  words=("$@")
+
+  # The loop calls functions, and each call would copy "$@" again.
+  set --
   [[ "${command}" == find || "${command}" == gfind ]] && stop_at_expression=1
 
-  for word in "$@"; do
+  for word in ${words[@]+"${words[@]}"}; do
     if ((skip)); then
       skip=0
       continue
@@ -232,9 +247,9 @@ check_search() {
       continue
     fi
     roots=$((roots + 1))
-    resolved="$(resolve_root "${word}")"
-    if is_broad "${resolved}"; then
-      deny "${command} ${word}, which resolves to ${resolved}"
+    resolve_root "${word}"
+    if is_broad "${RESOLVED}"; then
+      deny "${command} ${word}, which resolves to ${RESOLVED}"
       return 0
     fi
   done
@@ -247,15 +262,13 @@ check_search() {
 #######################################
 # Check one command of a shell line.
 # Globals:
-#   GUARD_DECISION, GUARD_REASON
+#   RESOLVED, GUARD_DECISION, GUARD_REASON
 # Arguments:
-#   $1 - the command text, already split from its neighbors.
+#   The command's words, already split from its neighbors.
 #######################################
 check_segment() {
-  local -a words
-  local count index=0 command word only_in='' next=0
-  IFS=$' \t' read -r -a words <<<"$1"
-  count=${#words[@]}
+  local -a words=("$@")
+  local count=$# index=0 command word parent only_in='' next=0
 
   # Step past assignments and the words that only run the next command.
   while ((index < count)); do
@@ -269,7 +282,11 @@ check_segment() {
   done
   ((index < count)) || return 0
 
-  command="${words[index]##*/}"
+  command="${words[index]}"
+  if [[ "${command}" == */* ]]; then
+    parent="${command%/*}"
+    command="${command:${#parent}+1}"
+  fi
   words=("${words[@]:index+1}")
   set -- ${words[@]+"${words[@]}"}
 
@@ -285,7 +302,8 @@ check_segment() {
       fi
       [[ "${word}" == -onlyin ]] && next=1
     done
-    if [[ -z "${only_in}" ]] || is_broad "$(resolve_root "${only_in}")"; then
+    resolve_root "${only_in}"
+    if [[ -z "${only_in}" ]] || is_broad "${RESOLVED}"; then
       deny "mdfind outside one directory"
     fi
     ;;
@@ -324,22 +342,24 @@ check_segment() {
 #   $1 - the shell line.
 #######################################
 check_command() {
-  local text="$1" separator line
-  text="${text//\"/}"
-  text="${text//\'/}"
-  for separator in '|' ';' '&' '(' ')' '`'; do
-    text="${text//"${separator}"/$'\n'}"
-  done
-  while IFS= read -r line; do
-    check_segment "${line}"
+  local segments
+  local -a words
+  segments="$(printf '%s\n' "$1" | LC_ALL=C tr -d "\"'" |
+    LC_ALL=C tr -s '|;&()`\n' '[\n*]')"
+
+  # bash copies the caller's positional parameters on every function call, so
+  # the loop below runs without the command among them.
+  set --
+  while IFS=$' \t' read -r -a words; do
+    check_segment ${words[@]+"${words[@]}"}
     ! decision::reached || return 0
-  done <<<"${text}"
+  done <<<"${segments}"
 }
 
 #######################################
 # Check a Grep or Glob tool call.
 # Globals:
-#   GUARD_DECISION, GUARD_REASON
+#   CWD, NORMALIZED, RESOLVED, GUARD_DECISION, GUARD_REASON
 # Arguments:
 #   $1 - the tool name.
 #   $2 - the path argument, possibly empty.
@@ -350,9 +370,13 @@ check_tool() {
   if [[ -z "${path}" ]]; then
     base="${CWD}"
   else
-    base="$(resolve_root "${path}")"
+    resolve_root "${path}"
+    base="${RESOLVED}"
   fi
-  [[ -n "${base}" ]] && base="$(normalize_path "${base}")"
+  if [[ -n "${base}" ]]; then
+    normalize_path "${base}"
+    base="${NORMALIZED}"
+  fi
 
   case "${pattern}" in
   /* | '~'*)

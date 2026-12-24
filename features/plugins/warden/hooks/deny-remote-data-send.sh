@@ -22,7 +22,8 @@
 #     denied. A port written as a shell variable still counts as loopback;
 #     a variable anywhere in the host name does not.
 #
-# Globals: SIMPLE_COMMANDS, set by split_simple_commands.
+# Globals: SIMPLE_COMMANDS, set by split_simple_commands; URL_HOST, set by
+#          url_host.
 # Stdin:   PreToolUse hook JSON envelope.
 # Stdout:  hookSpecificOutput JSON when denying; nothing when staying silent.
 # Exit:    0 in all cases (the decision travels on stdout, not the exit code).
@@ -39,6 +40,9 @@ source "${SCRIPT_DIR}/lib/decision.sh"
 
 readonly BACKSLASH=$'\\'
 
+# A sed program that starts a new line at each character of shell syntax.
+readonly BREAK_AT_SYNTAX=$'s/[\'"`();|&\\]/\\\n&/g'
+
 readonly CURL_OPENS_COMMAND='^[[:space:]]*([A-Za-z0-9_.-]+[[:space:]]+)?curl[[:space:]]'
 
 readonly LOOPBACK_HOST='^(localhost|127(\.[0-9]{1,3}){3}|0\.0\.0\.0|\[::1\]|[a-zA-Z0-9-]+\.localhost)(:([0-9]+|\$[A-Za-z_][A-Za-z0-9_]*|\$\{[A-Za-z_][A-Za-z0-9_]*\}))?$'
@@ -47,21 +51,24 @@ readonly DATA_SEND_FLAG='(^|[[:space:]])(-[a-zA-Z]*[dFT][a-zA-Z]*([[:space:]]|=|
 
 readonly URL_TOKEN='https?://[^[:space:]"'\''`]+'
 
+# The characters that end a URL, as word separators for read.
+readonly URL_BOUNDARY=$' \t\v\f\r"\'`'
+
 readonly NO_URL_REASON='This curl would send a request body or a file to a host outside loopback, which can carry local data off the machine. No URL shows in the command, so the host it reaches cannot be checked. Write the URL into the command, aimed at localhost to test against your own machine. To send data to another host, tell the user what the body or file holds and where it goes, and ask them to run the command in their own terminal.'
 
 #######################################
-# Print the host of a URL as written: the text between the scheme and the
-# first slash, without any userinfo. A port, a query or a fragment before the
-# first slash stays in it.
+# Set URL_HOST to the host of a URL as written: the text between the scheme
+# and the first slash, without any userinfo. A port, a query or a fragment
+# before the first slash stays in it.
+# Globals:
+#   URL_HOST
 # Arguments:
 #   $1 - a URL carrying an http or https scheme.
-# Outputs:
-#   The host on stdout.
 #######################################
 url_host() {
-  local host="${1#*://}"
-  host="${host%%/*}"
-  printf '%s\n' "${host##*@}"
+  URL_HOST="${1#*://}"
+  URL_HOST="${URL_HOST%%/*}"
+  URL_HOST="${URL_HOST##*@}"
 }
 
 #######################################
@@ -76,7 +83,8 @@ url_host() {
 #######################################
 name_host_in_reason() {
   local host
-  host="$(url_host "${1%%[?#]*}")"
+  url_host "${1%%[?#]*}"
+  host="${URL_HOST}"
   printf '%s\n' "This curl would send a request body or a file to ${host}, a host outside loopback, which can carry local data off the machine. To test against your own machine, point it at localhost. To send data to ${host}, tell the user what the body or file holds, and ask them to run the command in their own terminal."
 }
 
@@ -90,10 +98,26 @@ name_host_in_reason() {
 #   0 when the host is loopback, 1 otherwise.
 #######################################
 is_loopback() {
-  local host
-  host="$(url_host "$1")"
+  url_host "$1"
+  [[ "${URL_HOST}" =~ ${LOOPBACK_HOST} ]]
+}
 
-  [[ "${host}" =~ ${LOOPBACK_HOST} ]]
+#######################################
+# Report whether any one line of a simple command carries a flag that sends
+# data.
+# Arguments:
+#   $1 - one simple command.
+# Returns:
+#   0 when a line does, 1 otherwise.
+#######################################
+sends_data() {
+  local line
+  while IFS= read -r line; do
+    if [[ "${line}" =~ ${DATA_SEND_FLAG} ]]; then
+      return 0
+    fi
+  done <<<"$1"
+  return 1
 }
 
 #######################################
@@ -109,64 +133,90 @@ is_loopback() {
 #   SIMPLE_COMMANDS - set to the simple commands, in order of their end.
 #######################################
 split_simple_commands() {
-  local line="$1" char prev='' piece='' top in_single=0 i
+  local tokens token syntax='' text piece='' top
+  local in_single=0 escaped=0 after_dollar=0 first=1
   local -a kinds=() outer=()
   SIMPLE_COMMANDS=()
+  tokens="$(printf '%s\n' "$1" | LC_ALL=C sed "${BREAK_AT_SYNTAX}")"
 
-  for ((i = 0; i < ${#line}; i++)); do
-    char="${line:i:1}"
+  # The loop appends to its arrays by index: in bash 3.2 the cost of
+  # array+=( ) grows with the array.
+  while IFS= read -r token; do
+    case "${token}" in
+    [\'\"\`\(\)\;\|\&\\]*)
+      syntax="${token:0:1}"
+      text="${token:1}"
+      ;;
+    *)
+      # A line that opens on no syntax starts where the command has a newline.
+      syntax=$'\n'
+      text="${token}"
+      ;;
+    esac
+    if ((first)); then
+      first=0
+      [[ "${syntax}" != $'\n' ]] || syntax=''
+    fi
     top=''
     if ((${#kinds[@]} > 0)); then
       top="${kinds[${#kinds[@]} - 1]}"
     fi
 
-    if ((in_single)); then
-      piece+="${char}"
-      if [[ "${char}" == "'" ]]; then
+    if ((escaped)); then
+      escaped=0
+      piece+="${syntax}"
+    elif ((in_single)); then
+      piece+="${syntax}"
+      if [[ "${syntax}" == "'" ]]; then
         in_single=0
       fi
-    elif [[ "${char}" == "${BACKSLASH}" ]]; then
-      piece+="${line:i:2}"
-      i=$((i + 1))
-    elif [[ "${char}" == '`' ]]; then
+    elif [[ "${syntax}" == "${BACKSLASH}" ]]; then
+      piece+="${syntax}"
+      if [[ -z "${text}" ]]; then
+        escaped=1
+      elif [[ "${text}" == '$' ]]; then
+        piece+="${text}"
+        text=''
+      fi
+    elif [[ "${syntax}" == '`' ]]; then
       if [[ "${top}" == '`' ]]; then
-        SIMPLE_COMMANDS+=("${piece}")
+        SIMPLE_COMMANDS[${#SIMPLE_COMMANDS[@]}]="${piece}"
         piece="${outer[${#outer[@]} - 1]}X"
         unset "kinds[${#kinds[@]} - 1]" "outer[${#outer[@]} - 1]"
       else
-        kinds+=('`')
-        outer+=("${piece}")
+        kinds[${#kinds[@]}]='`'
+        outer[${#outer[@]}]="${piece}"
         piece=''
       fi
     elif [[ "${top}" == '"' ]]; then
-      if [[ "${char}" == '"' ]]; then
+      if [[ "${syntax}" == '"' ]]; then
         unset "kinds[${#kinds[@]} - 1]" "outer[${#outer[@]} - 1]"
-        piece+="${char}"
-      elif [[ "${char}" == '(' && "${prev}" == '$' ]]; then
-        kinds+=('(')
-        outer+=("${piece}")
+        piece+="${syntax}"
+      elif [[ "${syntax}" == '(' ]] && ((after_dollar)); then
+        kinds[${#kinds[@]}]='('
+        outer[${#outer[@]}]="${piece}"
         piece=''
       else
-        piece+="${char}"
+        piece+="${syntax}"
       fi
     else
-      case "${char}" in
+      case "${syntax}" in
       "'")
         in_single=1
-        piece+="${char}"
+        piece+="${syntax}"
         ;;
       '"')
-        kinds+=('"')
-        outer+=('')
-        piece+="${char}"
+        kinds[${#kinds[@]}]='"'
+        outer[${#outer[@]}]=''
+        piece+="${syntax}"
         ;;
       '(')
-        kinds+=('(')
-        outer+=("${piece}")
+        kinds[${#kinds[@]}]='('
+        outer[${#outer[@]}]="${piece}"
         piece=''
         ;;
       ')')
-        SIMPLE_COMMANDS+=("${piece}")
+        SIMPLE_COMMANDS[${#SIMPLE_COMMANDS[@]}]="${piece}"
         piece=''
         if [[ "${top}" == '(' ]]; then
           piece="${outer[${#outer[@]} - 1]}X"
@@ -174,15 +224,20 @@ split_simple_commands() {
         fi
         ;;
       ';' | '|' | '&' | $'\n')
-        SIMPLE_COMMANDS+=("${piece}")
+        SIMPLE_COMMANDS[${#SIMPLE_COMMANDS[@]}]="${piece}"
         piece=''
         ;;
-      *) piece+="${char}" ;;
+      *) ;;
       esac
     fi
-    prev="${char}"
-  done
-  SIMPLE_COMMANDS+=("${piece}")
+
+    piece+="${text}"
+    after_dollar=0
+    if [[ "${text}" == *'$' ]]; then
+      after_dollar=1
+    fi
+  done <<<"${tokens}"
+  SIMPLE_COMMANDS[${#SIMPLE_COMMANDS[@]}]="${piece}"
 }
 
 #######################################
@@ -196,33 +251,35 @@ split_simple_commands() {
 #   0 when it reached a denial, 1 otherwise.
 #######################################
 decide_simple_command() {
-  local simple="$1" token url
-  local -a urls=()
+  local simple="$1" word url found=0
+  local -a words
 
-  if [[ ! "${simple}" =~ ${CURL_OPENS_COMMAND} ]]; then
+  if [[ "${simple}" != *curl* || ! "${simple}" =~ ${CURL_OPENS_COMMAND} ]]; then
     return 1
   fi
 
-  if ! grep -Eq "${DATA_SEND_FLAG}" <<<"${simple}"; then
+  if ! sends_data "${simple}"; then
     return 1
   fi
 
-  # A read loop rather than mapfile, which /bin/bash 3.2 on macOS lacks.
-  while IFS= read -r token; do
-    urls+=("${token}")
-  done < <(grep -oE "${URL_TOKEN}" <<<"${simple}" || true)
+  while IFS="${URL_BOUNDARY}" read -r -a words; do
+    for word in ${words[@]+"${words[@]}"}; do
+      while [[ "${word}" == *http* && "${word}" =~ ${URL_TOKEN} ]]; do
+        url="${BASH_REMATCH[0]}"
+        found=1
+        if ! is_loopback "${url}"; then
+          decision::reach deny "$(name_host_in_reason "${url}")"
+          return 0
+        fi
+        word="${word#*"${url}"}"
+      done
+    done
+  done <<<"${simple}"
 
-  if ((${#urls[@]} == 0)); then
+  if ((! found)); then
     decision::reach deny "${NO_URL_REASON}"
     return 0
   fi
-
-  for url in "${urls[@]}"; do
-    if ! is_loopback "${url}"; then
-      decision::reach deny "$(name_host_in_reason "${url}")"
-      return 0
-    fi
-  done
   return 1
 }
 
@@ -237,11 +294,15 @@ decide_bash() {
   local command="$1" simple
   decision::clear
 
-  if [[ -z "${command}" ]]; then
+  if [[ "${command}" != *curl* ]]; then
     return 0
   fi
 
   split_simple_commands "${command}"
+
+  # bash copies the caller's positional parameters on every function call, so
+  # the loop below runs without the command among them.
+  set --
   for simple in "${SIMPLE_COMMANDS[@]}"; do
     if decide_simple_command "${simple}"; then
       return 0

