@@ -16,12 +16,12 @@ sets:
 model sonnet:
   include: agent-delegation@sonnet
 model haiku:
-  include: agent-delegation@haiku git-commit@haiku
+  include: agent-delegation@haiku git-commit@haiku core-rules@haiku user-approval@haiku lint-rules@haiku writing-code@haiku debugging@haiku source-listing@haiku persistent-memory@haiku instructing-models@haiku
   exclude: reasoning-guidelines
   # An exclude in the variant's own list would cancel its include, variant and all; under `then`
   # it excludes the rule at model rank and leaves the variant set for the agent blocks that include it.
   then:
-    exclude: git-commit
+    exclude: git-commit writing-code debugging source-listing persistent-memory instructing-models
   # `kind any` lifts this block to agent rank, where its excludes beat every agent block's
   # includes; at model rank alone they would lose to them.
   kind any:
