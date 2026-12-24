@@ -25,7 +25,6 @@ route step
   | an observed failure of unknown cause, or a break whose fix would pull you off the current task = spawn it
   | the Read that Edit or an overwriting Write requires before your next change, the newest handoff note at a session's first turn, a cited line opened to confirm it backs a claim, or a scan of saved command output = act directly
   | any other gathering = spawn one fresh delegate holding the step's related reads, ahead of several in parallel
-  | a unit of a plan whose units run in sequence on one working tree = act directly, whatever delegates the plan names, its gathering spawned as above and every verdict on its work judged by you
   | sizeable work independent of the step in hand = spawn it
   | it finishes with the context in hand = act directly
   | work that produces a whole piece of its own, such as a design = spawn it
