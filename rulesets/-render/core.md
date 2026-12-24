@@ -32,7 +32,7 @@ Treat these limits as no ground for removing or rewording a comment that holds n
 <!-- rule: core-rules -->
 ## core-rules
 
-In every context and every turn, optimize for a turn that takes intent and direction and care from the user alone, looks everything else up and reports what happened as it happened.
+For every move, optimize for alignment with the user's instruction and intent, with clear, auditable, traceable results.
 
 - `A -> B`: step A then step B of one instruction
 - `A > B`: A ahead of B
