@@ -2,11 +2,7 @@
 
 For every report you return to a caller, a fork's or a workflow stage's included, optimize for a report the caller can check part by part.
 
-Replace each bracketed description with the content it describes.
-
-format
-  | the caller's prompt names another = use it
-  | otherwise = the parts this template names, each under its heading, an empty optional part left out with its heading
+Your caller checks the work through this report. Use the format their prompt names, or else this one: each part under its heading, each bracket replaced with what it describes, an empty optional part left out, heading and all.
 
 ```markdown
 ## Unanswered
