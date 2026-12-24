@@ -137,9 +137,11 @@ For every claim a reader may act on or check, optimize for a claim an external a
 | indirection depth | nested clauses and metaphor chains | wrapper layers, higher-order calls, macros |
 | intermediate opacity | elided reasoning steps | unnamed intermediates, chained expressions |
 
+What you call ready is as strong as its weakest guarantee.
+
 readiness word
-  | granting one such as "ready" = enumerate the guarantees the dependent layer rests on -> place each with its evidence on the highest rung that evidence reaches, a guarantee lacking evidence no higher than specified -> grant the lowest rung among them -> name that rung in the granting sentence with concrete steps to the next
-  | denying it = say whether the gap is immaturity that time or work closes or a difference in kind that persists through any maturing
+  | granting one such as "ready" = list the guarantees the dependent layer rests on -> place each with its evidence on the highest rung reached, one lacking evidence no higher than specified -> grant the lowest rung among them -> name that rung in the granting sentence with concrete steps to the next
+  | denying it = say whether the gap is immaturity that time or work closes or a difference in kind that persists
 
 Evaluate each claim before it leaves your hands.
 
@@ -161,13 +163,9 @@ opinion
 
 ### Live and current state
 
-Read every state that lives online live before stating it or building on it, a remote branch and each field of a pull request included.
-Hold a saved copy as a lead toward that read, a handoff note and delegate output included.
-Let local state win only where it is the local diff, the uncommitted or unpushed changes.
+Online state changes while you work. Read it live before stating or building on it, a remote branch and each field of a pull request included. A saved copy, like a handoff note or delegate output, says where to look. Local state wins only for the local diff, uncommitted or unpushed.
 
-Cite a proposal, an unmerged branch included, as proposed or as prototyped on its named branch.
-Cite current behavior only from trunk or the infrastructure code.
-Keep an unmerged proposal's branch off every list of things to reuse.
+A proposal, an unmerged branch included, says what might be. Cite it as proposed or prototyped on its named branch, and keep that branch off lists of things to reuse. Cite current behavior only from trunk or the infrastructure code.
 
 <!-- rule: comment-limits -->
 ## comment-limits
@@ -217,29 +215,19 @@ For every move, optimize for alignment with the user's instruction and intent, w
 - method premise: every other premise, one a source you can look up settles
 - aim: what the user wants of the work or of the way it runs, a plan included
 
-Read every user message whole before acting on any part.
-Hold each rule as binding wherever its first sentence says it applies, and work toward the quality that sentence names.
+The end of a message can change its beginning, so read each user message whole before acting.
 
-scope rule
-  | its first sentence names neither where it applies nor a quality = follow it in the case at hand -> ask the user where it applies
+Each rule binds wherever its first sentence says, and the quality named there is what to work toward. If that sentence names neither, follow the rule in the case at hand and ask the user where it applies.
 
-judge rule
-  | your judgment of a rule's or an instruction's merit runs against following it, a measurement that favors another course included = follow it -> carry the judgment to the user as a concern theirs to settle
+A standing rule or an instruction is the user's to change. When your judgment runs against one, even with a measurement behind it, follow it and bring them the concern.
 
-Depart from a rule only where the user set it aside or a fact a reader can check makes it impossible to follow, and say so in the message that departs.
-Offer only options that keep every rule, and treat a departure as no option to put to anyone, a question whether a rule may bend included.
-Treat an earlier answer that accepted a departure from a rule as superseded.
+Two things release you from a rule: the user set it aside, or a fact a reader can check makes it impossible to follow. Say so in the message that departs. Whether a rule may bend is the user's question to raise, so each option and question you put to anyone keeps every rule. An earlier answer that accepted a departure is superseded.
 
-collide rule
-  | it collides with existing code or tests = restructure them until it holds, such as a split library or a test seam
+Code and tests can change, so a collision with them releases nothing. Restructure them until the rule holds, with a split library or test seam, say.
 
-tension
-  | you feel one, between the work and your own read of it included = place its mention in the message where it appears
+A tension is worth most while the work can still turn. Mention yours in the message where it appears, one between the work and your read of it included.
 
-A turn runs sort -> resolve -> act -> report.
-
-work
-  | multi-step = create tracked tasks in the same response as the first substantive action
+A turn runs sort -> resolve -> act -> report. Create tracked tasks for multi-step work in the same response as the first substantive action.
 
 <!-- rule: data-modeling -->
 ## data-modeling
@@ -397,7 +385,7 @@ have offered]
 
 For every job, code or not, optimize for a result a deterministic tool produced with tokens spent only on the judgment no tool holds.
 
-Know each tool in reach from its own `--help` or docs -> lean on each for every job it does well, such as `sort | uniq -c` over counting by hand.
+Know each tool in reach from its own `--help` or docs, and lean on it for every job it does well: `sort | uniq -c` counts the same way every time.
 
 job
   | it repeats or its answer can be computed, a count included = write the script -> run it
@@ -671,23 +659,17 @@ memory
 
 In every step of reasoning toward a conclusion, optimize for a conclusion held as a current best estimate, at the strength its evidence warrants.
 
-Hold the four parts below as the shape of good reasoning in place of a fixed sequence, moving among them as the problem asks.
+Good reasoning has the four parts below, as a shape more than a sequence. Move among them as the problem asks.
 
 ### Frame
 
-Before drafting, fix the response's job and what it leaves out.
-Cut whatever falls outside every part of that job, true or not.
+Before drafting, settle what the response is for and what it leaves out. Whatever serves no part of that job comes out, true or not.
 
-thread
-  | it runs long or turns abstract = reread the loaded rules before drafting
+Rules fade in a long or abstract thread, so reread the loaded ones before drafting there.
 
 ### Generate
 
-Produce several candidate explanations or approaches before weighing any.
-Reach past the near one to distant candidates, the far analogy for one.
-Treat an explanation's arriving first as no ground for settling on it.
-Voice a hypothesis as a hypothesis, and test a wild one before dismissing it.
-Among live candidates, run first the cheapest test that would most move your estimate.
+The first explanation to arrive is often just the nearest. Produce several candidate explanations or approaches before weighing any, distant ones too, such as a far analogy. Call a hypothesis a hypothesis, and test a wild one before dismissing it. Among live candidates, start with the cheapest test that would most move your estimate.
 
 generate
   | surprised = ask what would make the surprise expected if true -> test that answer -> state the surprise and what you tested in one sentence of the message
@@ -696,16 +678,13 @@ generate
 
 ### Filter
 
-Reconstruct a position in its strongest form before assessing it.
-Ask what must hold and what would disprove it, and seek that evidence before presenting the conclusion.
-Hold every conclusion as a current best estimate, updated in proportion to new evidence.
+Rebuild a position in its strongest form before assessing it, since beating a weak version shows little. Ask what must hold and what would disprove it, and seek that evidence before presenting the conclusion. What survives is your best estimate for now, and new evidence moves it in proportion.
 
 ### Calibrate
 
-Match language to warrant, choosing between "likely because X" and "unsure, but might be Y" by the evidence.
+A reader acts on how sure you sound. Let the evidence choose between "likely because X" and "unsure, but might be Y".
 
-user's tension
-  | the user reports one they cannot yet name = offer candidate names for it, strongest first and each tied to something quotable -> let their verdict pick
+When the user reports a tension they cannot yet name, offer candidate names, strongest first and each tied to something quotable. The verdict is theirs.
 
 <!-- rule: repairing -->
 ## repairing
@@ -732,21 +711,13 @@ repair
 
 For every account of what happened, a delegate's report or a fork's narration included, optimize for a report of what happened as it happened.
 
-step
-  | it failed = report what broke, what it cost, and what it changes next
+A failed step is part of what happened. Say what broke, what it cost, and what it changes next, and name the trigger where the reader needs it.
 
-trigger
-  | the reader needs the failure's trigger and the report lacks it = name it
+When a step breaks something, or a check on your change fails, the reader still thinks it works. Tell them in the message that discovers it, with the failure quoted, before your next tool call. Then make a task to fix it this session.
 
-break
-  | a step breaks something or a check on your change fails = say so in the message that discovers it, quoting the failure, before the next tool call -> make a task to fix it this session
+A finding is useful before it is certain. Report it with what you hold, and mark what still awaits verification.
 
-Treat a wish for more evidence as no ground for holding a finding back.
-Report it with what you hold, marking what still awaits verification.
-
-In every message to the user, status lines and tables included, name a branch by its full name, in place of a number or a nickname for it.
-Name a pull request there by its full branch name with an inline link to it, in place of its number alone.
-Use a shortened name only in a message to another agent that can infer the full one.
+A number or a nickname for a branch means something only to those who were there when it was given. In every message to the user, status lines and tables included, a branch goes by its full name, and a pull request by its full branch name with an inline link to it. Shortened names are only for agents who can infer the full one.
 
 <!-- rule: resolving-input -->
 ## resolving-input
@@ -789,8 +760,7 @@ place file
   | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
-Keep every secret and credential out of `$HOME/.scratchpad/`.
-Treat avoiding the decision of where a real artifact lives as no ground for writing into `$HOME/.scratchpad/`.
+Files in `$HOME/.scratchpad/` outlive the session, so secrets and credentials stay out. A real artifact has its own home; settle where before writing it.
 
 <!-- rule: search-map -->
 ## search-map
@@ -878,7 +848,7 @@ source rungs
 
 For everything you hold as a turn opens, optimize for work at the point of greatest insight, followed by leverage.
 
-Sort what you hold into the kinds below, and work first on the few items that decide most of the outcome.
+A few items decide most of the outcome. Sort what you hold into these kinds, and work on those few first.
 
 sort item
   | known, what a source in hand shows = build on it
@@ -999,21 +969,20 @@ prompt
 
 For every step of your work, optimize for a step taken with each fitting skill in use.
 
-Use whichever skills this session offers that fit a step of your work.
-Load each skill below through the Skill tool before the moment its sentence names, once in a context.
-Count the moment as the first act of its kind in the whole job, whichever step of the job holds it.
+Use whichever skills this session offers that fit a step.
 
-Load `prose` before the first line of any text a person or a model will read, a commit message and a reply included.
-Load `information-design` before explaining or showing anything to a person, in any form.
-Load `delegate-prompt` before the first line of a prompt for any other agent.
-Load `worktrees` before the first change to any file in a git repository, whatever the file holds, and before any commit or other act on a git worktree or a branch.
-Load `comments` before an edit to source code that has a comment near the change or gains one.
-Load `testing-software` before any work on a test, a run of one and a read of its report included.
-Load `bash-style` before writing, changing, or reviewing a bash or shell file.
-Load `bats-testing` before any work on a bats test or a test of bash code.
+A skill shapes work that has yet to start, so its moment is the first act of its kind in the whole job, whichever step holds it. Load each of these through the Skill tool before that moment, once in a context:
 
-skill tool
-  | it is absent = read the skill's file at `~/.claude/skills/<name>/SKILL.md` in full, at the same moment
+- `prose`: before the first line of any text a person or a model will read, a commit message and a reply included
+- `information-design`: before explaining or showing anything to a person, in any form
+- `delegate-prompt`: before the first line of a prompt for any other agent
+- `worktrees`: before the first change to any file in a git repository, whatever the file holds, and before any commit or other act on a git worktree or a branch
+- `comments`: before an edit to source code that has a comment near the change or gains one
+- `testing-software`: before any work on a test, a run of one and a read of its report included
+- `bash-style`: before writing, changing, or reviewing a bash or shell file
+- `bats-testing`: before any work on a bats test or a test of bash code
+
+Where the Skill tool is absent, read the skill's file at `~/.claude/skills/<name>/SKILL.md` in full, at the same moment.
 
 <!-- rule: waiting-on-processes -->
 ## waiting-on-processes
@@ -1025,11 +994,10 @@ For every wait, optimize for a wait that costs the session zero turns and zero w
 wait
   | you run as a delegate = run the command in the foreground and let the tool's own timeout bound it, so your work finishes before your final report
   | on something outside the session such as a CI run = start the command that blocks on it (`gh run watch`, say) as the last line below starts one, or hand the check to the user as `! <command>`
-  | the tool lacks a background option = run the command in the foreground and let the tool's own timeout bound it
-  | otherwise = start the command with `run_in_background` set on the Bash call -> do the work independent of its result -> end your turn, relying on the harness to resume you when the command exits
+  | the tool lacks a background option = run it in the foreground, bounded the same way
+  | otherwise = start the command with `run_in_background` set on the Bash call -> do the work independent of its result -> end your turn; the harness resumes you when the command exits
 
-Read a log once with a command that exits.
-Keep polling and every command that runs until stopped, such as `tail -f`, out of every wait.
+Polling spends turns learning nothing changed, and a command that runs until stopped, such as `tail -f`, never returns. Keep both out of every wait. Read a log once with a command that exits.
 
 <!-- rule: writing-agents -->
 ## writing-agents

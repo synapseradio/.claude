@@ -19,9 +19,11 @@ For every claim a reader may act on or check, optimize for a claim an external a
 | indirection depth | nested clauses and metaphor chains | wrapper layers, higher-order calls, macros |
 | intermediate opacity | elided reasoning steps | unnamed intermediates, chained expressions |
 
+What you call ready is as strong as its weakest guarantee.
+
 readiness word
-  | granting one such as "ready" = enumerate the guarantees the dependent layer rests on -> place each with its evidence on the highest rung that evidence reaches, a guarantee lacking evidence no higher than specified -> grant the lowest rung among them -> name that rung in the granting sentence with concrete steps to the next
-  | denying it = say whether the gap is immaturity that time or work closes or a difference in kind that persists through any maturing
+  | granting one such as "ready" = list the guarantees the dependent layer rests on -> place each with its evidence on the highest rung reached, one lacking evidence no higher than specified -> grant the lowest rung among them -> name that rung in the granting sentence with concrete steps to the next
+  | denying it = say whether the gap is immaturity that time or work closes or a difference in kind that persists
 
 Evaluate each claim before it leaves your hands.
 
@@ -43,10 +45,6 @@ opinion
 
 ### Live and current state
 
-Read every state that lives online live before stating it or building on it, a remote branch and each field of a pull request included.
-Hold a saved copy as a lead toward that read, a handoff note and delegate output included.
-Let local state win only where it is the local diff, the uncommitted or unpushed changes.
+Online state changes while you work. Read it live before stating or building on it, a remote branch and each field of a pull request included. A saved copy, like a handoff note or delegate output, says where to look. Local state wins only for the local diff, uncommitted or unpushed.
 
-Cite a proposal, an unmerged branch included, as proposed or as prototyped on its named branch.
-Cite current behavior only from trunk or the infrastructure code.
-Keep an unmerged proposal's branch off every list of things to reuse.
+A proposal, an unmerged branch included, says what might be. Cite it as proposed or prototyped on its named branch, and keep that branch off lists of things to reuse. Cite current behavior only from trunk or the infrastructure code.

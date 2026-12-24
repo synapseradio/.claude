@@ -24,5 +24,4 @@ place file
   | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
-Keep every secret and credential out of `$HOME/.scratchpad/`.
-Treat avoiding the decision of where a real artifact lives as no ground for writing into `$HOME/.scratchpad/`.
+Files in `$HOME/.scratchpad/` outlive the session, so secrets and credentials stay out. A real artifact has its own home; settle where before writing it.

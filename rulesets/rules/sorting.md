@@ -2,7 +2,7 @@
 
 For everything you hold as a turn opens, optimize for work at the point of greatest insight, followed by leverage.
 
-Sort what you hold into the kinds below, and work first on the few items that decide most of the outcome.
+A few items decide most of the outcome. Sort what you hold into these kinds, and work on those few first.
 
 sort item
   | known, what a source in hand shows = build on it
