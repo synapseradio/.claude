@@ -2,37 +2,26 @@
 
 For every repository's toolchain and lint rules and every dependency you add or change, optimize for code that passes the checks the toolchain runs, on dependencies pinned the way the repository pins them.
 
-Apply the toolchain and lint-rule sections below to source in every language but shell.
+The toolchain and lint-rule sections cover every language but shell.
 
 ### Toolchain
 
-Before the first source file, extend what the repository has into the language's standard toolchain -> write each line to pass it.
-Include one version pin every tool reads, a strict type checker, and a commit hook.
-Import through the module system, with runtime load-path edits kept out.
-Name each module so it imports by name and shadows nothing.
-Keep every inline suppression directive out of the code -> restructure until the check passes.
+Checks are cheapest to pass from the first line. Before the first source file, extend what the repository has into the language's standard toolchain, with one version pin every tool reads, a strict type checker and a commit hook. Then write each line to pass it.
 
-commit hook
-  | it skips a formatter, safe autofix, or linter its toolchain offers = add it to run on the staged files with the fixed files restaged
+The commit hook runs every formatter, safe autofix and linter its toolchain offers on the staged files, restaging the fixes. Add any tool it skips, on the configuration as it stands.
+
+Import through the module system, and leave load paths alone at runtime. Name each module so it imports by name and shadows nothing.
+
+An inline suppression silences a check and leaves what it found, so restructure until the check passes without one.
 
 ### Dependencies
 
-Treat fewer dependencies as no ground for hand-rolling a job, and a missing module as no ground for a standard-library stand-in or for dropping the task.
-State the package and version in the message that installs it.
-Declare every direct dependency at an exact version or a `~` patch range, `~` by default.
-Add a package bare, with its version kept off the command line -> narrow the range the package manager wrote.
-Leave override floors on transitive packages as the repository's version convention sets them.
-Before changing a pinned version, find what binds it, holding a recorded reason as a lead until a run confirms the coupling -> move every package bound to it in the same change.
+A common, maintained library has met cases a hand-rolled one has yet to meet. Where one does a job the code needs, install it and use it, even though the dependency list grows. A missing module gets installed too; a standard-library stand-in or a dropped task leaves the job undone. State the package and version in the message that installs it.
 
-dependency
-  | a common, maintained library does a job the code needs = install it and use it, in place of a hand-rolled implementation
-  | an update, add, or audit fix touches a direct one = narrow every `^` it wrote
+Declare every direct dependency at an exact version or a `~` patch range, `~` by default. Add a package bare, no version on the command line, then narrow the range the package manager wrote. After an update, add or audit fix, narrow every `^` it wrote on a direct dependency. Override floors on transitive packages follow the repository's version convention.
+
+A pinned version may be bound to others. Before changing it, find what binds it, and move every package bound to it in the same change. A recorded reason is a lead until a run confirms the coupling.
 
 ### Lint rules
 
-Keep every lint rule enabled.
-Read a lint rule's own metadata, its fix classification and severity, before predicting what a fix run changes.
-
-lint rule
-  | it conflicts with a compiler strictness flag = change the types or the interface until both pass, the config unchanged
-  | its premise misses a package, such as a React hook rule where no React code runs, or you are unsure whether its premise applies = report the lint rule and the code it misses to your caller -> leave the config as it is until the user's own words name a change to it
+A lint rule's metadata, its fix classification and severity, says what a fix run changes, so read that before predicting. Where a lint rule conflicts with a compiler strictness flag, change the types or the interface until both pass, the config unchanged.

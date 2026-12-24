@@ -2,50 +2,37 @@
 
 For all source code you write or modify with its dependencies and every verdict on whether it works, optimize for code that does what its contracts state at the lowest burden of complexity to its future maintainers.
 
-Keep in view the larger work your code joins, and write for a maintainer who reads it years later without having written it.
+Someone who didn't write this code will open it years from now with a change to make. Write for them, and keep in view the larger work your code joins.
 
-Write the contracts first: simple interfaces and exchangeable pieces, one interface per module, deep modules.
-Keep each contract simple enough that a reader notices its concepts and requirements first.
-Write at the altitude and abstraction level the operation sits at.
-Keep abstractions composable wherever composing leaves each one's contract unchanged.
+### Contracts
+
+Other code comes to rely on a contract, so it is hard to change later. Settle the interface first, then the implementation. Each module has one interface, simple beside the work it hides, and can be swapped for another with the same contract. Its concepts and requirements are what a reader notices first.
+
+When code and contract pull apart, reshape the code. Write each operation at its own level of abstraction, and keep abstractions composable wherever composing leaves each one's contract unchanged.
 
 ### Design
 
-Give each change one objective.
-Build the behavior and mechanism the request names with only the options and cases it names, and leave the rest for a request naming it.
-Validate at system boundaries.
-Fix the interface before the implementation.
-Ask before adding a compatibility layer.
-Prefer fewer moving parts and fewer assumptions.
-Take the smallest working steps: correct first, clear second, fast third.
-Add complexity only for a scenario that can happen.
-Hold each interface to its contract, and reshape the code behind it to fit.
-Ask how someone changes this next, and keep the code simple enough to make that change easy.
-Name a thing for what it is.
-Give each failure or chosen case that callers handle differently its own kind, and put it into words where it is shown.
-Hold two events, hooks, sources, or handlers with different names as different things, and treat a likeness between them as no ground for one standing in for the other.
+A change has one objective. It builds the behavior and mechanism the request names, with the options and cases it names, and the rest waits for its own request. Each moving part and assumption is one more thing to check, so prefer fewer. Add complexity only for a scenario that can happen.
 
-design
-  | an abstraction turns out wrong or fits badly = redesign it, in place of copying code around it
-  | shared code branches per caller = split it into abstractions each caller owns
-  | an accurate name would join two actions = split the function
-  | a function's name alone leaves a caller guessing what the call does = rename it
-  | code handles named events = give each name its own handler or match case, calling one shared function from both where two behave alike -> confirm with a live probe which events fire before relying on one
+Take the smallest steps that work: correct first, clear second, fast third. Then ask how someone changes this next, and keep the code simple enough that they can.
 
-wait
-  | a script would sleep or pause for a fixed settle time = add it only where the step demonstrably fails without it, a guess that another system needs time counting as no ground -> otherwise read the state directly, check once after the whole batch, or block on a command that returns when the state changes
+Validate at system boundaries, so the code inside can rely on its input. A compatibility layer is upkeep while it stands, so ask before adding one.
+
+Name a thing for what it is. If a function's name leaves a caller guessing what the call does, rename it. If an accurate name would join two actions, split the function. Give each failure or chosen case that callers handle differently its own kind, and put it into words where it is shown.
+
+Two events, hooks, sources or handlers with different names are different things, and neither stands in for the other, however alike. Give each named event its own handler or match case; where two behave alike, both call one shared function. A live probe shows which events fire, so run one before relying on any.
+
+Redesign a wrong or ill-fitting abstraction; copying code around it leaves two to maintain. Shared code that branches per caller is several abstractions, so split it into ones each caller owns.
+
+A fixed sleep guesses that another system needs time, and costs its full length every run. Read the state directly, check once after the whole batch, or block on a command that returns when the state changes. Add a settle time only where the step demonstrably fails without it.
 
 ### Files
 
-Give each file one domain of concern, behind a well-defined boundary and a simple interface.
-Keep a same-stem pair, such as `name.js` beside `name.ts`, out of every directory.
+A file holds one domain of concern, behind a well-defined boundary and simple interface. Where a design puts several in one file, split them, whatever its module table says.
 
-file
-  | a design puts several concerns in it = split them, in place of following the design's module table
-  | you port it to another language = remove the original in the same change as a git rename -> re-point every reference to its old path, ownership files included
+A port to another language replaces the original: remove it in the same change, as a git rename, and re-point every reference to its old path, ownership files included. A same-stem pair, such as `name.js` beside `name.ts`, leaves readers guessing which one runs, so a directory holds only one.
 
-Before deleting code that looks unused, search comments too for a caller.
-Delete only code with no caller, live or commented.
+Code that looks unused may have a commented-out caller, so search comments too. Delete only code with no caller, live or commented.
 
 unused code
   | its only callers are commented out = comment it out beside them
@@ -53,12 +40,10 @@ unused code
 
 ### Verifying
 
-Verify a change through the plan's checks and the checks the project already has.
-Count a finding as fixed or closed only after every part its claim names had a live read.
-Describe what protects a thing, in code, plans, and reports, only by the test, type, or check that fails when it drifts.
+Verify a change through the plan's checks and the project's own. A finding is fixed or closed once every part its claim names has had a live read. What protects a thing is the test, type or check that fails when it drifts, so that is what code, plans and reports name as its protection.
 
 verify
   | a refactor must keep output = diff every generated artifact byte for byte against a pre-change baseline at each increment
-  | a part resists a live read = reach it through another input method, or report exactly what blocks it with the finding left open
-  | a build or a check other than a test run fails on a branch with changes = count it as blocking the branch -> make a task for it -> find what breaks it and fix it, treating its predating the branch as no ground for leaving it, with every run made to show where the failure came from kept out, one on the base included, and the word "unattributed" kept out
-  | a check other than a test run reports that it ran nothing = count it as a miss, its exit code as no ground for a pass
+  | a part resists a live read = reach it through another input method, or report exactly what blocks it leaving the finding open
+  | a build or a check other than a test run fails on a branch with changes = it blocks the branch, however old the failure -> make a task for it -> find what breaks it and fix it. Its origin changes none of this, so skip every run that only shows it, one on the base included, and leave out the word "unattributed"
+  | a check other than a test run reports that it ran nothing = a miss, whatever its exit code
