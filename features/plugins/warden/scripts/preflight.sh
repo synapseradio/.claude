@@ -34,6 +34,27 @@ DECISION=''
 STATUS=0
 
 #######################################
+# Run a guard through the command hooks.json registers for it, which decides
+# whether the guard's interpreter starts at all.
+# Globals:
+#   HOOKS_DIR
+# Arguments:
+#   $1 - the guard's file name.
+# Stdin:   the PreToolUse envelope.
+# Outputs:
+#   The guard's decision, on stdout.
+# Returns:
+#   Non-zero when hooks.json registers no command for the guard.
+#######################################
+run_registered() {
+  local command
+  command="$(jq -er --arg guard "/hooks/$1" \
+    'first(.hooks[][].hooks[].command | select(contains($guard)))' \
+    "${HOOKS_DIR}/hooks.json")" || return 1
+  CLAUDE_PLUGIN_ROOT="${HOOKS_DIR%/*}" sh -c "${command}"
+}
+
+#######################################
 # Hand one envelope to one guard and record what it decided.
 # Globals:
 #   HOOKS_DIR, DECISION, STATUS
@@ -44,7 +65,11 @@ STATUS=0
 decide() {
   local guard="$1" envelope="$2" output
   STATUS=0
-  output="$(bash "${HOOKS_DIR}/${guard}" <<<"${envelope}")" || STATUS=$?
+  if [[ "${guard}" == *.py ]]; then
+    output="$(run_registered "${guard}" <<<"${envelope}")" || STATUS=$?
+  else
+    output="$(bash "${HOOKS_DIR}/${guard}" <<<"${envelope}")" || STATUS=$?
+  fi
   if [[ -z "${output}" ]]; then
     DECISION='allow'
     return 0
@@ -311,6 +336,15 @@ main() {
   check deny-git-amend.sh deny 'amends a commit' \
     'git -C /tmp/repo commit --amend --no-edit'
   check deny-git-amend.sh allow 'commits anew' 'git commit -m "fix: x"'
+
+  check deny-costly-rm.py deny 'deletes the home directory' \
+    "rm -rf \"\$HOME\""
+  check deny-costly-rm.py deny 'deletes a system folder' 'rm -rf /usr'
+  check deny-costly-rm.py deny 'empties the temp folder' 'rm -rf /tmp/*'
+  check deny-costly-rm.py deny 'deletes an unknown folder' "rm -rf \$DIR"
+  check deny-costly-rm.py allow 'deletes one temp folder' \
+    'rm -rf /tmp/build-1'
+  check deny-costly-rm.py allow 'deletes one file' 'rm notes.md'
 
   if write_hook_repo; then
     check_in_repo deny-unsafe-soft-reset.sh deny 'resets the default branch' \

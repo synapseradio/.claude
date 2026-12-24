@@ -69,6 +69,12 @@
 						"command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-permission-bypass.sh\"",
 						"timeout": 5,
 						"statusMessage": "Checking the command for a Claude session with permissions bypassed"
+					},
+					{
+						"type": "command",
+						"command": "input=\"$(cat)\"; case \"${input}\" in *[!A-Za-z-]rm[\\ \\\\]* | *\\\\[nt]rm[\\ \\\\]*) for python in /usr/bin/python3 python3; do if \"${python}\" -I -S -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then printf '%s' \"${input}\" | \"${python}\" -I -S \"${CLAUDE_PLUGIN_ROOT}/hooks/deny-costly-rm.py\"; break; fi; done ;; esac",
+						"timeout": 5,
+						"statusMessage": "Checking what a recursive rm would delete"
 					}
 				]
 			},

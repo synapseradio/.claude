@@ -15,11 +15,8 @@ setup() {
 }
 
 @test "every command in hooks.json runs a guard file that exists" {
-  local plugin="${BATS_TEST_DIRNAME}/.." command path
-  # The text hooks.json holds, which the harness expands and this test must
-  # not (SC2016).
-  # shellcheck disable=SC2016
-  local prefix='bash "${CLAUDE_PLUGIN_ROOT}/'
+  local plugin="${BATS_TEST_DIRNAME}/.." command path pattern
+  pattern='"\$\{CLAUDE_PLUGIN_ROOT\}/(hooks/[A-Za-z0-9_-]+\.(sh|py))"'
   local -a commands=()
   while IFS= read -r command; do
     commands+=("${command}")
@@ -30,12 +27,11 @@ setup() {
     return 1
   }
   for command in "${commands[@]}"; do
-    [[ "${command}" == "${prefix}"hooks/*.sh\" ]] || {
-      echo "not a guard run by bash from the plugin root: ${command}" >&2
+    [[ "${command}" =~ ${pattern} ]] || {
+      echo "not a guard run from the plugin root: ${command}" >&2
       return 1
     }
-    path="${command#"${prefix}"}"
-    path="${path%\"}"
+    path="${BASH_REMATCH[1]}"
     [[ -f "${plugin}/${path}" ]] || {
       echo "hooks.json runs ${path}, which does not exist" >&2
       return 1

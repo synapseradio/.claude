@@ -33,10 +33,13 @@ Run these two commands in Claude Code, with the path of your copy of this reposi
 | `deny-eval` | Bash | Running `eval` |
 | `deny-git-amend` | Bash | `git commit --amend`; make a new commit or a `git commit --fixup` instead |
 | `deny-unsafe-soft-reset` | Bash | A `git reset --soft` that could lose work or rewrite published history; one over unpushed commits on a feature branch, as the command's first step, passes |
+| `deny-costly-rm` | Bash | A recursive `rm` that reaches `/` or a folder directly inside it or `/private`, your home directory or a folder directly inside it, the root of a git repository or worktree, a whole temp folder, every match of a wildcard directly under one of these, or a folder the command text leaves unknown |
 | `deny-permission-bypass` | Bash, Write, Edit, MultiEdit | Starting a Claude session with permission checks bypassed, and writing a script or settings file that would start one: a `claude` command given the skip-permissions flag or the bypass permission mode, and a file or command that writes a launch shape together with one of those tokens. A launch shape is `claude` at the start of a line, after a shell operator, or as a quoted string such as `["claude", "-p"]`, or a name from the Agent SDK. The same pair inside the inline code of `python`, `node`, `bun`, `deno`, `ruby`, or `perl` (`-c`, `-e`, `--eval`, `-p`, `--print`, also behind `env` or `uv run`) is refused too. A `settings*.json` file may not set the bypass mode. A search for the words, prose or inline markdown code that mentions `claude` beside a token, and `claude` in another permission mode, pass |
 | `deny-unset-model` | Agent | A subagent spawn that names no model, unless it is a fork or its agent definition pins one, and a `critic` or `Plan` spawn on haiku |
 
-`hooks/deny-rm.sh` ships switched off, so warden lets every `rm` through. To refuse an `rm` of anything git cannot restore, add an entry for the script under the `Bash` matcher in `hooks/hooks.json`.
+`deny-costly-rm` catches the common ways to write a recursive `rm` and leaves the rest to Claude Code's own permission check. It needs Python 3.9 or later, as `/usr/bin/python3` or on your `PATH`; without one, it lets every `rm` through.
+
+`hooks/deny-rm.sh` ships switched off. To refuse an `rm` of anything git cannot restore, add an entry for the script under the `Bash` matcher in `hooks/hooks.json`.
 
 ## When a guard steps in
 
