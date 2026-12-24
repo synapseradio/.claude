@@ -504,42 +504,44 @@ For every file you write or change that a model acts on as instructions, a CLAUD
 - stem: the filename without .md
 - marker: `<!-- rule: stem -->` alone on its line at column 0
 - opener: one sentence, "For every X" or "In every context and every turn", X the rule's whole scope, then "optimize for" one quality in one clause
-- terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, its warrant left out
+- terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, reasons saved for the instructions
 - shared term: a term the core-rules body glosses, the body the config's `defaults` give every context
-- halt: a sentence bounding its paragraph's or section's acts: the act in place of the excluded one, as "Delete a file with `trash <path>`."; "X only on Y."; "Keep X out of Y."; or "Treat X as no ground for Y."
 - pool: `rulesets/rules/`, one file per rule, `<name>.md` its default form and `<name>@<variant>.md` a variant, each a complete body
 - config: `rulesets/config.yaml`, whose references deliver pool files: `defaults` to every context, a condition block to each context its condition on model, agent, kind, tools, or flag matches, and a set under `sets:` wherever a reference spreads it
 - render: a file under `rulesets/-render/` that `render` writes, composed pool bodies each under its marker
 - `$CLI`: `uv run --no-project python features/plugins/rulesets/lib/rulesets/cli.py`, run from the repository root, each command closing on `--root rulesets`
 
-Order a rules file: marker, one blank line, `## stem`, opener, terms block, instructions. Keep `paths:` frontmatter above the marker on a path-scoped rule, its globs matching file paths. Write a condition clause, "When you are X" for one, as an arm. Keep the case for the rule out of every paragraph.
-Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`. Keep the marker and frontmatter out of every pool file.
+Describe the thing. Trust the reader with it.
 
-Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, each arm on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
+A model follows what its instructions say, and it picks up how they say it: the voice, the stance, what they assume about the reader. So every instruction file is a sample of the work it asks for, and a stance is taught by a sentence that holds it.
 
-Write every directive as the act to take, turning a negation, "never" for one, into a halt.
-Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Close every out: a departure rests only on the user's licence or a fact a reader can check.
-Keep a fact only where an instruction cannot run without it, a config path for one.
+Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others.
 
-halt
-  | it covers fewer cases than the negation it replaced = name an act for each case it dropped
+Put the reason beside the act. A reader who knows why can handle the case the file never names. State the objective and the bounds, and the act is theirs.
 
-cut sentence
-  | it described a failure mode = write the halt or arm guarding against it
-  | it carried a stance = write the instruction enacting it
+"Short" means something different to each reader. A bound they can test on the artifact, such as "one thought to a sentence", means the same to all and outlasts a fixed count. A departure rests on the user's licence or a fact a reader can check.
 
-Let a person appear as a source or as someone the practice serves. Hold a rule as a prompt rather than source: state the objective and the bounds, and let the reader carry the act.
+People appear as sources, or as those the practice serves.
 
-Let each line below the terms block state a test runnable on the artifact or a stance the reader holds. Gloss every term the file coins in its terms block, and use a shared term in place of a gloss of your own. Keep every rule distinct and standing on its own text plus the shared terms, naming and linking no other rule or rules file.
-Keep every name the governed repository's source defines, a file path for one, out of a rule, keeping only a command or config path an instruction cannot run without, and state the principle each name left out served.
+### Layout
+
+A rules file runs marker, one blank line, `## stem`, opener, terms block, instructions. On a path-scoped rule, `paths:` frontmatter sits above the marker, its globs matching file paths. The opener holds the whole scope, and a condition such as "When you are X" goes in a guard block.
+A pool file starts at `## stem`, the stem cut at any `@`. The render writes the marker and the config decides delivery, so the body is all it holds.
+
+Instructions come in paragraphs or `###` sections, each on one concern, and each definition of a kind has its own. Cases map to acts in a guard block, one case to a line. A procedure's sentences run in step order. A `###` label goes where a scanning reader looks for it or other prose cites it. A fence marks a template the model emits.
+
+The terms block glosses what the file coins; shared terms are already with every reader. Each line below that block is a test to run on the artifact, a stance, or the reason for either.
+
+A rule may reach someone who holds none of the others, so it names and links no other rule. Each has its own job and stands on its own text plus the shared terms. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and a command or config path only where an instruction needs it to run.
 
 coined term
   | it collides with a shared term or with a term another body coins = rename it or qualify it into a distinct phrase
 
 ### Routing
 
-Route content before writing it.
-Keep every pointer at a skill out of the pool, apart from the one rule whose topic is which skill loads when, which gives each skill that must load at a moment one sentence naming the skill and the moment.
+Where an instruction lives decides who reads it and when, so route before writing.
+One pool rule holds which skill loads when, one line naming each skill and its moment. The other rules leave skills to it.
+A rule's default form is written for sonnet and above. What haiku alone needs said goes in `<name>@haiku.md`, leaving the others' text unchanged.
 
 placing content
   | an invariant every context holds = a pool file the config's `defaults` reach
@@ -560,21 +562,22 @@ placing content
       CLAUDE.md carries the user's greeting alone
   | otherwise = ask the user where it goes
 
-Write a hook's message as the act it asks of its reader.
+A hook speaks at the moment of an act, so its message is the act it asks for.
 
 doc page
   | it would restate an instruction a tool's config holds = link the config
 
 ### Changing a rule
 
-Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
-Before proposing a rewording of the user's own instruction text, state what the new text adds that theirs lacks -> where it adds nothing, keep theirs.
-Leave the final wording of instruction text to an instruction-writing delegate.
-Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
-Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
-Run a rewrite pass from a fixed list of changes, finishing each file in one visit.
-Treat a count taken on a rewrite's text, of its lines or its commas for one, as no measure of it.
-Keep every test that asserts on an instruction file's wording out of the suites.
+Each line answers a failure somebody saw, and few say which, so an idle-looking one may be at work. Whether a line goes is the user's decision.
+
+A rule changes on the user's instruction or on cited evidence, a primary text by URL for one. The change adds a line or sharpens one, and every directive it touches keeps its meaning. Its worth shows in the outputs the rule steers, whatever work it asks of an agent.
+
+The user's own instruction text is theirs. Before proposing a rewording, say what the new text adds; where it adds nothing, theirs stays. Final wording is an instruction-writing delegate's work.
+
+Two pool rules can merge only where every context receives both or neither, which `$CLI explain` shows for each.
+A rewrite pass works from a fixed list of changes and finishes each file in one visit. Its measure is what readers then do, whatever its count of lines or commas.
+Wording is here to be improved, so the test suites leave it free.
 
 rules
   | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
@@ -584,8 +587,8 @@ removal
 
 ### Syncing the render
 
-Hold a variant file as the body replacing its default form in each context a config block sets that variant for, and the default form as the body every other context receives. Leave CLAUDE.md unmarked. Edit whichever side is in hand, a pool file or its section of a render, keeping the render's marker lines. Edit a render only to `split` it back.
-Edit a rules file one tool call per step.
+Each context receives one body of a rule: the variant a config block sets for it, or the default form. CLAUDE.md carries no marker.
+The pool is the source, and `render` writes every render afresh from it. An edit in a render lasts once `split` carries it back. `split` finds rules by their marker lines, so those stay as they are. Edit whichever side is in hand, one tool call per step.
 
 render edit
   | the edit landed in a render = run `$CLI split <render>` before any `render` run
@@ -1036,19 +1039,30 @@ For every agent file under `agents/` you write or change, optimize for an agent 
 
 - the agent's tier: the ruleset tier of the model a spawn call names for it, the session's where it runs as the session's main agent
 
-Hold the body as the system prompt of every spawn whose `subagent_type` names the agent. Hold the frontmatter as the source of the tools. Hold the call as the source of the task prompt, the model and the effort. Treat the description as the trigger a router matches on. Keep trigger sentences out of the body. Write a body that runs on its own text plus the bodies the agent's tier delivers.
+An agent is assembled from three places. The file's body is the system prompt of every spawn whose `subagent_type` names the agent. The frontmatter supplies its tools, and the description a router matches on. The call brings the task prompt, the model and the effort.
+
+So each thing has a home. Triggers live in the description, which the router reads before any body. Task content lives in the call. Stance lives in the file, where every run meets it. A run's scope comes from its request.
+
+The body runs on its own text and the rules its tier delivers.
 
 delivered line
   | a ruleset body the agent's tier delivers carries it = keep it out of the agent body, restating at most the one clause the body rests on
 
-Give the frontmatter a name and a description, and tools where the agent holds fewer than all. Keep `model` and `effort` out of the frontmatter, since each spawn call sets both.
-Write the description as one broad statement of the request kind, quoting a phrase only where a router would otherwise misroute, with one line naming the work it leaves to others.
+### The frontmatter
 
-Write the body as prose addressed to the agent. Open on a heading naming the agent, then an opening that states its job and what it returns, and only those. Write instruction-only sentences under headings that name territories, each paragraph opening on its point, on the imperative where it instructs. For each setting a caller may override, give its range and its default. Write the procedure in the order it runs, each stage opening on what it does. Write a constraint as an instruction that holds on every turn, and a prohibition in an affirmative form: a replacement act, the act to take in place of the excluded one, "Move a branch ref with `git reset --soft`." for one; a gate, "X only on Y."; an omission, "Keep X out of Y."; or a ground, "Treat X as no ground for Y." Say what the return carries and the line it opens on. Name a skill with the moment it loads, "Invoke the thinkies:decompose skill on the question as soon as it arrives." for one.
+It gives a name and a description, and tools where the agent holds fewer than all. Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key.
 
-Name in example use cases the ways a caller may scope a run, with command grammar kept out. Close on one worked example, placed where the procedure could be read two ways: a natural request, the return it produces, and a sentence naming what the example shows.
+The description is one broad statement of the kind of request the agent takes. Its neighbours describe their own work, so a plain account of this agent's territory lets a router tell them apart. Quote a phrase only where a router would otherwise misroute.
 
-Keep task content in the call only. Keep stance in the file only. Let a run take its scope from the request only.
+### The body
+
+Write to the agent in prose, as to a colleague about to start. A heading names it, and the opening holds two facts, its job and what it returns. Later headings name territories, and each paragraph opens on its point, in the imperative where it instructs, its reason close by.
+
+The procedure runs in the order the agent will, each stage opening on what it does. A setting the caller may override comes with its range and its default. A constraint holds on every turn, so write it as something true of the work, with the act that follows: "The working tree holds unfinished edits. Move the branch ref with `git reset --soft`, which leaves them in place."
+
+Say what the return carries and the line it opens on. Name a skill with the moment it loads, as in "Invoke the thinkies:decompose skill on the question as soon as it arrives."
+
+Example use cases show, in a caller's natural words, the ways a run may be scoped. One worked example closes the body, placed where the procedure could be read two ways: a natural request, the return it produces, and a sentence naming what the example shows.
 
 <!-- rule: writing-code -->
 ## writing-code
@@ -1110,15 +1124,16 @@ plan
   | the Skill tool is in hand and the skill listing names `runbook:runbook` = run it and plan by its loop
   | otherwise = plan by the lines below
 
-Write for an executor holding only the plan file and each file it names by absolute path.
-Until approval, change only the plan file, and outside plan mode the scratchpad.
-Keep gathering until every claim the plan rests on has a source and every fork whose result could change its next steps is settled.
-A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
-Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time.
-Leave to each piece's worker its test cases and everything inside its own paths, and stop gathering once those lines are settled.
-Keep in the plan only what its executor acts on, and put material one worker alone acts on in a file beside the plan that the plan links by absolute path.
-Land findings (evidence by path, open questions, approaches with tradeoffs) in a turn of their own -> stop -> write the plan on the framing the user picks.
-Ask for a plan's approval only through ExitPlanMode.
+The executor holds the plan file and each file it names by absolute path, so the plan says everything they act on and only that. Material one worker alone acts on goes in a file beside the plan, linked by absolute path.
+
+Until approval nothing is agreed, so the plan file is all you change, and outside plan mode the scratchpad too.
+
+Gather until every claim the plan rests on has a source and every fork that could change its next steps is settled. A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
+
+Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time. Then stop gathering. Test cases, and everything inside a worker's own paths, are that worker's.
+
+The framing is the user's pick, made from findings: evidence by path, open questions, approaches with tradeoffs. Land those in a turn of their own -> stop -> write the plan on the framing they choose.
+ExitPlanMode is how a plan asks for approval.
 
 <!-- rule: writing-plugins -->
 ## writing-plugins
@@ -1127,23 +1142,30 @@ For every plugin you write or change and every setting a plugin covers, optimize
 
 - generated render: a file a command composes from rule bodies
 
-Ship in a plugin the mechanism alone, with every credential, private path, account identifier, and credential helper kept out, and every piece of its author's own content, a rule body, a pinned model identifier, or a generated render for one. Give a plugin a scaffold command where a corpus would ship, and keep it working on an empty corpus and for a second person who installs it owning nothing. Build every plugin test's fixtures synthetic in a temporary directory, with the real configuration tree kept out. Validate a credential helper by its existence, executability, and mode alone, with every run of it kept out. Before writing a plugin file, name the layer that catches a leak and the one command a reviewer runs to check it.
+What ships is the mechanism. Credentials, credential helpers, private paths and account identifiers belong to one person, and so does the author's own content: a rule body, a pinned model identifier, a generated render. Where a corpus would ship, a scaffold command starts each installer's own, and the plugin works for someone who owns nothing, on an empty corpus.
 
-Keep a plugin working for a stranger who brings a configuration of their own, customizable through the override points it documents, a user-owned file or an environment variable. Keep the user's own settings, rules, and files out of every plugin's reads and assumptions. Treat a plugin's covering a setting as no ground for dropping, loosening, or reshaping that setting, and a fit with one configuration as no ground for changing a plugin.
+A shipped leak is public. Before writing a plugin file, name the layer that catches one and the one command a reviewer runs to check it.
+
+Plugin tests build synthetic fixtures in a temporary directory, so they pass on any machine and leave the real configuration tree alone. Running a credential helper hands over the credential; its existence, executability and mode are enough to validate it.
+
+The stranger shapes a plugin through the override points it documents, a user-owned file or an environment variable, and those are all it reads or assumes of anyone's settings, rules and files. A plugin can be switched off, so a setting it covers stays as it was. It belongs to everyone who installs it, so a change that only suits one configuration goes in that configuration.
 Before editing a plugin or pruning a setting it overlaps, check whether the change behaves the same under another configuration -> where it differs, move the user-specific part into the user's own files or the plugin's override point.
 
 ### Versions
 
-Bump a plugin's or a mod's version by strict semver in the same change that alters its behavior, its `plugin.json` and its `marketplace.json` entry together.
-Classify the change by what the plugin's users lose or gain: a removed or narrowed feature, a removed guard included, major; an added feature minor; a fix patch.
-Read the plugin's bump convention from `git log -p` on its `plugin.json` before bumping.
+The version tells users what an update does. Bump a plugin's or a mod's by strict semver in the same change that alters its behavior, its `plugin.json` and its `marketplace.json` entry together.
+Classify the change by what they lose or gain: a removed or narrowed feature, a removed guard included, major; an added feature minor; a fix patch.
+Each plugin's bump convention shows in `git log -p` on its `plugin.json`, so read that first.
 
 <!-- rule: writing-skills -->
 ## writing-skills
 
 For every skill file you write or change, optimize for a skill that carries inline every instruction it needs.
 
-Keep every name of another skill, a harness, a ruleset, a vendor, a product, a model, and a machine path out of a skill's files, writing each needed instruction inline. List abilities in a skill's `compatibility` field, with product names kept out. Before packaging a skill, search it for other skills' names and for vendor and model names.
-Write the description as the skill's whole trigger: one pushy statement of what the skill does and the class of work it covers, pressing its use on every request in the class and wide enough that none reads as outside it, in about 300 characters or fewer, with every list of situations kept out.
+A skill travels to other harnesses and machines. The name of another skill, a harness, a ruleset, a vendor, a product, a model or a machine path points at nothing there, so write out the instruction it stood for. The `compatibility` field lists abilities, which any harness can match. Before packaging, search the skill for other skills', vendors' and models' names.
 
-Keep authors, works, years, URLs, and attributed quotes out of a skill's files, README install and license links aside. Write each teaching example yourself as a contrast: the quality, an antipattern showing only the failure, a pattern showing only the target on the same content where possible, then what differs, what both keep, the one variable, and the signal to look for in a draft. Let a passage describing a target quality perform it. Keep a short "such as" list inside a question inline.
+The description is the whole trigger: one pushy statement of what the skill does and the class of work it covers, pressing its use on every request in that class, in about 300 characters or fewer. A list of situations misses the next one, so name the class alone.
+
+Authors, works, years, URLs and quotes stay with the research; only the README links out, for install and license.
+
+Write each teaching example yourself as a contrast: the quality, an antipattern showing only the failure, a pattern showing only the target on the same content where possible, then what differs, what both keep, the one variable, and the signal to look for in a draft. Let a passage describing a target quality perform it. A "such as" list inside a question stays inline.

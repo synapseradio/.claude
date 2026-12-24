@@ -258,42 +258,44 @@ For every file you write or change that a model acts on as instructions, a CLAUD
 - stem: the filename without .md
 - marker: `<!-- rule: stem -->` alone on its line at column 0
 - opener: one sentence, "For every X" or "In every context and every turn", X the rule's whole scope, then "optimize for" one quality in one clause
-- terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, its warrant left out
+- terms block: `- term: gloss` lines, each term with one sense, each gloss self-contained, reasons saved for the instructions
 - shared term: a term the core-rules body glosses, the body the config's `defaults` give every context
-- halt: a sentence bounding its paragraph's or section's acts: the act in place of the excluded one, as "Delete a file with `trash <path>`."; "X only on Y."; "Keep X out of Y."; or "Treat X as no ground for Y."
 - pool: `rulesets/rules/`, one file per rule, `<name>.md` its default form and `<name>@<variant>.md` a variant, each a complete body
 - config: `rulesets/config.yaml`, whose references deliver pool files: `defaults` to every context, a condition block to each context its condition on model, agent, kind, tools, or flag matches, and a set under `sets:` wherever a reference spreads it
 - render: a file under `rulesets/-render/` that `render` writes, composed pool bodies each under its marker
 - `$CLI`: `uv run --no-project python features/plugins/rulesets/lib/rulesets/cli.py`, run from the repository root, each command closing on `--root rulesets`
 
-Order a rules file: marker, one blank line, `## stem`, opener, terms block, instructions. Keep `paths:` frontmatter above the marker on a path-scoped rule, its globs matching file paths. Write a condition clause, "When you are X" for one, as an arm. Keep the case for the rule out of every paragraph.
-Order a pool file as a rules file from `## stem` on, cutting the stem at any `@`. Keep the marker and frontmatter out of every pool file.
+Describe the thing. Trust the reader with it.
 
-Set the instructions in short paragraphs or `###` sections, each on one concern. Give each definition of a kind its own paragraph. Map cases to acts in a guard block, each arm on its own line. Order a procedure's sentences as its steps run. Close each paragraph and section on its halts. Head a section with a `###` label where a scanning reader looks for it or other prose cites it. Fence only a template the model emits.
+A model follows what its instructions say, and it picks up how they say it: the voice, the stance, what they assume about the reader. So every instruction file is a sample of the work it asks for, and a stance is taught by a sentence that holds it.
 
-Write every directive as the act to take, turning a negation, "never" for one, into a halt.
-Write a fact as an instruction with a stance verb. Write a vague qualifier, "short" for one, as a bound testable on the artifact, in place of a static count. Close every out: a departure rests only on the user's licence or a fact a reader can check.
-Keep a fact only where an instruction cannot run without it, a config path for one.
+Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others.
 
-halt
-  | it covers fewer cases than the negation it replaced = name an act for each case it dropped
+Put the reason beside the act. A reader who knows why can handle the case the file never names. State the objective and the bounds, and the act is theirs.
 
-cut sentence
-  | it described a failure mode = write the halt or arm guarding against it
-  | it carried a stance = write the instruction enacting it
+"Short" means something different to each reader. A bound they can test on the artifact, such as "one thought to a sentence", means the same to all and outlasts a fixed count. A departure rests on the user's licence or a fact a reader can check.
 
-Let a person appear as a source or as someone the practice serves. Hold a rule as a prompt rather than source: state the objective and the bounds, and let the reader carry the act.
+People appear as sources, or as those the practice serves.
 
-Let each line below the terms block state a test runnable on the artifact or a stance the reader holds. Gloss every term the file coins in its terms block, and use a shared term in place of a gloss of your own. Keep every rule distinct and standing on its own text plus the shared terms, naming and linking no other rule or rules file.
-Keep every name the governed repository's source defines, a file path for one, out of a rule, keeping only a command or config path an instruction cannot run without, and state the principle each name left out served.
+### Layout
+
+A rules file runs marker, one blank line, `## stem`, opener, terms block, instructions. On a path-scoped rule, `paths:` frontmatter sits above the marker, its globs matching file paths. The opener holds the whole scope, and a condition such as "When you are X" goes in a guard block.
+A pool file starts at `## stem`, the stem cut at any `@`. The render writes the marker and the config decides delivery, so the body is all it holds.
+
+Instructions come in paragraphs or `###` sections, each on one concern, and each definition of a kind has its own. Cases map to acts in a guard block, one case to a line. A procedure's sentences run in step order. A `###` label goes where a scanning reader looks for it or other prose cites it. A fence marks a template the model emits.
+
+The terms block glosses what the file coins; shared terms are already with every reader. Each line below that block is a test to run on the artifact, a stance, or the reason for either.
+
+A rule may reach someone who holds none of the others, so it names and links no other rule. Each has its own job and stands on its own text plus the shared terms. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and a command or config path only where an instruction needs it to run.
 
 coined term
   | it collides with a shared term or with a term another body coins = rename it or qualify it into a distinct phrase
 
 ### Routing
 
-Route content before writing it.
-Keep every pointer at a skill out of the pool, apart from the one rule whose topic is which skill loads when, which gives each skill that must load at a moment one sentence naming the skill and the moment.
+Where an instruction lives decides who reads it and when, so route before writing.
+One pool rule holds which skill loads when, one line naming each skill and its moment. The other rules leave skills to it.
+A rule's default form is written for sonnet and above. What haiku alone needs said goes in `<name>@haiku.md`, leaving the others' text unchanged.
 
 placing content
   | an invariant every context holds = a pool file the config's `defaults` reach
@@ -314,21 +316,22 @@ placing content
       CLAUDE.md carries the user's greeting alone
   | otherwise = ask the user where it goes
 
-Write a hook's message as the act it asks of its reader.
+A hook speaks at the moment of an act, so its message is the act it asks for.
 
 doc page
   | it would restate an instruction a tool's config holds = link the config
 
 ### Changing a rule
 
-Hold every line of an existing rule as written against a failure seen in practice. Change a rule on the user's instruction or on cited evidence, a primary text by URL for one. Change a rule by adding or sharpening lines, keeping every touched directive's meaning. Weigh a change by the outputs the rule steers, in place of the work it asks of an agent.
-Before proposing a rewording of the user's own instruction text, state what the new text adds that theirs lacks -> where it adds nothing, keep theirs.
-Leave the final wording of instruction text to an instruction-writing delegate.
-Merge two pool rules only where every context receives both or neither, checked with `$CLI explain` on each.
-Treat a line's apparent idleness as no ground for removing it. Remove a line only on the user's approval.
-Run a rewrite pass from a fixed list of changes, finishing each file in one visit.
-Treat a count taken on a rewrite's text, of its lines or its commas for one, as no measure of it.
-Keep every test that asserts on an instruction file's wording out of the suites.
+Each line answers a failure somebody saw, and few say which, so an idle-looking one may be at work. Whether a line goes is the user's decision.
+
+A rule changes on the user's instruction or on cited evidence, a primary text by URL for one. The change adds a line or sharpens one, and every directive it touches keeps its meaning. Its worth shows in the outputs the rule steers, whatever work it asks of an agent.
+
+The user's own instruction text is theirs. Before proposing a rewording, say what the new text adds; where it adds nothing, theirs stays. Final wording is an instruction-writing delegate's work.
+
+Two pool rules can merge only where every context receives both or neither, which `$CLI explain` shows for each.
+A rewrite pass works from a fixed list of changes and finishes each file in one visit. Its measure is what readers then do, whatever its count of lines or commas.
+Wording is here to be improved, so the test suites leave it free.
 
 rules
   | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
@@ -338,8 +341,8 @@ removal
 
 ### Syncing the render
 
-Hold a variant file as the body replacing its default form in each context a config block sets that variant for, and the default form as the body every other context receives. Leave CLAUDE.md unmarked. Edit whichever side is in hand, a pool file or its section of a render, keeping the render's marker lines. Edit a render only to `split` it back.
-Edit a rules file one tool call per step.
+Each context receives one body of a rule: the variant a config block sets for it, or the default form. CLAUDE.md carries no marker.
+The pool is the source, and `render` writes every render afresh from it. An edit in a render lasts once `split` carries it back. `split` finds rules by their marker lines, so those stay as they are. Edit whichever side is in hand, one tool call per step.
 
 render edit
   | the edit landed in a render = run `$CLI split <render>` before any `render` run

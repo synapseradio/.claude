@@ -57,12 +57,13 @@ plan
   | the Skill tool is in hand and the skill listing names `runbook:runbook` = run it and plan by its loop
   | otherwise = plan by the lines below
 
-Write for an executor holding only the plan file and each file it names by absolute path.
-Until approval, change only the plan file, and outside plan mode the scratchpad.
-Keep gathering until every claim the plan rests on has a source and every fork whose result could change its next steps is settled.
-A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
-Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time.
-Leave to each piece's worker its test cases and everything inside its own paths, and stop gathering once those lines are settled.
-Keep in the plan only what its executor acts on, and put material one worker alone acts on in a file beside the plan that the plan links by absolute path.
-Land findings (evidence by path, open questions, approaches with tradeoffs) in a turn of their own -> stop -> write the plan on the framing the user picks.
-Ask for a plan's approval only through ExitPlanMode.
+The executor holds the plan file and each file it names by absolute path, so the plan says everything they act on and only that. Material one worker alone acts on goes in a file beside the plan, linked by absolute path.
+
+Until approval nothing is agreed, so the plan file is all you change, and outside plan mode the scratchpad too.
+
+Gather until every claim the plan rests on has a source and every fork that could change its next steps is settled. A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
+
+Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time. Then stop gathering. Test cases, and everything inside a worker's own paths, are that worker's.
+
+The framing is the user's pick, made from findings: evidence by path, open questions, approaches with tradeoffs. Land those in a turn of their own -> stop -> write the plan on the framing they choose.
+ExitPlanMode is how a plan asks for approval.
