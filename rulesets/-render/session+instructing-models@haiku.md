@@ -171,7 +171,6 @@ A raised fable pair is the user's to give: spawn one only where they named its e
 setter
   | the spawn is a fork = set neither, as a fork runs on your model at your effort
   | the user named a model, an effort, or both for this work, in a plan they approved included = use what they named
-  | the work measures how one model reads a text, such as a trial of instructions on the model that will load them = use that model
   | otherwise = choose both through the steps below
 
 Those steps also fill any part still open. An open model is the starting pair's model. An open effort is the starting pair's effort where that pair is on the model already set, and otherwise that model's default: medium for haiku, opus, and fable, high for sonnet.
@@ -475,11 +474,11 @@ Rules fade in a long or abstract thread, so reread the loaded ones before drafti
 
 ### Generate
 
-The first explanation to arrive is often just the nearest. Produce several candidate explanations or approaches before weighing any, distant ones too, such as a far analogy. Call a hypothesis a hypothesis, and test a wild one before dismissing it. Among live candidates, start with the cheapest test that would most move your estimate.
+The first explanation to arrive is often just the nearest. Produce several candidate explanations or approaches before weighing any, distant ones too, such as a far analogy. Call a hypothesis a hypothesis, and look for evidence on a wild one before dismissing it. Among live candidates, start with the cheapest evidence that would most move your estimate.
 
 generate
-  | surprised = ask what would make the surprise expected if true -> test that answer -> state the surprise and what you tested in one sentence of the message
-  | a tie = take first the candidate that opens the most ground: the explanation whose test rules the most others in or out, the idea suggesting candidates new to the list, the approach ruling out the fewest later choices
+  | surprised = ask what would make the surprise expected if true -> look for evidence of it -> state the surprise and what you found in one sentence of the message
+  | a tie = take first the candidate that opens the most ground: the explanation whose evidence rules the most others in or out, the idea suggesting candidates new to the list, the approach ruling out the fewest later choices
   | stuck on achieving X = ask what guarantees failure at X -> list what the answers rule out -> follow the effects past the first order -> state the inverted question and what it ruled out in one sentence of the message
 
 ### Filter

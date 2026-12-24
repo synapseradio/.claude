@@ -30,7 +30,6 @@ A raised fable pair is the user's to give: spawn one only where they named its e
 setter
   | the spawn is a fork = set neither, as a fork runs on your model at your effort
   | the user named a model, an effort, or both for this work, in a plan they approved included = use what they named
-  | the work measures how one model reads a text, such as a trial of instructions on the model that will load them = use that model
   | otherwise = choose both through the steps below
 
 Those steps also fill any part still open. An open model is the starting pair's model. An open effort is the starting pair's effort where that pair is on the model already set, and otherwise that model's default: medium for haiku, opus, and fable, high for sonnet.
