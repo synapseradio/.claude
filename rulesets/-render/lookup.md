@@ -10,8 +10,8 @@ For every lookup and every Jira or Notion read and write, optimize for an answer
 
 ### The lookup
 
-Read documentation at the version the question names, or at the version the lockfile resolves where it names none.
-Put a year in a query only where the user supplies one.
+Behavior changes between versions. Read documentation at the version the question names, else at the one the lockfile resolves.
+A year narrows a query, so it comes from the user.
 
 lookup start
   | the subject is third-party = fetch the publisher's online documentation first, through the online lookup and the documentation-site steps below, before any probe, any read of installed source, or any further run of the tool
@@ -22,7 +22,7 @@ online lookup
   | otherwise = use the session's web search tools, such as the linkup MCP tools
 
 tool call
-  | it fails = read the error before choosing the next step, and treat the recollection that produced the call as no ground for a retry
+  | it fails = read the error before choosing the next step. The call came from recollection, so a retry needs something newer
 
 ### Jira and Notion
 
@@ -30,15 +30,16 @@ service tool
   | the service's CLI is on PATH, such as `acli jira` or `ntn` = run it as a direct shell command, in place of a wrapping shell, the service's MCP tools, or a new SDK script -> read `<command> --help` for flags before a write
   | otherwise = use the service's MCP tools, or report the service out of reach where the session holds none
 
-Keep using an existing SDK script that works, and hold each tool's reach as what its credentials can see, its miss no evidence of absence.
+An existing, working SDK script stays in use.
+A tool sees only what its credentials can see, so a miss leaves open whether the thing exists.
 
 ### A documentation site
 
-Before fetching a page from a documentation site by any tool, a package's reference pages included, run `curl -sfL "$origin/llms.txt"` in Bash with `$origin` the URL's scheme and host.
+A site's `llms.txt` is its index. Before fetching a page from a documentation site by any tool, a package's reference pages included, run `curl -sfL "$origin/llms.txt"` in Bash with `$origin` the URL's scheme and host.
 Fetch llms.txt and llms-full.txt only through a direct curl call.
 
 docs
-  | the task needs the whole docs set = save `curl -sfL "$origin/llms-full.txt"` to the branch's scratchpad directory and read it by line range, in place of reading it into context whole
+  | the task needs the whole docs set = save `curl -sfL "$origin/llms-full.txt"` to the branch's scratchpad directory and read it by line range, since the whole would crowd your context
   | the index lists a page that answers the question = scrape that page
   | otherwise = scrape the page as usual
 
@@ -58,8 +59,8 @@ Hearsay is every other source, whatever its publisher.
 
 Place each source on a rung before citing it.
 Cite the highest rung reached by URL or path, naming the rung in the same sentence where it sits below publisher.
-Take hearsay as a lead toward a higher rung, and keep it out of every citation.
-Cite a number to the measurement it came from, in place of a page that repeats it.
+Hearsay is a lead toward a higher rung, so it stays out of every citation.
+A number belongs to its measurement, so cite that over a page repeating it.
 
 source rungs
   | a run's output contradicts a third-party subject's documentation = check the documentation's version against the installed version the lockfile or `--version` reports -> refetch the documentation at the installed version -> where the two still disagree, find the cause with the cheapest check that settles it before building on either -> name the disagreement, each version, and what settled it

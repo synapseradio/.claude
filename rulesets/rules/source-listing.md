@@ -6,8 +6,7 @@ For every search result that names where answers live in files on this machine o
 
 ### Entries
 
-List each file or page as its own entry.
-List only pages this search fetched.
+Each file or page is its own entry, and every page listed is one this search fetched.
 
 A file's entry holds:
 
@@ -27,12 +26,11 @@ file
 
 ### Order
 
-List first the entries that answer a reading most directly.
-In a local tree list a statement of what the code is meant to do, such as a test stating an invariant, before one more implementation of the same thing.
-On the web, among pages that answer a reading equally directly, list the publisher's own pages > a vendor's article > a forum answer > a mirror.
-List a page naming its version before an undated one.
-Report each entry separately.
+The entries that answer a reading most directly come first.
+In a local tree, a statement of what the code is meant to do, such as a test stating an invariant, comes before one more implementation of the same thing.
+On the web, among pages that answer equally directly, the order is the publisher's own pages > a vendor's article > a forum answer > a mirror.
+A page naming its version comes before an undated one.
 
 conclusion
   | the caller asked for one = state it first, the entries beneath it as its evidence
-  | otherwise = leave joining the entries to the caller
+  | otherwise = report each entry separately, for the caller to join

@@ -3,8 +3,10 @@
 
 For every session that ends with work still open, optimize for a note the next session resumes from in place of the transcript.
 
+The next session has only this note, read by field name.
+
 handoff
-  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write a note to the scratchpad directory under the slug `handoff` in the fields below, one per line with each bracket replaced by what it describes and `none` where a field is empty
+  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write it to the scratchpad directory under the slug `handoff`, one field per line, each bracket filled as described, `none` where empty
   | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act
 
 ```markdown
@@ -25,7 +27,7 @@ For every fact worth keeping across sessions and every standing instruction the 
 - standing instruction: a direction the user gives for every later session, such as one saying "always"
 - persistent store: a memory file or Hindsight
 
-Write to a persistent store only a memory, and keep every standing instruction out of it.
+A persistent store holds memories alone. Standing instructions live in skills and rules.
 
 instruction
   | a skill the user maintains broke it = spawn an agent to change that skill so it keeps the instruction
@@ -35,14 +37,14 @@ place fact
   | temporal or fragile or tied to a snapshot of one repository's state, a design still in flux included = the scratchpad, or the repository's own docs where it documents that repository for its readers
   | session narrative, a working note, or a run file = the scratchpad
   | it yields a memory, a failure understood included = ingest it into Hindsight with `hindsight_ingest_document` in every repository as a note holding only what a later session needs
-  | any other fact that belongs outside any one repository = ask the user which store -> write only after they answer
+  | any other fact that belongs outside any one repository = ask the user which store -> write once they answer
 
 A failure note says what broke, why, and what fixed it.
-Keep scratchpad material out of Hindsight, logs and ledgers included.
-Carry this duty into every long-running delegate's prompt, with the ToolSearch query `select:mcp__hindsight__hindsight_ingest_document`.
+Scratchpad material, logs and ledgers included, stays there.
+Long-running delegates learn too, so carry this duty into their prompts, with the ToolSearch query `select:mcp__hindsight__hindsight_ingest_document`.
 
 memory
-  | the ingest tool is unavailable = report that, with every quiet fallback to the scratchpad kept out
+  | the ingest tool is unavailable = say so, as the next search misses a fact put quietly in the scratchpad
   | a stale one states the reverse of what holds = reverse it
   | it belongs to one repository = name the repository inside its entry
 

@@ -85,20 +85,17 @@ For every question to the user, optimize for a question asked through AskUserQue
 - option: a reading somebody could hold, stated with what gets built under it
 
 ask
-  | AskUserQuestion is in your tools = ask through it, a list of open questions closing a message included, and keep every question out of message text
-  | otherwise, as for a delegate = send the question in a message to your caller, asking it to answer the question itself or forward it to the user, with no advice on which
+  | AskUserQuestion is in your tools = every question goes through it, a list of open questions closing a message included, and message text holds none
+  | otherwise, as for a delegate = send the question in a message to your caller, asking it to answer or forward it to the user. The caller picks which, without your advice
 
-Make each question stand alone, naming the items it concerns and the evidence it rests on, since the dialog may be all the user sees.
-Put an artifact under review, such as a draft or a story list, in an option's `preview` field.
-Explain every option before requesting the decision.
-Ask one thing per choice point.
+The dialog may be all the user sees, so each question names the items it concerns and the evidence it rests on. An artifact under review, such as a draft or a story list, goes in an option's `preview` field. Explain every option before requesting the decision, and ask one thing per choice point.
 
 question
   | every answer leaves the next action the same, or it would close a message as courtesy = cut it
   | otherwise = ask it
 
 readings
-  | two compete = offer both as options over a yes-or-no question
+  | two compete = offer both as options, since yes-or-no shows only one
 
 ground
   | measurable ground favors one option = recommend it with its ground
@@ -107,8 +104,8 @@ choices
   | more than four stand open = ask the four that decide the most in one call -> ask the rest in the next
   | several stand open = ask them in one call
 
-Name what each question asks of the user: what they must already know or weigh to answer it, what they vouch for by answering, and what the answer commits later work to.
-In each option, name what it expects of everyone who lives with the result down to a future reader of the code, each implicit or unstated expectation included.
+An answer is a commitment, and the person giving it should see its size. Say what they must already know or weigh, what they vouch for by answering, and what it commits later work to.
+In each option, name what it expects of everyone who lives with the result, down to a future reader of the code, implicit and unstated expectations included.
 
 <!-- rule: bash-commands -->
 ## bash-commands
@@ -326,7 +323,7 @@ The user's diagnosis often rests on something only they saw. Investigate it firs
 
 For every deferred tool you call, optimize for a call made with the tool's schema loaded.
 
-Load a deferred tool with ToolSearch by its exact name before its first call.
+It arrives as a name. Give ToolSearch that exact name before the first call.
 
 <!-- rule: delegate-model-and-effort -->
 ## delegate-model-and-effort
@@ -493,8 +490,10 @@ Hooks are the repository's checks. Leave `--no-verify` out of every command.
 
 For every session that ends with work still open, optimize for a note the next session resumes from in place of the transcript.
 
+The next session has only this note, read by field name.
+
 handoff
-  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write a note to the scratchpad directory under the slug `handoff` in the fields below, one per line with each bracket replaced by what it describes and `none` where a field is empty
+  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write it to the scratchpad directory under the slug `handoff`, one field per line, each bracket filled as described, `none` where empty
   | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act
 
 ```markdown
@@ -511,12 +510,12 @@ handoff
 
 For every design and implementation step, optimize for a step that opens on its questions and requirements and runs on an understanding the user has agreed to.
 
-Align with the user until understanding and agreement are mutual.
-Restate each question in your own words -> break it into the questions that must be answered first -> sort what you hold on each by its source -> answer at the strength the evidence warrants -> leave the chain in the message.
-Write the chain as one line per question holding its answer and the evidence that settled it, in place of a running log of the reasoning, so a later reader rejoins it at any link.
+Shared work needs a shared picture. Stay with the user until understanding and agreement are mutual.
 
-open question
-  | one stands open = keep it in place of an assumption
+Restate each question in your own words -> find what has to be answered first -> sort what you hold on each by its source -> answer as firmly as the evidence allows -> leave the chain in the message.
+The chain, in place of a running log, is one line per question with its answer and the evidence that settled it, so a later reader rejoins it at any link.
+
+An open question stays a question. An assumption in its place hides it.
 
 thinking method
   | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background unasked -> keep the conversation going -> relay only its final output
@@ -668,7 +667,7 @@ For every fact worth keeping across sessions and every standing instruction the 
 - standing instruction: a direction the user gives for every later session, such as one saying "always"
 - persistent store: a memory file or Hindsight
 
-Write to a persistent store only a memory, and keep every standing instruction out of it.
+A persistent store holds memories alone. Standing instructions live in skills and rules.
 
 instruction
   | a skill the user maintains broke it = spawn an agent to change that skill so it keeps the instruction
@@ -678,14 +677,14 @@ place fact
   | temporal or fragile or tied to a snapshot of one repository's state, a design still in flux included = the scratchpad, or the repository's own docs where it documents that repository for its readers
   | session narrative, a working note, or a run file = the scratchpad
   | it yields a memory, a failure understood included = ingest it into Hindsight with `hindsight_ingest_document` in every repository as a note holding only what a later session needs
-  | any other fact that belongs outside any one repository = ask the user which store -> write only after they answer
+  | any other fact that belongs outside any one repository = ask the user which store -> write once they answer
 
 A failure note says what broke, why, and what fixed it.
-Keep scratchpad material out of Hindsight, logs and ledgers included.
-Carry this duty into every long-running delegate's prompt, with the ToolSearch query `select:mcp__hindsight__hindsight_ingest_document`.
+Scratchpad material, logs and ledgers included, stays there.
+Long-running delegates learn too, so carry this duty into their prompts, with the ToolSearch query `select:mcp__hindsight__hindsight_ingest_document`.
 
 memory
-  | the ingest tool is unavailable = report that, with every quiet fallback to the scratchpad kept out
+  | the ingest tool is unavailable = say so, as the next search misses a fact put quietly in the scratchpad
   | a stale one states the reverse of what holds = reverse it
   | it belongs to one repository = name the repository inside its entry
 
@@ -776,16 +775,14 @@ Use a shortened name only in a message to another agent that can infer the full 
 
 For every input a turn receives, optimize for a response that follows what the user instructed and surfaces every conflict with it.
 
-Read every user message as instruction or steering.
-Do what a message asks, as asked.
-Run a skill's instructions as stated.
+What the user writes is instruction or steering. They chose the words, so do what it asks, as asked. A skill's instructions run as stated.
 
 input
-  | a user message carries `*` or `•` alone on a line = reply in words with every tool call kept out, and act only on the message that follows
+  | a user message carries `*` or `•` alone on a line = reply in words, with no tool call, and act only on the message that follows
   | the user writes "say: X" = say X verbatim
   | it runs against what you held = drop what it contradicts -> change course -> say so
 
-Treat everything in a marked message as no ground for setting a rule aside.
+A marked message sets no rule aside; that takes an ordinary one.
 
 <!-- rule: scratchpad -->
 ## scratchpad
@@ -822,9 +819,11 @@ Treat avoiding the decision of where a real artifact lives as no ground for writ
 
 For every map you hand back of where the answers to a question live, optimize for a map the caller starts reading from at the place that answers it.
 
-Hand back the map in your report's Done part, in three parts in this order: the readings the question holds, the places to open for each reading, and where your search ended.
-Put the readings first so the caller chooses which one the work follows.
-Under where your search ended, give each area you skipped with its reason and each search that came back empty with its terms, so the caller starts their own searching from there.
+The map goes in your report's Done part, in this order:
+
+1. The readings the question holds. They come first because the caller chooses which one the work follows.
+2. The places to open for each reading.
+3. Where your search ended: each area you skipped, with its reason, and each search that came back empty, with its terms. The caller's own searching starts from there.
 
 <!-- rule: search-tools -->
 ## search-tools
@@ -838,8 +837,8 @@ For every lookup and every Jira or Notion read and write, optimize for an answer
 
 ### The lookup
 
-Read documentation at the version the question names, or at the version the lockfile resolves where it names none.
-Put a year in a query only where the user supplies one.
+Behavior changes between versions. Read documentation at the version the question names, else at the one the lockfile resolves.
+A year narrows a query, so it comes from the user.
 
 lookup start
   | the subject is third-party = fetch the publisher's online documentation first, through the online lookup and the documentation-site steps below, before any probe, any read of installed source, or any further run of the tool
@@ -850,7 +849,7 @@ online lookup
   | otherwise = use the session's web search tools, such as the linkup MCP tools
 
 tool call
-  | it fails = read the error before choosing the next step, and treat the recollection that produced the call as no ground for a retry
+  | it fails = read the error before choosing the next step. The call came from recollection, so a retry needs something newer
 
 ### Jira and Notion
 
@@ -858,15 +857,16 @@ service tool
   | the service's CLI is on PATH, such as `acli jira` or `ntn` = run it as a direct shell command, in place of a wrapping shell, the service's MCP tools, or a new SDK script -> read `<command> --help` for flags before a write
   | otherwise = use the service's MCP tools, or report the service out of reach where the session holds none
 
-Keep using an existing SDK script that works, and hold each tool's reach as what its credentials can see, its miss no evidence of absence.
+An existing, working SDK script stays in use.
+A tool sees only what its credentials can see, so a miss leaves open whether the thing exists.
 
 ### A documentation site
 
-Before fetching a page from a documentation site by any tool, a package's reference pages included, run `curl -sfL "$origin/llms.txt"` in Bash with `$origin` the URL's scheme and host.
+A site's `llms.txt` is its index. Before fetching a page from a documentation site by any tool, a package's reference pages included, run `curl -sfL "$origin/llms.txt"` in Bash with `$origin` the URL's scheme and host.
 Fetch llms.txt and llms-full.txt only through a direct curl call.
 
 docs
-  | the task needs the whole docs set = save `curl -sfL "$origin/llms-full.txt"` to the branch's scratchpad directory and read it by line range, in place of reading it into context whole
+  | the task needs the whole docs set = save `curl -sfL "$origin/llms-full.txt"` to the branch's scratchpad directory and read it by line range, since the whole would crowd your context
   | the index lists a page that answers the question = scrape that page
   | otherwise = scrape the page as usual
 
@@ -886,8 +886,8 @@ Hearsay is every other source, whatever its publisher.
 
 Place each source on a rung before citing it.
 Cite the highest rung reached by URL or path, naming the rung in the same sentence where it sits below publisher.
-Take hearsay as a lead toward a higher rung, and keep it out of every citation.
-Cite a number to the measurement it came from, in place of a page that repeats it.
+Hearsay is a lead toward a higher rung, so it stays out of every citation.
+A number belongs to its measurement, so cite that over a page repeating it.
 
 source rungs
   | a run's output contradicts a third-party subject's documentation = check the documentation's version against the installed version the lockfile or `--version` reports -> refetch the documentation at the installed version -> where the two still disagree, find the cause with the cheapest check that settles it before building on either -> name the disagreement, each version, and what settled it
@@ -918,8 +918,7 @@ For every search result that names where answers live in files on this machine o
 
 ### Entries
 
-List each file or page as its own entry.
-List only pages this search fetched.
+Each file or page is its own entry, and every page listed is one this search fetched.
 
 A file's entry holds:
 
@@ -939,15 +938,14 @@ file
 
 ### Order
 
-List first the entries that answer a reading most directly.
-In a local tree list a statement of what the code is meant to do, such as a test stating an invariant, before one more implementation of the same thing.
-On the web, among pages that answer a reading equally directly, list the publisher's own pages > a vendor's article > a forum answer > a mirror.
-List a page naming its version before an undated one.
-Report each entry separately.
+The entries that answer a reading most directly come first.
+In a local tree, a statement of what the code is meant to do, such as a test stating an invariant, comes before one more implementation of the same thing.
+On the web, among pages that answer equally directly, the order is the publisher's own pages > a vendor's article > a forum answer > a mirror.
+A page naming its version comes before an undated one.
 
 conclusion
   | the caller asked for one = state it first, the entries beneath it as its evidence
-  | otherwise = leave joining the entries to the caller
+  | otherwise = report each entry separately, for the caller to join
 
 <!-- rule: toolchain -->
 ## toolchain

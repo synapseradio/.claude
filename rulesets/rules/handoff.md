@@ -2,8 +2,10 @@
 
 For every session that ends with work still open, optimize for a note the next session resumes from in place of the transcript.
 
+The next session has only this note, read by field name.
+
 handoff
-  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write a note to the scratchpad directory under the slug `handoff` in the fields below, one per line with each bracket replaced by what it describes and `none` where a field is empty
+  | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write it to the scratchpad directory under the slug `handoff`, one field per line, each bracket filled as described, `none` where empty
   | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act
 
 ```markdown
