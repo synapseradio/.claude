@@ -281,7 +281,7 @@ Describe the thing. Trust the reader with it.
 
 A model follows what its instructions say, and it picks up how they say it: the voice, the stance, what they assume about the reader. So every instruction file is a sample of the work it asks for, and a stance is taught by a sentence that holds it.
 
-Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others.
+Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others. Where the limit is firm, open with a plain "never" or "don't" and put the fact after it as the reason.
 
 Put the reason beside the act. A reader who knows why can handle the case the file never names. State the objective and the bounds, and the act is theirs.
 

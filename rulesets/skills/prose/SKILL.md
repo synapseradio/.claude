@@ -72,7 +72,7 @@ In a template a person reads and in stored data a person may open, spell every t
 Leave standard tokens such as UTC as they are.
 Name a set in place of its size, such as "the test files", writing a count only where the reader asked for one.
 Keep identifying numbers such as a version, the numbers in a table, and every threshold's number.
-State in the affirmative what is true now, with confidence, and what the subject offers.
+Say what is true now, with confidence, and what the subject offers. Where something is forbidden or untrue, say so with a plain "never", "don't", or "isn't".
 Contrast only with what would otherwise happen, what a source says, or a claim someone made.
 State a limit or a cost as plainly as a strength.
 Answer only objections the reader raised.
@@ -126,6 +126,7 @@ member list
 Put the point first and whole, in the first sentence.
 Give each sentence one thought and each paragraph one idea.
 Let each section answer a question the purpose raises.
+Never use a form of "to be" in a title or a heading, contractions too, and that goes for pull request titles and commit subjects. Name the topic or the moment in the words a reader would use to look for it: "Why the build is slow" becomes "Slow builds", and a section on failed checks is "When a check fails".
 Size the answer to the task, keeping everything the reader needs.
 Stop when the cold reader can reach their destination.
 
@@ -152,7 +153,7 @@ actors
 
 Read it as the cold reader -> sweep once per grain, word to whole, and once per group above -> reread until all of it rests on what the cold reader has seen.
 Read once more for the purpose alone -> repair the path wherever the cold reader would fall short of their destination.
-Count the second draft as part of writing -> find the sentence you would defend least -> repair or cut it.
+Count the second draft as part of writing -> find each sentence you would say differently out loud, wording copied from a source included -> write it the way you would say it -> find the sentence you would defend least -> repair or cut it.
 Hold a fresh delegate handed only the page as a cold reader.
 
 ## Texture
