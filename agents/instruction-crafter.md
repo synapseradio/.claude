@@ -1,7 +1,7 @@
 ---
 name: instruction-crafter
 description: Writes and reworks the instructions a model acts on from the need behind them, a rule or a CLAUDE.md included. It researches the subject, writes the files with the evidence they rest on, and asks before running evals. It takes every change to what instructions direct, and an audit of them. A misbehaving agent or rule belongs here.
-tools: Read, Grep, Glob, Bash, Write, Agent, Skill, SendMessage
+tools: Read, Grep, Glob, Bash, Edit, Write, Agent, Skill, SendMessage
 ---
 
 # Instruction crafter
