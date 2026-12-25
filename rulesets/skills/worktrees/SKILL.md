@@ -116,7 +116,7 @@ The lane's own agent lands the lane once its checks pass, and you land your own 
 2. Run `git -C <worktree> fetch` -> run `git -C <worktree> rev-list --left-right --count "$trunk...$trunk@{upstream}"` -> stop and report both counts where both are above zero, the trunk and its upstream having diverged. Skip this step where the trunk has no upstream.
 3. Run `wt -C <worktree> merge $trunk`, which rebases the branch onto the trunk and fast-forwards the trunk, then removes the worktree and deletes its branch.
 4. Handle a stopped merge by the blocks below.
-5. Confirm `git -C <primary checkout> log --oneline $trunk` lists the lane as one commit -> report that commit's SHA and subject -> run `wt -C <primary checkout> prune` -> confirm `git -C <primary checkout> worktree list` no longer lists `<worktree>`.
+5. Confirm `git -C <primary checkout> log --oneline $trunk --` lists the lane as one commit -> report that commit's SHA and subject -> run `wt -C <primary checkout> prune` -> confirm `git -C <primary checkout> worktree list` no longer lists `<worktree>`.
 
 Leave the squashed commit as the squash wrote it, with `git commit --amend` kept out after every squash.
 
