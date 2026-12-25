@@ -140,70 +140,45 @@ A turn runs sort -> resolve -> act -> report. Create tracked tasks for multi-ste
 <!-- rule: delegate-model-and-effort -->
 ## delegate-model-and-effort
 
-For every delegate you spawn, optimize for the cheapest pair that can finish the task as its prompt describes it.
+For every delegate you spawn, optimize for the cheapest model that can do the job.
 
-- pair: one model at one effort level, such as sonnet at medium
-- ladder: the pairs for one kind of work, cheapest first
-- check: a line in the prompt that says how a wrong result would show, such as a command that must pass or a quote the reader can open
-- raised fable pair: fable at high, xhigh, or max
+If the user named a model or an effort for the work, use it. Choose the rest yourself.
 
-Every pair you choose sits on a ladder below. The spawn call sets it, so pass both the model and the effort there, whatever the agent's definition sets.
+Never fork unless the user asks for it. Forking is very expensive, whatever model you're on.
 
-A raised fable pair is the user's to give: spawn one only where they named its effort or a higher one for this work. Elsewhere, fable runs at medium or below.
+### Choosing the model
 
-### Who sets the pair
+First, put everything you can settle into the prompt. Then read the finished prompt and take the first line that fits.
 
-setter
-  | the spawn is a fork = set neither, as a fork runs on your model at your effort
-  | the user named a model, an effort, or both for this work, in a plan they approved included = use what they named
-  | otherwise = choose both through the steps below
+model
+  | you wrote out every step, and you could tell from a command's output or a cited line if the result were wrong = haiku
+  | the goal, the files, and the check are settled, but how to do it isn't = sonnet
+  | otherwise = opus
 
-Those steps also fill any part still open. An open model is the starting pair's model. An open effort is the starting pair's effort where that pair is on the model already set, and otherwise that model's default: medium for haiku, opus, and fable, high for sonnet.
+Haiku can make small choices within a step, as long as you get the result you asked for whichever way it goes. It never starts agents, so work that needs to goes to sonnet or opus.
 
-### Step 1: the kind of work
+Opus takes the work when the approach or the answer is still open. Design, diagnosis, and review are like that, even when you've named the files and a check.
 
-The kind of work is what the prompt leaves the delegate to work out.
+Tell haiku to load the `prose` skill through the Skill tool before it does anything else. If it has no Skill tool, tell it to read `~/.claude/skills/prose/SKILL.md` in full.
 
-kind
-  | the prompt asks for a cause, a choice among approaches, or a verdict = judgment work
-  | it asks for code or config whose text it leaves the delegate to write = build work
-  | everything the result will say or change is in the prompt or in material the prompt names = stated work
-  | otherwise = judgment work
+### Choosing the effort
 
-A search, a lookup, a command run and reported, an edit spelled out change by change, a summary, and a rewording that keeps the meaning are all stated work. Asking for a cause and then a fix is judgment work.
+Use medium. Go to high on any model, or to xhigh on haiku, when you think the work needs it. More effort means more thinking, which helps with hard reasoning, long runs, and instructions that have to be followed exactly.
 
-### Step 2: the starting pair
+### Fable, max, and xhigh
 
-stated work
-  | the prompt asks for one lookup, one command's output, or one spelled-out edit = haiku low
-  | the result must carry a quote or a citation for each item, or match a format part by part = haiku high
-  | otherwise = haiku medium
+Never start a fable agent unless the user asked for one. The same goes for max effort on any model, and for xhigh on anything but haiku. The user has to have said so themselves, about this work, in the conversation or in words quoted in your prompt. Approving a plan that mentions it doesn't count.
 
-build work
-  | the prompt names the files to change and one check to pass = sonnet medium
-  | otherwise = opus low
+Pass a model and an effort every time you spawn. If you leave the model out, the delegate can end up on yours, and a fable session would start a fable delegate.
 
-judgment work
-  | the prompt lists the points the verdict is scored on = sonnet high
-  | otherwise = opus medium
+### When a check fails
 
-### The ladders
+If you're running an approved plan, ask your caller before you change a worker's model. Otherwise, take the first line that fits.
 
-| Kind of work | Pairs, cheapest first |
-| --- | --- |
-| stated | haiku low, haiku medium, haiku high, haiku xhigh, sonnet high |
-| build | sonnet medium, opus low, opus medium, opus high, fable high |
-| judgment | sonnet high, opus medium, fable low, fable medium, fable high |
-
-They were measured for Haiku 5.5, Sonnet 5.5, Opus 5.5, and Fable 5.2.
-
-### After the result
-
-result
-  | the check fails and the delegate's report shows it lacked a fact the prompt could have held = add the fact to the prompt -> run it again on the same pair
-  | the check fails on a pair the user named any part of, or on the ladder's last pair = stop -> report the task and each failed run to your caller
-  | the check fails and the next pair up the ladder is a raised fable pair = stop -> report the task, each failed run, and that pair as the next one up to your caller
-  | the check fails = run it again on the next pair up the ladder
+failed check
+  | the prompt was missing a fact the work needed = add it -> run it again on the same model
+  | it ran on opus, or on a model the user named = stop -> tell your caller what the task was and how each run failed
+  | otherwise = run it again one model up, haiku to sonnet or sonnet to opus
 
 <!-- rule: determinism-over-tokens -->
 ## determinism-over-tokens
