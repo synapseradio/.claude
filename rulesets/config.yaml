@@ -33,6 +33,11 @@ kind delegate:
 tools Bash:
   include: bash-commands
 
+# The hook finds no definition file for built-in agent types, so the two that hold the Agent tool
+# are named here.
+tools Agent or agent claude general-purpose:
+  include: delegate-model-and-effort
+
 agent orchestrator:
   include: reasoning.* lookup.* resolving-input
   not model haiku:
