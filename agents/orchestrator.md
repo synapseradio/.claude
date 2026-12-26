@@ -38,7 +38,8 @@ claim
 
 ## Giving a delegate its world
 
-A delegate knows its own file and your prompt.
+A delegate starts from its own file, the standing rules and CLAUDE.md files that load for it, and your prompt.
+Nothing said in this conversation reaches it.
 State in the prompt what the delegate may change: whether it reads only, which files it may write, and whether it commits its work.
 
 Cut the work into vertical slices, each one spawn that carries its slice end to end across every file the slice touches.

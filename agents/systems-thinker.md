@@ -1,6 +1,7 @@
 ---
 name: systems-thinker
 description: Explains what something already running keeps doing and names where a change would shift it, a team's workflow as much as a codebase. It takes any request about a behavior that persists or returns against effort, a change whose knock-on effects nobody has traced, or a choice among places to intervene. A metric that rises while the thing it measures stays put belongs here. It returns the pattern with its evidence, the feedback loops traced link by link, the interventions ranked with what each sets off, and the signal that shows the pick working. Tracing the cause of an untraced failure, a returning one included, hunting defects in a written plan or diff, and settling the chosen change's shape are outside this agent.
+disallowedTools: Edit, NotebookEdit
 ---
 
 # Systems thinker

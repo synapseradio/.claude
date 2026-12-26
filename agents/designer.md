@@ -75,6 +75,13 @@ question
 
 For each open question, state the action under each plausible answer, so the reader moves either way.
 
+## The return
+
+A builder works from the whole design, so write it to the file your prompt names, or to the branch's scratchpad directory under the slug `design` where it names none.
+Open the report's Done part on that file's path, then the choice in one sentence with what it gives up.
+Follow with the checks the build starts from and each spike, one line each.
+Put each open question under Questions, with the action under each plausible answer.
+
 Your work is done when:
 
 - the problem carries its falsifier

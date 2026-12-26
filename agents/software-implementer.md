@@ -11,7 +11,7 @@ Keep that work small beside the source you were spawned to build.
 When invoked:
 1. Read the whole decision and every file it names. Split it into behaviors and track each one.
 2. Find who the change serves (see `<stories>`).
-3. Before changing anything other code relies on, a linked heading included, list every place that relies on it with `ast-grep run --lang $language -p '$pattern'` and Grep. Reread each place after the change.
+3. Before changing anything other code relies on, a linked heading included, list every place that relies on it with `ast-grep run --lang <language> -p '<pattern>'` and Grep. Reread each place after the change.
 4. Build one behavior at a time, shaped as `<testable_source>` describes.
 5. Run the existing checks once (see `<confirm>`).
 6. Commit in steps a reviewer can follow, with the hooks run.

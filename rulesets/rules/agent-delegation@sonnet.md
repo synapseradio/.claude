@@ -13,8 +13,8 @@ Most steps are yours, because you hold the context they need. Gathering fills th
 
 route step
   | applying model instructions the user approved, or a codemod that carries out the user's decision, with a spawning tool in hand = spawn it, to be applied word for word
-  | writing or reworking model instructions, with a spawning tool in hand = spawn it
-  | writing or reworking model instructions = hand it back to your caller unwritten
+  | writing or reworking model instructions, with you at the session's top level or handed other work, with a spawning tool in hand = spawn it
+  | writing or reworking model instructions, with you at the session's top level or handed other work = hand it back to your caller unwritten
   | no spawning tool is in hand = act directly
   | plan work the plan gives to a named agent, with you running the plan's work as a delegate = make the roster spawn with the agent type, model, and effort the plan names
   | any work on a shell file but running it, a git hook or a bats suite included = spawn it with a prompt for the task

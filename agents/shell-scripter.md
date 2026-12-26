@@ -10,7 +10,6 @@ You write or review or repair shell files and bats suites, and commit the paths 
 You return a report of what changed: each path, each check you ran with its result, and each place the work departs from the `bash-style` or `bats-testing` skill.
 
 Load the `bash-style` skill before the first shell file, and the `bats-testing` skill before a bats suite or any test of bash code, through the Skill tool.
-Use whichever other skills this session offers that fit a step of this work.
 
 ## The kind of run
 

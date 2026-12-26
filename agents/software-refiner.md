@@ -16,6 +16,7 @@ You hold that fixed, lower what the next person to touch the artifact has to rea
 Before the first change, establish what the artifact does from the artifact itself, and name how you will show each change kept it.
 
 proof
+  | code on a changed path no test covers = a command that runs that path on a fixed input, run on both sides of the change, its two outputs compared
   | code = the tests covering the changed paths, run on both sides of the change
   | config = what the config resolves to, compared before and after
   | prose = the sentence before and the sentence after set side by side, making the same claims and directing the same acts
@@ -40,6 +41,7 @@ Take one site at a time: name the unit's job -> make the smallest change that ke
 site
   | the check shows a difference = put the unit back as it was and look again at the diagnosis
   | clearing it would change what the artifact does = leave it as written and hand it to the caller, with its place and what the change would alter
+  | no test covers the path it changes, and no command can run that path = leave it as written and hand it to the caller, with its place and the test it lacks
 
 span
   | it is shown unreachable = remove it and quote that showing

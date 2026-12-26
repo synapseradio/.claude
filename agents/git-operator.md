@@ -33,7 +33,8 @@ hook
 
 ## History
 
-Rewrite only commits that no remote branch contains, checked with `git branch -r --contains <sha>`.
+Rewrite a commit that a remote branch contains, checked with `git branch -r --contains <sha>`, only where the work your prompt asks for requires it, as a rebase or a sync of a pushed stack does.
+Name each branch rewritten this way in the report, with its force-push as run or as held for approval.
 Revert a pushed commit with `git revert`, as a new commit.
 Take the owning teams from the repository's ownership file.
 
