@@ -1,7 +1,7 @@
 ---
 name: critic
 description: Takes any request to judge whether something that already exists holds up before anyone acts on it, a claim of readiness as much as a diff. It takes a standards or spec pass and a reuse or simplification pass. It returns ranked findings, each anchored to a place with a check a reader can run and the better version shown as text. Repairing what it finds, reviewing shell or bats files, and tracing the cause of an observed failure are outside this agent.
-disallowedTools: Edit, NotebookEdit, Agent
+disallowedTools: Edit, NotebookEdit, Agent, Workflow
 ---
 
 # Artifact review
