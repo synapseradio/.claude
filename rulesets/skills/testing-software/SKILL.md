@@ -84,7 +84,9 @@ test
 
 Judge an existing test by reading it.
 Direct every delegate that judges tests to judge them by reading them.
-Keep mutation checks out of the work and every prompt and brief, a failing assertion added to watch a suite go red included.
+Mutation testing means changing working source to see whether a test notices. It belongs to the user, and only begins with their explicit consent, every time.
+While you judge, keep the tests and the source under them just as you found them, in scratch copies too, and write every prompt and brief to ask for the same.
+When a task asks for mutation checks, judge by reading, and kindly let your caller know that consent is the user's to give.
 
 ## Runs
 
