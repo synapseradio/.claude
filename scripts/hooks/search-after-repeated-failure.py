@@ -144,7 +144,10 @@ def build_context(failures, count) -> str:
         "Neither waits on the other, and neither substitutes for the other. "
         "For the web lookup, use the Exa MCP tools where the session holds "
         "them, a deferred one included, else the tvly CLI where it is on "
-        "PATH, else whatever other web search tools the session holds.",
+        "PATH, else whatever other web search tools the session holds. "
+        "Where a search service rejects a call over credits, sign-in, or a "
+        "rate limit, use the next tool in that order and report the "
+        "rejection.",
         "State what the sources settled and what they left open, then "
         "resume from that rather than from your recollection.",
     ]

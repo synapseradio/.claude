@@ -21,6 +21,9 @@ online lookup
   | `tvly` is on PATH = use it in each of its modes, documentation lookups included
   | otherwise = use whatever other web search tools the session holds
 
+refused search
+  | the search service rejects the call over credits, sign-in, or a rate limit = use the next search tool in the order above for the rest of the work -> name the refused service and its error in your next message
+
 tool call
   | it fails = read the error before choosing the next step. The call came from recollection, so a retry needs something newer
 
