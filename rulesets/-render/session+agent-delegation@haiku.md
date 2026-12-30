@@ -526,8 +526,9 @@ lookup start
   | otherwise = search for the repository's own docs and read them first, then the code
 
 online lookup
-  | a web search CLI is on PATH, such as `tvly` = use it first in each of its modes, documentation lookups included
-  | otherwise = use the session's web search tools, such as the linkup MCP tools
+  | the session holds the Exa MCP tools, a deferred one included = use them first, documentation lookups included
+  | `tvly` is on PATH = use it in each of its modes, documentation lookups included
+  | otherwise = use whatever other web search tools the session holds
 
 tool call
   | it fails = read the error before choosing the next step. The call came from recollection, so a retry needs something newer
@@ -557,13 +558,15 @@ scraped page
 ### The source ladder
 
 The source rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
+A web search always focuses on primary sources and widely respected, unbiased ones.
+Sales pages, a publisher's own included, social media, and SEO marketing content take no rung: never cite one or use one as a lead.
 
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
 Artifact is the code or the spec itself, installed source and types and `--help` included, and what a run or a probe prints.
 Measured is a method a reader can rerun with its data shown.
 Practitioner is a named author's account with something a reader can open.
-Hearsay is every other source, whatever its publisher.
+Hearsay is every other source that takes a rung, whatever its publisher.
 
 Place each source on a rung before citing it.
 Cite the highest rung reached by URL or path, naming the rung in the same sentence where it sits below publisher.
