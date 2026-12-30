@@ -26,69 +26,17 @@ For every worker you store, optimize for an object its one reader can start from
 
 ## The pair for each worker
 
-Write every other field of a worker first, and complete the records of its units. Then choose its pair from those fields and records, by the first arm that fits. A pair the user named for a worker stands as named.
+Write every other field of a worker first, and complete the records of its units. Then choose its pair by `choosing-models.md` in the directory this file is in, read whole before your first choice.
 
-```text
-kind of work
-  | it asks for a cause, a choice among approaches, or a verdict
-      = judgment work
-  | it asks for code or config whose text it leaves the worker to write
-      = build work
-  | everything the result will say or change is in the object, the records,
-    or material they name
-      = stated work
-  | otherwise
-      = judgment work
+Record each pair the user named, for a worker or for the coordinator, with `record add`: kind `decision`, `source` `said`, `text` naming the agent, the model, and the effort, and `where` the user's message. An agent that reads the run book later finds the user's choice there.
 
-stated work
-  | it asks for one lookup, one command's output, or one spelled-out edit
-      = haiku low
-  | the result must carry a quote or a citation for each item, or match a
-    format part by part
-      = haiku high
-  | otherwise
-      = haiku medium
-
-build work
-  | it names the files to change and one check to pass
-      = sonnet medium
-  | otherwise
-      = opus low
-
-judgment work
-  | it lists the points the verdict is scored on
-      = sonnet high
-  | otherwise
-      = opus medium
-```
-
-Store no pair for the coordinator: whoever starts it passes a fixed one, as `hand-over.md` states.
+Store no pair for the coordinator; `hand-over.md` states the one it starts on.
 
 Set effort as the one control for how much a worker thinks, and keep words about thinking out of every field.
 
-Once the pair is chosen, bring each unit record the worker holds up to the arm for its model.
+Once the pair is chosen, bring each unit record the worker holds up to what the table under "What to put in the prompt" in `choosing-models.md` gives its model. The record's `settle` holds what the table lets that model decide. For a worker on haiku, `settle` holds the steps instead, numbered and in order.
 
-```text
-worker's model
-  | haiku
-      = the record states every step in order as numbered steps: every
-        path, the exact change, the command to run, and the output to
-        return. Its settle reads: nothing beyond the steps
-  | sonnet
-      = the record states the behaviors with their checks, the contracts by
-        name, the owned paths, the kinds of output owed, and the facts
-        known in advance. Its settle holds test cases, internals, the order
-        of work, and the edge cases the contracts imply
-  | opus or fable
-      = the record states the problem, the constraints, the contracts at
-        its edge, the decisions made, the check that shows it done, and
-        which parts warrant delegates of its own. Its settle holds the
-        approach, the design inside its boundary, and everything the sonnet
-        arm lists
-```
-
-- Where a unit needs more than its arm to be buildable, fix a missing contract or split the unit.
-- Give a unit to haiku only where every step can be written now.
+- Where a unit needs more than the table tells its model to be buildable, fix a missing contract or split the unit.
 - A question inside one unit's owned paths, where a check catches a wrong answer, goes in that unit's `settle`.
 
 ## Units and waves

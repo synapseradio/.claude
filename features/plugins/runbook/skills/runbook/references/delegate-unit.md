@@ -24,7 +24,7 @@ cut
 
 1. Add the holding unit's record, with what it changes and what it owns, and a contract record for each boundary at its edge, with `record add`. Fix each contract a read settles.
 2. Store the wait with `wait set`, as a wait on a delegate.
-3. Start one delegate per holding unit, all in one message, each with the prompt below. Carry on with your own pass while they are out.
+3. Start one delegate per holding unit, all in one message, each with the prompt below and the model and effort you choose by `choosing-models.md` in the directory this file is in. Carry on with your own pass while they are out.
 4. On each report, run `record list`. Once no delegate is out, run `wait clear`.
 5. Run `waves`.
 

@@ -20,7 +20,7 @@ mission
 ## Steps
 
 1. Write the mission: what it makes true, the paths it may change, the check that shows it done, where it lands, and the report it sends. Pre-foundational work lands on the branch the plan builds on. Side work lands apart from it. Give each mission paths that no other running mission changes. Its report opens `landed <SHA> <subject>` or `blocked: <question>`, then `base <SHA>`.
-2. Start one fresh delegate on it, in the background, on the smallest model your spawning tool offers wherever every step it takes is written in its prompt, and otherwise on the model you run on.
+2. Start one fresh delegate on it, in the background, on the model and effort you choose by `choosing-models.md` in the directory this file is in.
 3. Store the wait with `wait set`, as a wait on the mission's side record, and carry on at the pass in progress with every step that rests on nothing the mission changes.
 4. On its report, show the report's first line, and take the first arm that fits.
 

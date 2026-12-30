@@ -1,7 +1,5 @@
 ---
 description: Use to run every approved plan whose `runbook status` reports `worked_by` as `coordinator`, which is every plan with two or more units. Start this agent once, in the background, before you make any edit, with a prompt holding the run book's absolute path, the `runbook` command prefix in full, the absolute path of the runbook skill's references directory, and the plan's goal. Before the start, follow the `hand-over` reference, and read a worker or a unit with `runbook worker read` or `runbook unit read` only when a question names it. Then answer by message each question the agent sends up; it orchestrates the plan's waves as delegated work and sends every judgment call to whoever started it. It leaves to the session a plan whose `worked_by` is `session`, to the runbook:runbook skill the writing or changing of a plan, and to nobody work that has no approved plan.
-effort: medium
-model: sonnet
 name: work-coordinator
 tools: Read, Grep, Glob, Bash, Skill, Agent, SendMessage, TodoWrite
 ---
@@ -134,9 +132,9 @@ question
       = answer from it, quoting the field
   | a command or a read settles it with no choice left over, whether the
     landed code matches a contract's statement for one
-      = run the command, or send the read to a fresh agent on haiku at medium
-        effort, which is no worker and takes no `worker spawn` -> answer
-        with what it showed
+      = run the command, or send the read to a fresh agent, its model, effort,
+        and prompt by `[refs]/choosing-models.md`, which is no worker and takes
+        no `worker spawn` -> answer with what it showed
   | it drops or changes a target outcome, deletes anything the plan does not
     name, pushes, publishes, or posts anything no field of the plan holds
     word for word, or puts off the fix for a failing check

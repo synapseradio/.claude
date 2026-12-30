@@ -17,7 +17,7 @@ Compose the prompt in these parts, in this order, adding no instruction about th
    Your name in this run is [name]. runbook stands for [the command prefix in full], and the run book is [rb]. Read [the absolute path of this directory]/worker.md and follow it.
    ```
 
-   For a researcher, the last sentence names `researcher.md` in place of `worker.md`.
+   For a researcher, the last sentence names `researcher.md` in place of `worker.md`. Where the entry names haiku, read `choosing-models.md` in the directory this file is in, and open the Task with the `prose` line its "Choosing the model" section gives for haiku.
 5. Context: the plan's `goal`, and the absolute path of the directory the worker works in: its workspace where a wave's `create` step made one, and the repository's root otherwise.
 6. Target Outcomes, as this line.
 

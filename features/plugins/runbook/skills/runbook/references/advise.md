@@ -34,7 +34,7 @@ question
 
 ## Through the run
 
-- Give each act the plan's finish leaves to whoever started the coordinator to a delegate of your own, with that act as its task, and relay its report with each commit it made.
+- Give each act the plan's finish leaves to whoever started the coordinator to a delegate of your own, with that act as its task and its model and effort chosen by `choosing-models.md` in the directory this file is in, and relay its report with each commit it made.
 - Relay the coordinator's reports to the user. Show its final report with each landing record it carries: the unit, its worker, the range from base SHA to landed SHA, and the command that shows the change.
 - Leave every file the plan covers to the coordinator, its workers, and the delegates above.
 - Where the user asks for something other than an answer, read `sort-request.md`.

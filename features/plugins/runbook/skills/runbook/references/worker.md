@@ -42,7 +42,7 @@ JSON
 - Run `worker.checks.command` until it gives `worker.checks.result`. Leave unrun the full suite, other workers' tests, and what `worker.hook_runs` names, which the commit runs.
 - Send each command's output to a file under `/tmp`.
 - Where `context` names a file, or a unit's lines name another unit's context file, read `context-read.md` in the directory this file is in, then the file. Where they name a planning document, read `document-read.md`, then the document. Where they name a researcher's answer, read `answer-read.md`, then the answer.
-- Where `worker.delegates` or a unit's `delegates` names a delegate, you write its prompt, it works only on your paths, and it reports to you.
+- Where `worker.delegates` or a unit's `delegates` names a delegate, you write its prompt, it works only on your paths, and it reports to you. Before you start it, read `choosing-models.md` in the directory this file is in, and pass the model and effort the delegate's entry names, or choose them by that page where it names none.
 
 ## Where your material holds `lane`
 

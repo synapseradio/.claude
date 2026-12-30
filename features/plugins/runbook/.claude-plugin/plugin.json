@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
 	"name": "runbook",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"description": "Holds the planning loop as a skill, which cuts work into one unit per topic, writes every plan inside a run book through one CLI, and lints it before approval, and the work-coordinator agent that runs an approved plan's workers.",
 	"keywords": ["planning", "plans", "coordination", "delegation"],
 	"userConfig": {

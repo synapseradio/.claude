@@ -349,6 +349,7 @@ Read by P at the step of its pass that tests its condition. Named by that pass's
 | `delegate-unit` | a unit whose own units a delegate cuts | P | `gather-units` |
 | `hand-over` | the plan has just been approved, or a session holds an approved plan and nothing else | M, a fresh session | `approve`; the rendered plan's Run line, by absolute path |
 | `advise` | the coordinator is running and sends a question up | A | `hand-over` |
+| `choosing-models` | an agent is about to start an agent, or to write a model or an effort into a plan | P, C, A, a worker | `write-workers`; `worker-set`; `gather-workers`; `worker-prompt`; the agent file; `worker`; `delegate-question`; `delegate-mission`; `delegate-unit`; `advise` |
 | `worker-prompt` | the coordinator is about to compose the prompt of an agent it starts | C | the agent file |
 
 ### 1.7 Role references
@@ -627,8 +628,8 @@ Drafted in full in section 5.2. It is the home of what every field of every reco
   {"name": "[the worker's Roster name]",
    "role": "[worker | integrator]",
    "agent_type": "[the agent type the coordinator starts it as]",
-   "model": "[the model, by the pair guard of write-workers.md]",
-   "effort": "[the effort, by the same guard]",
+   "model": "[the model, chosen by choosing-models.md]",
+   "effort": "[the effort, chosen by choosing-models.md]",
    "work": "[one sentence: what it builds or changes]",
    "units": ["[each unit record's name it holds, in the order it works them; a unit that holds units stands for every unit under it]"],
    "summary": "[what it builds, in a few words]",
@@ -637,7 +638,7 @@ Drafted in full in section 5.2. It is the home of what every field of every reco
    "hook_runs": "[what the commit hook runs, by name: its formatter, linter, and type check]",
    "commit_rule": "[only where lane is left out: the commit rule, through the repository's hooks, with the message form]",
    "skills": "[each skill that bears on this work, by exact name; leave the field out for none]",
-   "delegates": "[each agent it may spawn, in the order they run, with haiku named for each part whose every step can be written now; leave the field out for none]",
+   "delegates": "[each agent it may spawn, in the order they run, each with its model and effort, chosen by choosing-models.md; leave the field out for none]",
    "provisioning": "[the commands that install what its checks need in a new workspace; leave the field out for none]",
    "lane": "[only where the isolation size record names a mechanism: the lane's name]",
    "base": "[with lane: the state its workspace starts from, the trunk as its wave begins or the lane it stacks on]",
@@ -1284,7 +1285,7 @@ Every line below is an instruction the file holds. "From" names the section of t
 - Holds:
   - The five rules of `workers.md` "Run-book files", as rules on the worker object: one reader per object; nothing in it that the coordinator needs; nothing another worker needs.
   - An input one unit's worker reads whole goes in with `context put` on that unit. An input a researcher reads whole, such as a list it works through, goes in with `document put`, and its `question` names it.
-  - The pair for each worker: the three guards, the coordinator's fixed pair, and what each model's unit record states in `settle`, numbered steps for a worker on haiku.
+  - The pair for each worker: chosen by `choosing-models` after the worker's other fields and its units' records; a pair the user named stored as a `decision` record with `source` `said`; no stored pair for the coordinator; and what `settle` holds for the worker's model, numbered steps for a worker on haiku.
   - A question inside one unit's owned paths, where a check catches a wrong answer, goes in that unit's `settle` field.
   - A worker works every unit it holds before it reports, and it starts in the wave of the earliest of them. Give one worker units of two or more waves only where each of the later ones waits on no unit another worker holds.
 - From: `workers.md` "Run-book files", "The pair for each worker", the last paragraph of "Escalation", "Contracts and unit entries" first bullet; `run-book-file.md`, the text around each fence.
@@ -1467,7 +1468,7 @@ Every line below is an instruction the file holds. "From" names the section of t
      ```
 
   3. Read each document `status` lists with `document read`. Read no worker and no unit now.
-  4. Run `plan read`. Start the agent its `coordinator_agent_type` names, once, in the background, before any edit. Its prompt holds the run book's absolute path, the command prefix in full, the absolute path of `[refs]`, the plan's `goal`, and nothing else of the plan. Then read `advise.md`.
+  4. Run `plan read`. Start the agent its `coordinator_agent_type` names, once, in the background, before any edit, on sonnet at medium, or on the pair the user named for the coordinator. Its prompt holds the run book's absolute path, the command prefix in full, the absolute path of `[refs]`, the plan's `goal`, and nothing else of the plan. Then read `advise.md`.
 - From: `hand-over.md` intro, guard, "Start the coordinator".
 
 #### `advise`
@@ -1476,12 +1477,18 @@ Every line below is an instruction the file holds. "From" names the section of t
 - Holds: the bullets of today's "Advise the coordinator", with these changes. A question that names a worker or a unit is answered after `worker read` of that worker and `unit read` of the unit. A question marked as a person's goes to the user by `asking`. An answer that binds a unit's work is also stored on that unit with `unit note`, the question with it. Where the coordinator returned a report that opens on its questions, answer them and start a fresh coordinator with the prompt of `hand-over` step 4 followed by the answers; it carries on from what `status` shows. Where an answer would change a contract or any other record, the run ends first: tell the coordinator to stop the run, or run `run stop` yourself where none runs, then read `sort-request.md`, which reopens the plan for the change and a new approval.
 - From: `hand-over.md` "Advise the coordinator".
 
+#### `choosing-models`
+
+- Opener: none; the page opens on when to read it and its aim, the cheapest model that can do the job.
+- Holds: the plugin's one guidance on an agent's model and effort. The user's own instructions come first. Then: the choice among haiku, sonnet, and opus from the finished prompt; effort; when fable, max, and xhigh are allowed; what the prompt states for each model; and what follows a failed check.
+
 #### `worker-prompt`
 
 - Opener: "For every prompt you compose for an agent you start, optimize for a prompt that holds the agent's name, where its instructions are, and nothing it can read for itself."
 - Holds:
   - The form, in this order: the `Effort` line; the `Hi` line; Perspective, one sentence from the worker's `work`; Task, the lines below; Context, the plan's `goal` and the absolute path of the directory the worker works in, which is its workspace where a wave's `create` step made one and the repository's root otherwise; Target Outcomes, "your report opens as your instructions say".
   - The Task lines for a worker or integrator: "Your name in this run is `[name]`. `runbook` stands for `[the prefix in full]`, and the run book is `[rb]`. Read `[the absolute path of this directory]/worker.md` and follow it." For a researcher the last line names `researcher.md`.
+  - For a worker or researcher on haiku, the Task opens with the `prose` line `choosing-models` gives.
   - Hand over nothing of the worker's material. Pass the model and effort the worker's `status` entry names on the spawn call.
   - A replacement for a worker that failed or reported `blocked:` gets the same prompt, then each answer given to its predecessor's questions. It works in the same workspace.
 - From: `workers.md` Prompts; `agents/work-coordinator.md` "Running a wave", the prompt parts and the prompt for a part of the plan.
@@ -1517,7 +1524,7 @@ Drafted in full in section 5.3.
 
 ### 2.7 The agent file, `agents/work-coordinator.md`
 
-- Frontmatter: as today, with "read only what `runbook handover` prints, the design artifacts and the list of paths" replaced by "follow the `hand-over` reference", and the prompt it asks for holding the run book's absolute path, the command prefix, the references directory's absolute path, and the plan's goal.
+- Frontmatter: no `model` or `effort` key, since each spawn call passes both. Otherwise as today, with "read only what `runbook handover` prints, the design artifacts and the list of paths" replaced by "follow the `hand-over` reference", and the prompt it asks for holding the run book's absolute path, the command prefix, the references directory's absolute path, and the plan's goal.
 - Opener: today's first paragraph, kept.
 - Terms: run book and `[rb]`; `runbook`, the prefix your prompt gives; `[refs]`, the references directory your prompt gives; plan, the fields `plan read` returns with the records `record list` returns; worker; your caller; judgment call; trunk; landing record; isolation guarantee; caller's mark `[^?]` and standing question `[!?]`.
 - Commands: before your first `runbook` call, read `[refs]/calls.md` and follow it. Change nothing the run book stores beyond what the run commands record.
@@ -1909,7 +1916,7 @@ JSON
 - Run `worker.checks.command` until it gives `worker.checks.result`. Leave unrun the full suite, other workers' tests, and what `worker.hook_runs` names, which the commit runs.
 - Send each command's output to a file under `/tmp`.
 - Where `context` names a file, or a unit's lines name another unit's context file, read `context-read.md` in the directory this file is in, then the file. Where they name a planning document, read `document-read.md`, then the document. Where they name a researcher's answer, read `answer-read.md`, then the answer.
-- Where `worker.delegates` or a unit's `delegates` names a delegate, you write its prompt, it works only on your paths, and it reports to you.
+- Where `worker.delegates` or a unit's `delegates` names a delegate, you write its prompt, it works only on your paths, and it reports to you. Before you start it, read `choosing-models.md` in the directory this file is in, and pass the model and effort the delegate's entry names, or choose them by that page where it names none.
 
 ## Where your material holds `lane`
 

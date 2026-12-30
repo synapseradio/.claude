@@ -30,7 +30,7 @@ Take these steps before any edit of yours.
    ```
 
 3. Read each document `status` lists with `document read`. Leave every worker and every unit unread now.
-4. Run `plan read`. Start the agent its `coordinator_agent_type` names, once, in the background, on sonnet at medium effort, both passed on the spawn call. Its prompt holds the run book's absolute path, the command prefix in full, the absolute path of `[refs]`, the plan's `goal`, and nothing else of the plan.
+4. Run `plan read`. Start the agent its `coordinator_agent_type` names, once, in the background, on sonnet at medium effort, or on the pair the user named for the coordinator, in this conversation or in a decision record whose `source` is `said` (`record-list.md` in `[refs]`). Pass both on the spawn call. Its prompt holds the run book's absolute path, the command prefix in full, the absolute path of `[refs]`, the plan's `goal`, and nothing else of the plan.
 
 Leave every file the plan covers to the coordinator and its workers from then on.
 
