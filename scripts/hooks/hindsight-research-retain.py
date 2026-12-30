@@ -5,7 +5,7 @@
 # ///
 """PostToolUse hook: retain each online research call into research::<repo>.
 
-Covers WebFetch, WebSearch, the linkup and tavily MCP tools, and Bash
+Covers WebFetch, WebSearch, the exa, linkup and tavily MCP tools, and Bash
 calls running the tvly CLI or fetching over http with curl. Outside a git
 repository the bank is research::general. The hook never blocks the session: any
 failure reaching the server exits 0 without output.
@@ -23,7 +23,9 @@ from hindsight_retain import repo_name, retain
 TURN_MARKERS = Path(tempfile.gettempdir()) / "hindsight-research-turn"
 
 MAX_CHARS = 40_000
-RESEARCH_TOOL = re.compile(r"^(WebFetch|WebSearch|mcp__linkup__.*|mcp__.*tavily.*)$")
+RESEARCH_TOOL = re.compile(
+    r"^(WebFetch|WebSearch|mcp__linkup__.*|mcp__plugin_exa_exa__.*|mcp__.*tavily.*)$"
+)
 RESEARCH_COMMAND = re.compile(
     r"(^|[\s;&|(])(tvly\s|curl\s[^|;&]*https?://(?!localhost[:/]|127\.|\[::1\]))"
 )

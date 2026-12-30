@@ -140,11 +140,11 @@ def build_context(failures, count) -> str:
         "Name the interface in question and the version the lockfile resolves for it.",
         "In one response, read the installed artifact and search the live "
         "web: the package's own types, `--help` output, or bundled docs on "
-        "one side, and a web lookup on the other, through the Exa MCP tools "
-        "where the session holds them, a deferred one included, else the tvly "
-        "CLI where it is on PATH, else whatever other web search tools the "
-        "session holds. "
-        "Neither waits on the other, and neither substitutes for the other.",
+        "one side, and a web lookup on the other. "
+        "Neither waits on the other, and neither substitutes for the other. "
+        "For the web lookup, use the Exa MCP tools where the session holds "
+        "them, a deferred one included, else the tvly CLI where it is on "
+        "PATH, else whatever other web search tools the session holds.",
         "State what the sources settled and what they left open, then "
         "resume from that rather than from your recollection.",
     ]

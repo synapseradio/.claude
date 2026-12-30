@@ -51,13 +51,13 @@ scraped page
 
 The source rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
 A web search always focuses on primary sources and widely respected, unbiased ones.
-Sales pages, a publisher's own included, social media, and SEO marketing content take no rung: never cite one or use one as a lead.
+Social media, SEO marketing content, and sales pages, a publisher's own included, take no rung: never cite one or use one as a lead.
 
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.
 Artifact is the code or the spec itself, installed source and types and `--help` included, and what a run or a probe prints.
 Measured is a method a reader can rerun with its data shown.
-Practitioner is a named author's account with something a reader can open.
+Practitioner is an account by a named author, or by a widely respected, unbiased source, with something a reader can open.
 Hearsay is every other source that takes a rung, whatever its publisher.
 
 Place each source on a rung before citing it.
