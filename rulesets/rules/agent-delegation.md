@@ -36,6 +36,8 @@ A change to comment text alone, JSDoc included, leaves the code doing what it di
 
 First weigh what the delegate must infer beyond the prompt and its evidence, whether the work fits one context, what undoing a wrong result would cost, which check outside the delegate would catch a wrong answer, and which critique findings await repair. Then choose the agent type whose description claims the step, or no type where none does, and compose the prompt. Model and effort come last, read off the finished prompt.
 
+A message to another agent states facts, their sources, and the task. It never describes what you know, don't know, or haven't checked.
+
 A haiku delegate's context is a 99k-token budget. Work that exceeds a delegate's context becomes sequential spawns, each finishing a slice end to end. Slices can be checked as they land; one layer across every feature cannot.
 
 When a haiku delegate returns a read, open the lines it cites and make each judgment yourself.

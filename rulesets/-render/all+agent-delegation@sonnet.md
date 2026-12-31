@@ -33,6 +33,8 @@ A change to comment text alone, JSDoc included, leaves the code doing what it di
 
 Choose the agent type whose description claims the step, or no type where none does, and compose the prompt. Model and effort come last, read off the finished prompt.
 
+A message to another agent states facts, their sources, and the task. It never describes what you know, don't know, or haven't checked.
+
 Resume a delegate when the step needs what it alone holds, such as the sources behind its own report. Any other spawn starts fresh.
 
 A haiku delegate's context is a 99k-token budget. Reads that exceed it become sequential spawns that each finish a slice end to end. When it reports, open the lines it cites and make each judgment yourself.
