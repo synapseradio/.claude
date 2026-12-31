@@ -49,7 +49,7 @@ def test_web_tools_and_research_mcp_count_as_research() -> None:
         "WebFetch",
         "WebSearch",
         "mcp__linkup__linkup-search",
-        "mcp__plugin_exa_exa__web_search_exa",
+        "mcp__plugin_parallel_parallel-search__web_search",
         "mcp__tavily__tavily_search",
     ):
         assert research.is_research(tool, {})

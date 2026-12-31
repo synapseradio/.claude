@@ -142,9 +142,9 @@ def build_context(failures, count) -> str:
         "web: the package's own types, `--help` output, or bundled docs on "
         "one side, and a web lookup on the other. "
         "Neither waits on the other, and neither substitutes for the other. "
-        "For the web lookup, use the Exa MCP tools where the session holds "
-        "them, a deferred one included, else the tvly CLI where it is on "
-        "PATH, else whatever other web search tools the session holds. "
+        "For the web lookup, curl the site's llms.txt first for technical "
+        "documentation. Otherwise use the Parallel MCP tools, then tvly, "
+        "then any other web search tool. "
         "Where a search service rejects a call over credits, sign-in, or a "
         "rate limit, use the next tool in that order and report the "
         "rejection.",

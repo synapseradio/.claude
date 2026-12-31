@@ -91,14 +91,18 @@
 			"mcp__linkup__*",
 			"mcp__linkup",
 			"mcp__tavily",
-			"mcp__exa",
-			"mcp__plugin_exa_exa",
+			"mcp__plugin_parallel_parallel-search__web_search",
+			"mcp__plugin_parallel_parallel-search__web_fetch",
+			"mcp__plugin_parallel_parallel-search__web_research",
+			"mcp__plugin_parallel_parallel-search__web_decisions",
+			"mcp__plugin_parallel_parallel-search__image_search",
+			"mcp__plugin_parallel_parallel-search__find_verticals",
+			"mcp__plugin_parallel_parallel-search__search_vertical",
 			"mcp__amboss-ds",
 			"mcp__hindsight",
 			"mcp__hindsight-banks",
 			"Skill(hindsight-coding-agent)",
 			"Bash(tvly:*)",
-			"Bash(exa:*)",
 			"Bash(head:*)",
 			"Bash(tail:*)",
 			"Bash(grep:*)",
@@ -545,7 +549,7 @@
 				]
 			},
 			{
-				"matcher": "WebFetch|WebSearch|Bash|mcp__linkup__.*|mcp__plugin_exa_exa__.*|mcp__.*tavily.*",
+				"matcher": "WebFetch|WebSearch|Bash|mcp__linkup__.*|mcp__plugin_parallel_parallel-search__.*|mcp__.*tavily.*",
 				"hooks": [
 					{
 						"type": "command",

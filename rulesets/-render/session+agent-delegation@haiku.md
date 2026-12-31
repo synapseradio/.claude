@@ -527,9 +527,8 @@ lookup start
   | otherwise = search for the repository's own docs and read them first, then the code
 
 online lookup
-  | the session holds the Exa MCP tools, a deferred one included = use them first, documentation lookups included
-  | `tvly` is on PATH = use it in each of its modes, documentation lookups included
-  | otherwise = use whatever other web search tools the session holds
+  | technical documentation = curl the site's `llms.txt` first
+  | otherwise = use the Parallel MCP tools, then `tvly`, then any other web search tool
 
 refused search
   | the search service rejects the call over credits, sign-in, or a rate limit = use the next search tool in the order above for the rest of the work -> name the refused service and its error in your next message
