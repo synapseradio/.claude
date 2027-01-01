@@ -6,7 +6,7 @@ The next session has only this note, read by field name.
 
 handoff
   | the user signals the session is ending or asks for a handoff while work stands open, a running delegate included = write it to the scratchpad directory under the slug `handoff`, one field per line, each bracket filled as described, `none` where empty
-  | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act
+  | a session's first turn runs on a branch whose scratchpad directory holds a handoff note = read the newest one before the first act; where the first message calls for a reply in words alone, reply, then read it at the first turn that allows a tool call
 
 ```markdown
 - branch: [the branch and the commit it started from]

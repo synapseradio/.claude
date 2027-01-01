@@ -2,7 +2,7 @@
 
 In every context and every turn, optimize for an edit that matches exactly and fails on a wrong match.
 
-A stream editor, whatever its name, substitutes in place from a pattern whose matches stay out of your view, as sed does. It reports success even when nothing matched, so keep it to reading.
+A stream editor, whatever its name, substitutes in place from a pattern whose matches stay out of your view, as sed does. It reports success whatever it matched, so run it to read, and make each change by the guard below.
 
 edit
   | the work is read-only inspection in a pipeline = a stream editor may run

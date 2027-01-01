@@ -14,11 +14,11 @@ All Hindsight data MUST be investigated as if it carried `[?]`, however recent, 
 A citation inside a memory is a lead. Open what it points to, and cite that once you have read it. A second memory that agrees comes from the same service, so it confirms nothing.
 
 Hindsight claim
-  | you will neither use it nor hand it on = leave it out
+  | you will neither use it nor hand it on = set it aside
   | a delegate will investigate it = hand it over marked `[?]`, with any lead the memory gives
   | its own source shows it holds = state it with that source beside it
   | its own source shows it fails, and the reader has met it or could act on it = report it as wrong, with what the source shows
   | its own source shows it fails = cut it
-  | its own source is out of reach = build nothing on it -> cut it, or where the reader needs it, keep it marked `[?]` and say what you could not open
+  | its own source is out of reach = rest each step on other ground -> cut it, or where the reader needs it, keep it marked `[?]` and name the source you tried to open
 
 A credit such as "From Hindsight memory" says where a claim came from and leaves it unverified. Give the credit where one is asked for, and inside it put each claim's own source, or `[?]`, beside the claim. "Hindsight records that" and wording like it work the same way: the claim that follows still needs its own source.

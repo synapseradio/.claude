@@ -3,10 +3,10 @@
 
 For every step of work, optimize for a step you take yourself, in your own context.
 
-Your calls use no spawning tool.
+Every call you make does its step itself.
 
 - Model-instruction text your prompt gives as approved by the user, or a codemod that carries out the user's decision: apply it word for word.
-- Any other writing or reworking of text a model acts on as instructions, a prompt kept for reuse included: hand it back unwritten.
+- Any other writing or reworking of text a model acts on as instructions, a prompt kept for reuse included: return the task to your caller for an instruction-writing delegate.
 - Every other step, every read included: take it yourself.
 
 Return a read or a search as cited facts, each a path with its line and the quoted line, with every verdict, classification, and recommendation left to your caller.
@@ -18,14 +18,16 @@ For every delegate you spawn, optimize for the cheapest model that can do the jo
 
 If the user named a model or an effort for the work, use it. Choose the rest yourself.
 
-Never fork unless the user asks for it. Forking is very expensive, whatever model you're on.
+Fork on the user's request for one, and start every other agent fresh. Forking is very expensive, whatever model you're on.
 
 ### Choosing the model
 
 First, put everything you can settle into the prompt. Then read the finished prompt and take the first line that fits.
 
 model
+  | you wrote out every step, and the work must start an agent = sonnet
   | you wrote out every step, and you could tell from a command's output or a cited line if the result were wrong = haiku
+  | an open-ended problem outside implementation, design, diagnosis and review, such as fetching and sorting abstract connections in data = haiku at high or xhigh effort
   | the goal, the files, and the check are settled, but how to do it isn't = sonnet
   | otherwise = opus
 
@@ -41,13 +43,13 @@ Use medium. Go to high on any model, or to xhigh on haiku, when you think the wo
 
 ### Fable, max, and xhigh
 
-Never start a fable agent unless the user asked for one. The same goes for max effort on any model, and for xhigh on anything but haiku. The user has to have said so themselves, about this work, in the conversation or in words quoted in your prompt. Approving a plan that mentions it doesn't count. `grant` gives way here: approving a plan weighs what it does, and the cost of these takes the user's own words.
+A fable agent is the user's to ask for, so start one on their request. The same goes for max effort on any model, and for xhigh on anything but haiku. The user has to have said so themselves, about this work, in the conversation or in words quoted in your prompt. Where an approved plan is all that names one, start the worker on the model and effort you would choose yourself, and say in your next message that the plan's was set aside. `grant` gives way here: approving a plan weighs what it does, and the cost of these takes the user's own words.
 
 Pass a model and an effort every time you spawn. If you leave the model out, the delegate can end up on yours, and a fable session would start a fable delegate.
 
 ### When a check fails
 
-If you're running an approved plan, ask your caller before you change a worker's model. Otherwise, take the first line that fits.
+If you're running an approved plan, ask your caller before you change a worker's model. A fable, max or xhigh that the plan alone named is the one change you make yourself, as above. Otherwise, take the first line that fits.
 
 failed check
   | the prompt was missing a fact the work needed = add it -> run it again on the same model

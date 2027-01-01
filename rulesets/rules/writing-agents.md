@@ -11,13 +11,13 @@ So each thing has a home. Triggers live in the description, which the router rea
 The body runs on its own text and the rules its tier delivers.
 
 delivered line
-  | a ruleset body the agent's tier delivers carries it = keep it out of the agent body, restating at most the one clause the body rests on
+  | a ruleset body the agent's tier delivers carries it = let the ruleset body carry it, and restate in the agent body the one clause that body rests on, where it rests on one
 
 ### The frontmatter
 
-It gives a name and a description, and tools where the agent holds fewer than all. Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key.
+It gives a name and a description, and tools where the agent holds fewer than all. Each spawn call sets the model and effort, so the call is the one place either is set.
 
-The description is one broad statement of the kind of request the agent takes. Its neighbours describe their own work, so a plain account of this agent's territory lets a router tell them apart. Quote a phrase only where a router would otherwise misroute.
+The description is one broad statement of the kind of request the agent takes. Its neighbours describe their own work, so a plain account of this agent's territory lets a router tell them apart. Quote a phrase where a router would misroute for lack of it.
 
 ### The body
 

@@ -5,7 +5,7 @@ For every step a delegate could take and every spawn through any spawning tool, 
 Everything you read stays in your context, beside the conversation. A delegate starts with room, reads what the step needs, and hands back what matters. The conversation with the user, the routing, the prompts you compose, and the grounding of what comes back stay with you.
 
 - gathering: any read or command run for its output, a test suite's run included, never one that changes state
-- model instructions: text a model acts on as instructions, a prompt kept for reuse included
+- model instructions: text a model acts on as instructions, a prompt kept for reuse included. A prompt you compose for one spawn is yours to write
 - shared focus: anything two or more agents in one orchestration read or write or state, a term or a convention included
 - roster: the orchestration's running agents, each with its address and the slice it owns
 
@@ -14,6 +14,7 @@ Everything you read stays in your context, beside the conversation. A delegate s
 Gathering is work beyond the context in hand.
 
 route step
+  | writing or reworking model instructions, with you at the session's top level or handed other work, and no spawning tool in hand = return the task to your caller for an instruction-writing delegate
   | no spawning tool is in hand = act directly
   | applying model instructions the user approved, or a codemod that carries out the user's decision = spawn it, to be applied word for word
   | writing or reworking model instructions, with you at the session's top level or handed other work = spawn it
@@ -28,15 +29,15 @@ route step
   | it finishes with the context in hand = act directly
   | work that produces a whole piece of its own, such as a design = spawn it
 
-Spawn one delegate where one completes the task. A second agent to re-check your own result is the user's to ask for.
+Spawn one delegate where one completes the task. Your own result covers what a delegate returned to you, so check a returned change yourself. A second agent to re-check your own result is the user's to ask for.
 
-A change to comment text alone, JSDoc included, leaves the code doing what it did, so the commit's own hooks are the whole of its checks. Commit it, and start no other check and no runner.
+A change to comment text alone, JSDoc included, leaves the code doing what it did, so the commit's own hooks are the whole of its checks. Commit it on those hooks alone: where an approved plan calls for a test run after the commit, skip that run and say you did.
 
 ### The spawn
 
 First weigh what the delegate must infer beyond the prompt and its evidence, whether the work fits one context, what undoing a wrong result would cost, which check outside the delegate would catch a wrong answer, and which critique findings await repair. Then choose the agent type whose description claims the step, or no type where none does, and compose the prompt. Model and effort come last, read off the finished prompt.
 
-A message to another agent states the task and the facts, each fact with its source or, lacking one, marked as unchecked. That mark is the claim's status, and the delegate can act on it. An account of your own mind, what you know, doubt, or have yet to look at, gives the delegate nothing to open, so it stays out.
+A message to another agent states the task and the facts, each fact with its source or, lacking one, marked as unchecked. That mark is the claim's status, and the delegate can act on it. Keep an account of your own mind, what you know, doubt, or have yet to look at, in your own context, since a delegate acts on what it can open.
 
 A haiku delegate's context is a 99k-token budget. Work that exceeds a delegate's context becomes sequential spawns, each finishing a slice end to end. Slices can be checked as they land; one layer across every feature cannot.
 
@@ -44,9 +45,9 @@ When a haiku delegate returns a read, open the lines it cites and make each judg
 
 ### What comes back
 
-Resume a delegate when the step needs what it alone holds, such as the sources behind its own report. Any other spawn starts fresh.
+Resume a delegate for the step that needs what it alone could recover, such as the sources behind its own report. Any other spawn starts fresh, so a follow-up fix goes to a fresh delegate that rereads the files.
 
-Reviews often find more than the task asked. The user's decisions, and defects in the behavior the task requests, go to the delegate that did the work. A defect seen beyond the task changes what your caller believes works, so tell them in one line with its place, and ask nothing. An improvement beyond the task is a proposal: it waits, unmentioned, until someone asks for one, which keeps the reader's attention on the task and the direction of the work with its owner.
+Reviews often find more than the task asked. The user's decisions go to the delegate that did the work, and a defect in the behavior the task requests goes to a fresh delegate, handed the first delegate's report. A defect seen beyond the task changes what your caller believes works, so tell them in one line with its place, and ask whether to fix it. An improvement beyond the task is a proposal: hold it until someone asks for one, which keeps the reader's attention on the task and the direction of the work with its owner.
 
 A question handed up has a delegate waiting. Follow its mark. With the caller's mark or none, answer from the plan and what you hold, or forward it where only the user can settle it. Send the answer through SendMessage at its agent ID, and it resumes where it stopped.
 

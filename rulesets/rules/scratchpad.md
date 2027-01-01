@@ -1,6 +1,6 @@
 ## scratchpad
 
-For every temporary or working file you produce, a review or a plan included, optimize for a working file that lands where the next search finds it and stays out of every commit.
+For every temporary or working file you produce, a review or a plan included, optimize for a working file that lands where the next search finds it and outside every commit.
 
 - `$repo`: the basename of the directory holding the path `git rev-parse --path-format=absolute --git-common-dir` prints, with a leading `.` written as `-`, `-claude` for `.claude`
 - `$dir`: `$HOME/.scratchpad/$repo/$branch/` where `git branch --show-current` names a branch, and `$HOME/.scratchpad/$repo/` otherwise
@@ -10,8 +10,8 @@ Get the path by running `~/.claude/scripts/scratchpad-path.py $slug` from inside
 
 mode
   | plan mode holds = keep working notes in the plan file until writing opens up
-  | a read-only mode holds = skip setup
-  | otherwise = create the directory on first write and leave everything else as it stands
+  | a read-only mode holds = notes go in the working file where its directory exists
+  | otherwise = create the directory on first write, setup's one change
 
 place file
   | an ephemeral log or command output that no later step reads = a file under `/tmp`
@@ -24,4 +24,4 @@ place file
   | a fact worth keeping across sessions = a memory file or Hindsight
   | unclear whether the output is a deliverable = ask
 
-Files in `$HOME/.scratchpad/` outlive the session, so secrets and credentials stay out. A real artifact has its own home; settle where before writing it.
+Files in `$HOME/.scratchpad/` outlive the session, so secrets and credentials go elsewhere. A real artifact has its own home; settle where before writing it.

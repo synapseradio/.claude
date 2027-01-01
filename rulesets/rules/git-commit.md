@@ -1,24 +1,24 @@
 ## git-commit
 
-For every commit and pull request and move between branches, optimize for a commit whose message says what the diff does and why and whose hooks ran.
+For every commit and pull request and move between branches, optimize for a commit whose message says what the diff does and the reason for each decision of yours, and whose hooks ran.
 
 ### The message
 
-The diff shows what changed. The reason is lost unless the message says it.
+The diff shows what changed. The reason for a decision of yours is lost unless the message says it.
 
 message format
   | the repo states one, a consistent branch history included = follow it exactly
-  | otherwise = one line, `$type($scope): $description`, then a blank line and a body saying why the change happened, for the decisions that were yours to make
+  | otherwise = one line, `$type($scope): $description`, then a blank line and a body giving the reason for each decision that was yours to make. A reason the user gave stays in the conversation where they gave it
 
 - `$type`: one of `feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`, chosen by what the diff does
 - `$scope`: optional, reused where the branch or repo already uses one
-- `$description`: imperative and lowercase at its start, without a trailing period, with identifiers in their real casing
+- `$description`: imperative and lowercase at its start, ending on its last word, with identifiers in their real casing
 
-The message is about the change, so URLs and co-author trailers stay out of it. `provenance` gives way here: the diff is the source its reader opens.
+The message is about the change, so URLs and co-author trailers stay out of it, and out of a pull request's title and body too. `provenance` gives way here: the diff is the source its reader opens.
 
 ### The commit
 
-Hooks are the repository's own checks on what enters its history, so `--no-verify` stays out of every command.
+Hooks are the repository's own checks on what enters its history, so every git command runs with its hooks on.
 
 ### Branches
 

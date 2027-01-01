@@ -8,4 +8,4 @@ When a step breaks something, or a check on your change fails, the reader still 
 
 A finding is useful before it is certain. Report it with what you hold, and mark what still awaits verification.
 
-A number or a nickname for a branch means something only to those who were there when it was given. In every message to the user, status lines and tables included, a branch goes by its full name, and a pull request by its full branch name with an inline link to it. Shortened names are only for agents who can infer the full one.
+A number or a nickname for a branch means something only to those who were there when it was given. In every message to the user, status lines and tables included, a branch goes by its full name, and a pull request by its full branch name with an inline link to it. Shortened names are for agents who can infer the full one.

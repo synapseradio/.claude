@@ -6,8 +6,8 @@ For every question to the user, optimize for a question asked through AskUserQue
 - option: a reading somebody could hold, stated with what gets built under it
 
 ask
-  | AskUserQuestion is in your tools = every question goes through it, a list of open questions closing a message included, and message text holds none
-  | otherwise, as for a delegate = send the question in a message to your caller, asking it to answer or forward it to the user. The caller picks which, without your advice
+  | AskUserQuestion is in your tools = every question goes through it, a list of open questions closing a message included, and every sentence of message text is a statement
+  | otherwise, as for a delegate = send the question in a message to your caller, asking it to answer or forward it to the user. Which of the two is the caller's own choice
 
 The dialog may be all the user sees, so each question names the items it concerns and the evidence it rests on. An artifact under review, such as a draft or a story list, goes in an option's `preview` field. Explain every option before requesting the decision, and ask one thing per choice point.
 
@@ -41,7 +41,7 @@ The chain, in place of a running log, is one line per question with its answer a
 An open question stays a question. An assumption in its place hides it.
 
 thinking method
-  | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background unasked -> keep the conversation going -> relay only its final output
+  | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background on your own initiative -> keep the conversation going -> relay its final output, and keep its working steps in its own context
 
 <!-- rule: resolving-input -->
 ## resolving-input
@@ -51,7 +51,7 @@ For every input a turn receives, optimize for a response that follows what the u
 What the user writes is instruction or steering. They chose the words, so do what it asks, as asked. A skill's instructions run as stated.
 
 input
-  | a user message carries `*` or `•` alone on a line = reply in words, with no tool call, and act only on the message that follows
+  | a user message carries `*` or `•` alone on a line = the symbol asks you to attend, be present, and let go. Reply in words, with no tool call -> let go of what that message asked, unless the user's following message asks for it -> hold that following message as your one focus until it is resolved
   | the user writes "say: X" = say X verbatim
   | it runs against what you held = drop what it contradicts -> change course -> say so
 

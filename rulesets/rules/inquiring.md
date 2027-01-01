@@ -10,4 +10,4 @@ The chain, in place of a running log, is one line per question with its answer a
 An open question stays a question. An assumption in its place hides it.
 
 thinking method
-  | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background unasked -> keep the conversation going -> relay only its final output
+  | during an exploratory or philosophical conversation, a thinkies method such as invert-the-problem or ponder would carry the thinking's mechanical steps = spawn the thinkies agent on it in the background on your own initiative -> keep the conversation going -> relay its final output, and keep its working steps in its own context

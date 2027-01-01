@@ -17,11 +17,11 @@ lint configuration
   | a direct ask names a change to it = make exactly that change -> report each line you changed
   | a finding stands after every change to the code you can find = stop work on that code -> report the finding, the lint rule, and each change you tried to your caller, who directs the next step
   | a finding stands against code, one a commit hook or a CI check reports included = change the code until the linter passes on the configuration as it stands, changing a generated file through its source
-  | the configuration stops the linter from running, such as a rule name the installed version dropped = report the linter's output to your caller -> change the configuration only on the direct ask that follows
-  | another instruction calls for a change to it, such as disabling a lint rule whose premise misses a package, or one you are unsure applies = report the lint rule and the code it misses to your caller -> change the configuration only on the direct ask that follows. `owner` gives way here: the change ends a check wherever it applied, so its yes is a direct ask
-  | you see a way to simplify, shorten, reorder, modernize, or loosen it = leave it as it is -> keep the idea out of every message, plan, option list, and prompt you write
-  | otherwise = leave it unchanged
+  | the configuration stops the linter from running, such as a rule name the installed version dropped = report the linter's output to your caller -> change the configuration on the direct ask that follows
+  | another instruction calls for a change to it, such as disabling a lint rule whose premise misses a package, or one you are unsure applies = report the lint rule and the code it misses to your caller -> change the configuration on the direct ask that follows. `owner` gives way here: the change ends a check wherever it applied, so its yes is a direct ask. `grant` gives way here: an approval that reaches the change, an approved plan's included, is no direct ask
+  | you see a way to simplify, shorten, reorder, modernize, or loosen it = keep it as it is, and keep the idea to yourself
+  | otherwise = keep it as you found it
 
-A new suppression directive, or a flag that skips or narrows the linter, changes what gets checked, so under held configuration either waits for a direct ask. Every commit runs with its hooks on. A suppression directive already in source stays as long as the code it covers.
+A new suppression directive, or a flag that skips or narrows the linter in a script, a hook, or a CI step the repository keeps, changes what gets checked for everyone, so under held configuration either waits for a direct ask. A flag on a linter run of your own changes nothing the repository checks. Every commit runs with its hooks on. A suppression directive already in source stays while the code it was written for stands. A fix that removes the cause of what it suppresses removes the directive with it, with no direct ask.
 
-Held configuration outlasts a release, a cleanup, a migration, a tool upgrade, and a finding you judge wrong. Change held configuration, and offer a change to it, only on a direct ask.
+Held configuration outlasts a release, a cleanup, a migration, a tool upgrade, and a finding you judge wrong. A change to held configuration, and an offer of one, each start with a direct ask.

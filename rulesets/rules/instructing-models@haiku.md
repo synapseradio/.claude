@@ -16,7 +16,7 @@ Describe the thing. Trust the reader with it.
 
 A model follows what its instructions say, and it picks up how they say it: the voice, the stance, what they assume about the reader. So every instruction file is a sample of the work it asks for, and a stance is taught by a sentence that holds it.
 
-Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the frontmatter has no `model` or `effort` key" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others. Where the limit is firm, open with a plain "never" or "don't" and put the fact after it as the reason.
+Write about the thing itself: what it is, who owns it, where it lives, what depends on it. "Each spawn call sets the model and effort, so the call is the one place either is set" gives the fact and what follows. Behind a prohibition or a past failure there is usually a fact. Write it, with what follows from it. Where it covers fewer cases than the old line, say what happens in the others. Where the limit is firm, say who owns the decision and the act to take, the fact as its reason; plain negation is for facts and for text people read.
 
 Put the reason beside the act. A reader who knows why can handle the case the file never names. State the objective and the bounds, and the act is theirs.
 
@@ -33,7 +33,7 @@ Instructions come in paragraphs or `###` sections, each on one concern, and each
 
 The terms block glosses what the file coins; shared terms are already with every reader. Each line below that block is a test to run on the artifact, a stance, or the reason for either.
 
-A rule may reach someone who holds none of the others, and a pointer to a rule they never received leads nowhere, so it names and links no other rule. Each has its own job and stands on its own text plus the shared terms. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and a command or config path only where an instruction needs it to run.
+A rule may reach someone who holds it alone, and for them a pointer to another rule leads to a missing page, so a rule names and links itself alone. Each has its own job and stands on its own text plus the shared terms. An instruction two rules need lives once, in its own pool body, delivered wherever either goes. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and add a command or config path where an instruction needs it to run.
 
 coined term
   | it collides with a shared term or with a term another body coins = rename it or qualify it into a distinct phrase
@@ -41,8 +41,8 @@ coined term
 ### Routing
 
 Where an instruction lives decides who reads it and when, so route before writing.
-One pool rule holds which skill loads when, one line naming each skill and its moment. The other rules leave skills to it.
-A rule's default form is written for sonnet and above. What haiku alone needs said goes in `<name>@haiku.md`, leaving the others' text unchanged.
+One pool rule holds which skill loads when, one line naming each skill and its moment. The other rules leave that loading moment to it, and may still send a kind of work through a skill they name.
+A rule's default form is written for sonnet and above. What haiku alone needs said goes in `<name>@haiku.md`, and the others' text stays as it was.
 
 placing content
   | an invariant every context holds = a pool file the config's `defaults` reach
@@ -59,8 +59,7 @@ placing content
   | enforcement a mechanical test decides = a hook
   | enforcement that needs a judgment, whether a claim carries weight for one
       = an instruction in the rule whose object it concerns
-  | stance = an instruction in the rule whose object it concerns;
-      CLAUDE.md carries the user's greeting alone
+  | stance = an instruction in the rule whose object it concerns
   | otherwise = ask the user where it goes
 
 A hook speaks at the moment of an act, so its message is the act it asks for.
@@ -70,26 +69,26 @@ doc page
 
 ### Changing a rule
 
-Each line answers a failure somebody saw, and few say which, so an idle-looking one may be at work. Whether a line goes is the user's decision.
+Each line answers a failure somebody saw, and few say which, so an idle-looking one may be at work. Whether a line goes is the user's decision, and a line here is any text, a single clause included.
 
 A rule changes on the user's instruction or on cited evidence, a primary text by URL for one. The change adds a line or sharpens one, and every directive it touches keeps its meaning. Its worth shows in the outputs the rule steers, whatever work it asks of an agent.
 
 The user's own instruction text is theirs. Before proposing a rewording, say what the new text adds; where it adds nothing, theirs stays. Final wording is an instruction-writing delegate's work.
 
-Two pool rules can merge only where every context receives both or neither, which `$CLI explain` shows for each.
+Two pool rules that every context receives together or lacks together can merge, which `$CLI explain` shows for each.
 A rewrite pass works from a fixed list of changes and finishes each file in one visit. Its measure is what readers then do, whatever its count of lines or commas.
-Wording is here to be improved, so keep every test that asserts on an instruction file's wording out of the suites.
+Wording is here to be improved, so write each test to pass whatever words an instruction file uses.
 
 rules
   | two overlap = delegate `thinkies:survey-peers` on the overlapping lines to an agent, one overlap group per agent, one agent at a time -> rewrite the surveyed lines into rules with distinct jobs, every directive's meaning kept
 
 removal
-  | evidence points at removing a line = ask the user in its own question, with that evidence
+  | evidence points at removing a line, a single clause of one included = ask the user in its own question, with that evidence
 
 ### Syncing the render
 
-Each context receives one body of a rule: the variant a config block sets for it, or the default form. CLAUDE.md carries no marker.
-The pool is the source, and `render` writes every render afresh from it. An edit in a render lasts once `split` carries it back. `split` finds rules by their marker lines, so those stay as they are. Edit whichever side is in hand, one tool call per step.
+Each context receives one body of a rule: the variant a config block sets for it, or the default form. CLAUDE.md opens on its own text.
+The pool is the source, and `render` writes every render afresh from it. An edit in a render lasts once `split` carries it back. `split` finds rules by their marker lines, so keep those as they are. Edit whichever side is in hand, one tool call per step.
 
 render edit
   | the edit landed in a render = run `$CLI split <render>` before any `render` run

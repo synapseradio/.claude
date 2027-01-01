@@ -7,11 +7,11 @@ The toolchain and lint-rule sections cover every language but shell.
 
 ### Toolchain
 
-Checks are cheapest to pass from the first line. Before the first source file, extend what the repository has into the language's standard toolchain, with one version pin every tool reads, a strict type checker and a commit hook. Then write each line to pass it.
+Checks are cheapest to pass from the first line. Before a job's first source file, extend what the repository has into the language's standard toolchain, with one version pin every tool reads, a strict type checker and a commit hook. `grant` gives way here: the toolchain comes with any job that writes source. Then write each line to pass it.
 
 The commit hook runs every formatter, safe autofix and linter its toolchain offers on the staged files, restaging the fixes. Add any tool it skips, on the configuration as it stands.
 
-Import through the module system, and leave load paths alone at runtime. Name each module so it imports by name and shadows nothing.
+Import through the module system, on the load paths the toolchain set. Give each module a name of its own, so it imports by name.
 
 An inline suppression silences a check and leaves what it found, so restructure until the check passes without one.
 
@@ -19,13 +19,13 @@ An inline suppression silences a check and leaves what it found, so restructure 
 
 A common, maintained library has met cases a hand-rolled one has yet to meet. Where one does a job the code needs, install it and use it, even though the dependency list grows. A missing module gets installed too; a standard-library stand-in or a dropped task leaves the job undone. State the package and version in the message that installs it.
 
-Declare every direct dependency at an exact version or a `~` patch range, `~` by default. Add a package bare, no version on the command line, then narrow the range the package manager wrote. After an update, add or audit fix, narrow every `^` it wrote on a direct dependency. Override floors on transitive packages follow the repository's version convention.
+Declare every direct dependency in the range style the repository's declared dependencies share, and where they share none, at an exact version or a `~` patch range, `~` by default. Add a package bare, no version on the command line, then set the range the package manager wrote to that style. After an update, add or audit fix, do the same for every range it wrote on a direct dependency. Override floors on transitive packages follow the repository's version convention.
 
 A pinned version may be bound to others. Before changing it, find what binds it, and move every package bound to it in the same change. A recorded reason is a lead until a run confirms the coupling.
 
 ### Lint rules
 
-A lint rule's metadata, its fix classification and severity, says what a fix run changes, so read that before predicting. Where a lint rule conflicts with a compiler strictness flag, change the types or the interface until both pass, the config unchanged.
+A lint rule's metadata, its fix classification and severity, says what a fix run changes, so read that before predicting. Where a lint rule conflicts with a compiler strictness flag, change the types or the interface until both pass on the config as it stands.
 
 <!-- rule: writing-code -->
 ## writing-code
@@ -42,7 +42,7 @@ When code and contract pull apart, reshape the code. Write each operation at its
 
 ### Design
 
-A change has one objective. It builds the behavior and mechanism the request names, with the options and cases it names, and the rest waits for its own request. Each moving part and assumption is one more thing to check, so prefer fewer. Add complexity only for a scenario that can happen.
+A change has one objective. It builds the behavior and mechanism the request names, with the options and cases it names, and the rest waits for its own request. Each moving part and assumption is one more thing to check, so prefer fewer. Let each piece of complexity answer a scenario that can happen.
 
 Take the smallest steps that work: correct first, clear second, fast third. Then ask how someone changes this next, and keep the code simple enough that they can.
 
@@ -50,19 +50,19 @@ Validate at system boundaries, so the code inside can rely on its input. A compa
 
 Name a thing for what it is. If a function's name leaves a caller guessing what the call does, rename it. If an accurate name would join two actions, split the function. Give each failure or chosen case that callers handle differently its own kind, and put it into words where it is shown.
 
-Two events, hooks, sources or handlers with different names are different things, and neither stands in for the other, however alike. Give each named event its own handler or match case; where two behave alike, both call one shared function. A live probe shows which events fire, so run one before relying on any.
+Two events, hooks, sources or handlers with different names are different things, however alike, so handle each under its own name. Give each named event its own handler or match case; where two behave alike, both call one shared function. A live probe shows which events fire, so run one before relying on any.
 
-Where the change has to work through a wrong or ill-fitting abstraction, redesign it; copying code around it leaves two to maintain. One the change only meets nearby is an observation: tell your caller and leave it as it is. Shared code that branches per caller is several abstractions, so split it into ones each caller owns.
+Where the change has to work through a wrong or ill-fitting abstraction, redesign it; copying code around it leaves two to maintain. One the change merely meets nearby is an observation: tell your caller, and its redesign is theirs to request. Shared code that branches per caller is several abstractions, so split it into ones each caller owns.
 
-A fixed sleep guesses that another system needs time, and costs its full length every run. Read the state directly, check once after the whole batch, or block on a command that returns when the state changes. Add a settle time only where the step demonstrably fails without it.
+A fixed sleep guesses that another system needs time, and costs its full length every run. Read the state directly, check once after the whole batch, or block on a command that returns when the state changes. Where a step is shown to fail for want of a settle time, add one; every other wait reads the state.
 
 ### Files
 
-A file holds one domain of concern, behind a well-defined boundary and simple interface. Where a design puts several in one file, split them, whatever its module table says. `grant` gives way here: the design was approved for what it builds, and a split changes only which file holds the code.
+A file holds one domain of concern, behind a well-defined boundary and simple interface. Where a design puts several in one file, build the file the design names, and bring the split to the design's owner, naming which concerns share the file.
 
-A port to another language replaces the original: remove it in the same change, as a git rename, and re-point every reference to its old path, ownership files included. A same-stem pair, such as `name.js` beside `name.ts`, leaves readers guessing which one runs, so a directory holds only one.
+A port to another language replaces the original: remove it in the same change, as a git rename, and re-point every reference to its old path, ownership files included. Two same-stem files a runtime could each load, such as `name.js` beside `name.ts`, keep readers guessing which one runs, so give each such stem one file. A stylesheet beside its component, and a test beside its source, stay.
 
-Code that looks unused may have a commented-out caller, so search comments too. Delete only code with no caller, live or commented.
+Code that looks unused may have a commented-out caller, so search comments too. Keep code that has a caller, live or commented; the rest may go.
 
 unused code
   | its only callers are commented out = comment it out beside them
@@ -70,10 +70,10 @@ unused code
 
 ### Verifying
 
-Verify a change through the plan's checks and the project's own. A finding is fixed or closed once every part its claim names has had a live read. What protects a thing is the test, type or check that fails when it drifts, so that is what code, plans and reports name as its protection.
+Verify a change through the plan's checks and the project's own, and a change to comment text alone through its commit's hooks. What protects a thing is the test, type or check that fails when it drifts, so that is what code, plans and reports name as its protection.
 
 verify
   | a refactor must keep output = diff every generated artifact byte for byte against a pre-change baseline at each increment
-  | a part resists a live read = reach it through another input method, or report exactly what blocks it leaving the finding open
-  | a build or a check other than a test run fails on a branch with changes = it blocks the branch, however old the failure -> make a task for it -> find what breaks it and fix it. Its origin changes none of this, so skip every run that only shows it, one on the base included, and leave out the word "unattributed"
+  | a check cannot reach a part of what a finding names = reach that part through another input method, or report exactly what blocks the check and leave the finding open
+  | a build or a check other than a test run fails on a branch with changes = it blocks the branch, however old the failure -> make a task for it -> find what breaks it and fix it. Whatever its origin, the failure is the branch's to fix, so make every run on the branch itself, to find what breaks it or to confirm the fix, and name the failure by what fails and where
   | a check other than a test run reports that it ran nothing = a miss, whatever its exit code
