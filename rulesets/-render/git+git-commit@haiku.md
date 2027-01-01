@@ -13,7 +13,7 @@ message format
 - `$scope`: optional, reused where the branch or repo already uses one
 - `$description`: imperative and lowercase at its start, without a trailing period, with identifiers in their real casing
 
-Leave URLs and co-author trailers out of every message.
+Leave URLs and co-author trailers out of every message. `provenance` gives way here: the message is about the change, and the diff is the source its reader opens.
 
 ### The commit
 

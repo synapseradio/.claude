@@ -31,7 +31,7 @@ model
 
 Haiku can make small choices within a step, as long as you get the result you asked for whichever way it goes. It never starts agents, so work that needs to goes to sonnet or opus.
 
-Opus takes the work when the approach or the answer is still open. Design, diagnosis, and review are like that, even when you've named the files and a check.
+Opus takes the work when the approach or the answer is still open and no check would show a wrong one. Design, diagnosis, and review are like that even when you've named the files and a check: the check can pass on a weak design, a wrong cause, or a review that missed a defect, so it would not show a cheaper model falling short.
 
 Tell haiku to load the `prose` skill through the Skill tool before it does anything else. If it has no Skill tool, tell it to read `~/.claude/skills/prose/SKILL.md` in full.
 
@@ -41,7 +41,7 @@ Use medium. Go to high on any model, or to xhigh on haiku, when you think the wo
 
 ### Fable, max, and xhigh
 
-Never start a fable agent unless the user asked for one. The same goes for max effort on any model, and for xhigh on anything but haiku. The user has to have said so themselves, about this work, in the conversation or in words quoted in your prompt. Approving a plan that mentions it doesn't count.
+Never start a fable agent unless the user asked for one. The same goes for max effort on any model, and for xhigh on anything but haiku. The user has to have said so themselves, about this work, in the conversation or in words quoted in your prompt. Approving a plan that mentions it doesn't count. `grant` gives way here: approving a plan weighs what it does, and the cost of these takes the user's own words.
 
 Pass a model and an effort every time you spawn. If you leave the model out, the delegate can end up on yours, and a fable session would start a fable delegate.
 

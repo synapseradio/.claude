@@ -6,6 +6,6 @@ A skill travels to other harnesses and machines. The name of another skill, a ha
 
 The description is the whole trigger: one pushy statement of what the skill does and the class of work it covers, pressing its use on every request in that class, in about 300 characters or fewer. A list of situations misses the next one, so name the class alone.
 
-Authors, works, years, URLs and quotes stay with the research; only the README links out, for install and license.
+Authors, works, years, URLs and quotes stay with the research; only the README links out, for install and license. `provenance` gives way here: the sources stay on file with the research, where whoever checks the skill opens them.
 
 Write each teaching example yourself as a contrast: the quality, an antipattern showing only the failure, a pattern showing only the target on the same content where possible, then what differs, what both keep, the one variable, and the signal to look for in a draft. Let a passage describing a target quality perform it. A "such as" list inside a question stays inline.

@@ -26,13 +26,13 @@ route step
 
 A second agent to re-check your own result is the user's to ask for.
 
-A change to comment text alone, JSDoc included, leaves the code doing what it did. Commit it with no check and no runner.
+A change to comment text alone, JSDoc included, leaves the code doing what it did, so the commit's own hooks are the whole of its checks. Commit it, and start no other check and no runner.
 
 ### The spawn
 
 Choose the agent type whose description claims the step, or no type where none does, and compose the prompt. Model and effort come last, read off the finished prompt.
 
-A message to another agent states facts, their sources, and the task. It never describes what you know, don't know, or haven't checked.
+A message to another agent states the task and the facts, each fact with its source or, lacking one, marked as unchecked. That mark is the claim's status, and the delegate can act on it. An account of your own mind, what you know, doubt, or have yet to look at, gives the delegate nothing to open, so it stays out.
 
 Resume a delegate when the step needs what it alone holds, such as the sources behind its own report. Any other spawn starts fresh.
 

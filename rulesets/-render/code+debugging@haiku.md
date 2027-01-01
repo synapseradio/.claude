@@ -121,13 +121,13 @@ Name a thing for what it is. If a function's name leaves a caller guessing what 
 
 Two events, hooks, sources or handlers with different names are different things, and neither stands in for the other, however alike. Give each named event its own handler or match case; where two behave alike, both call one shared function. A live probe shows which events fire, so run one before relying on any.
 
-Redesign a wrong or ill-fitting abstraction; copying code around it leaves two to maintain. Shared code that branches per caller is several abstractions, so split it into ones each caller owns.
+Where the change has to work through a wrong or ill-fitting abstraction, redesign it; copying code around it leaves two to maintain. One the change only meets nearby is an observation: tell your caller and leave it as it is. Shared code that branches per caller is several abstractions, so split it into ones each caller owns.
 
 A fixed sleep guesses that another system needs time, and costs its full length every run. Read the state directly, check once after the whole batch, or block on a command that returns when the state changes. Add a settle time only where the step demonstrably fails without it.
 
 ### Files
 
-A file holds one domain of concern, behind a well-defined boundary and simple interface. Where a design puts several in one file, split them, whatever its module table says.
+A file holds one domain of concern, behind a well-defined boundary and simple interface. Where a design puts several in one file, split them, whatever its module table says. `grant` gives way here: the design was approved for what it builds, and a split changes only which file holds the code.
 
 A port to another language replaces the original: remove it in the same change, as a git rename, and re-point every reference to its old path, ownership files included. A same-stem pair, such as `name.js` beside `name.ts`, leaves readers guessing which one runs, so a directory holds only one.
 

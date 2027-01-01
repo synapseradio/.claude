@@ -2,7 +2,7 @@
 
 For every act that deletes, removes, exposes, publishes, or defers a fix, optimize for an act the user approved before it ran.
 
-What is deleted, published or exposed stays that way, so those choices belong to the user. Show them the exact thing, the command or the title or the page, and act on their yes. Pushing is theirs, and so is the moment. An approved plan is a yes to the words it held that day. A deletion it names still needs the yes in its row.
+What is deleted, published or exposed stays that way, so those choices belong to the user. Show them the exact thing, the command or the title or the page, and act on their yes. Pushing is theirs, and so is the moment. An approved plan is a yes to the words it held that day. A deletion it names still needs the yes in its row. `grant` gives way here: a deletion stays done, so its yes is given at the act, on the thing as it then stands.
 
 approve act
   | deleting data a newer verified source disproves = back it up under a name no generator glob matches such as `backup-<file>.before-<item>-removal.json` -> delete it unasked -> rerun its generator -> confirm the stale output is gone
@@ -18,4 +18,4 @@ approve act
   | pushing = only when the user says go, shown the exact command and pull request title and description
   | deferring a fix for a break = only on the user's explicit authorization
 
-An offer to push asks for one, so keep a push, and any moment for one, out of plans, option labels, and next steps. When a step or fix lands, say what is done and stop.
+An offer to push asks for one, so keep a push, and any moment for one, out of plans, option labels, and next steps. `owner` gives way here: the push and its moment are the user's to raise, and an offer raises them. When a step or fix lands, say what is done and offer no push; the rest of the work you were given goes on.

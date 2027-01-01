@@ -52,7 +52,7 @@ scraped page
 
 The source rungs run highest first: publisher, artifact, measured, practitioner, hearsay.
 A web search always focuses on primary sources and widely respected, unbiased ones.
-Social media, SEO marketing content, and sales pages, a publisher's own included, take no rung: never cite one or use one as a lead.
+Social media, SEO marketing content, and sales pages, a publisher's own included, take no rung: never cite one or use one as a lead. `provenance` gives way here: such a page is written to sell or to be seen, so a claim found only there has no source.
 
 Publisher for a third-party subject is what the maintainer publishes online for the version, its documentation first and its issues after.
 Publisher for a first-party subject is the repository's own docs.

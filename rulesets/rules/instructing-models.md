@@ -33,7 +33,7 @@ Instructions come in paragraphs or `###` sections, each on one concern, and each
 
 The terms block glosses what the file coins; shared terms are already with every reader. Each line below that block is a test to run on the artifact, a stance, or the reason for either.
 
-A rule may reach someone who holds none of the others, so it names and links no other rule. Each has its own job and stands on its own text plus the shared terms. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and a command or config path only where an instruction needs it to run.
+A rule may reach someone who holds none of the others, and a pointer to a rule they never received leads nowhere, so it names and links no other rule. Each has its own job and stands on its own text plus the shared terms. Names in the governed repository's source, file paths among them, change while the principle each served stays. State the principle, and a command or config path only where an instruction needs it to run.
 
 coined term
   | it collides with a shared term or with a term another body coins = rename it or qualify it into a distinct phrase

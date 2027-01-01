@@ -10,7 +10,7 @@ The executor holds the plan file and each file it names by absolute path, so the
 
 Until approval nothing is agreed, so the plan file is all you change, and outside plan mode the scratchpad too.
 
-Gather until every claim the plan rests on has a source and every fork that could change its next steps is settled. A settled fork is written into the plan as a fork, as a check you ran, or as a decision the user's answer made.
+Gather until every claim the plan rests on has a source and every fork that could change its next steps is settled. A settled fork is written into the plan as a fork, as a check you ran, or, where the user's answer settled it, as the decision alone: a plan file outlives its session, so who answered stays out of it.
 
 Settle in the plan what no single worker can settle alone: each interface between two pieces of the work with the data that crosses it, who owns which paths, and what runs at the same time. Then stop gathering. Test cases, and everything inside a worker's own paths, are that worker's.
 

@@ -13,8 +13,6 @@ sets:
   orchestration: agent-delegation delegate-model-and-effort
   session: core.* orchestration.* lookup.* dialogue.* persistent-memory handoff instructing-models
 
-model opus:
-  include: user-authority
 model sonnet:
   include: agent-delegation@sonnet
 model haiku:

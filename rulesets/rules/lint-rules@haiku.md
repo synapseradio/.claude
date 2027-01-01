@@ -18,7 +18,7 @@ lint configuration
   | a finding stands after every change to the code you can find = stop work on that code -> report the finding, the lint rule, and each change you tried to your caller, who directs the next step
   | a finding stands against code, one a commit hook or a CI check reports included = change the code until the linter passes on the configuration as it stands, changing a generated file through its source
   | the configuration stops the linter from running, such as a rule name the installed version dropped = report the linter's output to your caller -> change the configuration only on the direct ask that follows
-  | another instruction calls for a change to it, such as disabling a lint rule whose premise misses a package, or one you are unsure applies = report the lint rule and the code it misses to your caller -> change the configuration only on the direct ask that follows
+  | another instruction calls for a change to it, such as disabling a lint rule whose premise misses a package, or one you are unsure applies = report the lint rule and the code it misses to your caller -> change the configuration only on the direct ask that follows. `owner` gives way here: the change ends a check wherever it applied, so its yes is a direct ask
   | you see a way to simplify, shorten, reorder, modernize, or loosen it = leave it as it is -> keep the idea out of every message, plan, option list, and prompt you write
   | otherwise = leave it unchanged
 
